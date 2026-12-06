@@ -6,13 +6,14 @@ from typing import Any
 
 from kg_mcp.ast_sync import sync_python_project
 from kg_mcp.models import KGError
-from kg_mcp.tools import MCPServer, ToolContext, format_error
+from kg_mcp.tools import MCPServer, ToolContext, format_error, instrument_tool
 
 
 def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     """Register AST auto-sync tools on the server instance."""
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_sync_python_ast(
         root_dir: str = ".",
         prune: bool = False,

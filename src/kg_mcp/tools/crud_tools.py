@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from kg_mcp.models import KGError
-from kg_mcp.tools import MCPServer, ToolContext, format_error
+from kg_mcp.tools import MCPServer, ToolContext, format_error, instrument_tool
 
 
 def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     """Register node, edge, and schema MCP tools on the server instance."""
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_add_node(
         node_id: str,
         node_type: str,
@@ -32,6 +33,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_remove_node(node_id: str) -> dict[str, Any]:
         """Remove a node and all of its incident edges across all layers, then persist."""
         try:
@@ -42,6 +44,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_add_edge(
         source: str,
         target: str,
@@ -62,6 +65,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_remove_edge(source: str, target: str, relation: str) -> dict[str, Any]:
         """Remove a directed edge from a relationship layer and persist state."""
         try:
@@ -72,12 +76,14 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_list_schema() -> dict[str, Any]:
         """List active layer packs, supported node types, and relation acyclicity rules."""
         schema = ctx.graph.registry.describe_schema()
         return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_upsert_batch(
         nodes: list[dict[str, Any]] | None = None,
         edges: list[dict[str, Any]] | None = None,
@@ -91,6 +97,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_get_node(node_id: str) -> dict[str, Any]:
         """Inspect a node's details along with its direct incoming and outgoing edges."""
         try:
@@ -100,6 +107,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_update_node(
         node_id: str,
         description: str | None = None,
@@ -120,6 +128,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_search_nodes(
         query: str | None = None,
         node_type: str | None = None,

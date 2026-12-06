@@ -708,3 +708,70 @@ Following the `v0.2.2` hardening release (always-canonical `<file_path>:<ClassNa
 | Linear Monorepo (`200`) | `200` | `400` / `755` | `59.76 ms` | **`22.68 ms`** | `2.64x` |
 | Linear Monorepo (`500`) | `500` | `1,000` / `1,895` | `117.22 ms` | **`80.76 ms`** | `1.45x` |
 | Dense Hub & Diamond (`100`) | `100` | `201` / `733` | `29.65 ms` | **`12.97 ms`** | `2.29x` |
+
+
+---
+
+## v0.2.3 Telemetry Verification
+
+Following the `v0.2.3` upgrade (opt-in stdio-safe JSONL tool-call telemetry via [src/kg_mcp/telemetry.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/src/kg_mcp/telemetry.py) and centralized `@instrument_tool` wrapping across all 17 MCP tools), all verification gates passed against [self_audit_graph.json](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/self_audit_graph.json):
+
+1. **Automated Test Suite (`.venv/bin/pytest -v`):**
+   - **66 passed** (`0` failed, `0` skipped), including 7 new telemetry tests in [tests/test_telemetry.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_telemetry.py) covering disabled-by-default behavior, JSONL schema & summary metrics, verbose vs. default privacy truncation (`<= 256` chars), `RotatingFileHandler` rollover without corruption, fail-open I/O resilience, live stdio framing safety, and summary CLI accuracy.
+
+2. **Live Stdio Session & CLI Summary (`python -m kg_mcp.telemetry --log-path /tmp/kg_v023_verify.jsonl`):**
+   Executed a 4-call live stdio session (`kg_sync_python_ast`, `kg_graph_stats`, `kg_export_context`, and 1 intentional `CycleDetectedError` via `kg_add_edge(source="src/kg_mcp/models.py", target="src/kg_mcp/server.py", relation="depends_on")`):
+
+```json
+{
+  "log_path": "/tmp/kg_v023_verify.jsonl",
+  "total_calls": 4,
+  "sessions_count": 1,
+  "ok_calls": 3,
+  "error_calls": 1,
+  "error_rate_percent": 25.0,
+  "total_response_chars": 6797,
+  "total_response_tokens_char4": 1699,
+  "errors_by_type": {
+    "CycleDetectedError": 1
+  },
+  "per_tool": {
+    "kg_add_edge": {
+      "calls": 1,
+      "errors": 1,
+      "avg_ms": 0.08,
+      "p95_ms": 0.08,
+      "avg_response_chars": 427.0
+    },
+    "kg_export_context": {
+      "calls": 1,
+      "errors": 0,
+      "avg_ms": 0.35,
+      "p95_ms": 0.35,
+      "avg_response_chars": 5649.0
+    },
+    "kg_graph_stats": {
+      "calls": 1,
+      "errors": 0,
+      "avg_ms": 0.35,
+      "p95_ms": 0.35,
+      "avg_response_chars": 519.0
+    },
+    "kg_sync_python_ast": {
+      "calls": 1,
+      "errors": 0,
+      "avg_ms": 133.55,
+      "p95_ms": 133.55,
+      "avg_response_chars": 202.0
+    }
+  },
+  "malformed_lines": 0
+}
+```
+
+3. **`Req_ToolTelemetry` Coverage & Graph Integrity:**
+   - Registered `Req_ToolTelemetry` (`part_of` `Req_KG_MCP`), wired `implements` from `src/kg_mcp/telemetry.py` and `src/kg_mcp/telemetry.py:TelemetryLogger`, and wired `supports` from `tests/test_telemetry.py`.
+   - Final `kg_sync_python_ast(root_dir=".", prune=True, dry_run=False)`: `changed: false`, `nodes_created: 0`, `nodes_pruned: 0`, `edges_pruned: 0`, `warnings: []`.
+   - `kg_trace_requirement_coverage("Req_KG_MCP", require_tests=True)`: **`100.0%`** coverage across all `6` leaf requirements (`is_fully_covered: true`, `unimplemented_gaps: []`, `untested_gaps: []`).
+   - `kg_graph_stats()`: `55` nodes (`file`: 24, `class`: 20, `requirement`: 7, `module`: 4), `159` edges (`depends_on`: 64, `part_of`: 52, `implements`: 22, `calls`: 10, `supports`: 6, `inherits_from`: 5), `0` orphan nodes.
+

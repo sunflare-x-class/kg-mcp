@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T11:20:42.923717+00:00",
+  "saved_at": "2026-12-06T11:41:32.579197+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -43,6 +43,12 @@
       "id": "Req_PerLayerAcyclicity",
       "type": "requirement",
       "description": "Real-time per-layer cycle rejection while allowing cross-layer & cyclic loops",
+      "metadata": {}
+    },
+    {
+      "id": "Req_ToolTelemetry",
+      "type": "requirement",
+      "description": "Opt-in stdio-safe JSONL tool-call telemetry with rotating logs, fail-open logging, and post-session summary CLI",
       "metadata": {}
     },
     {
@@ -302,6 +308,30 @@
       }
     },
     {
+      "id": "src/kg_mcp/telemetry.py",
+      "type": "file",
+      "description": "Stdio-safe, opt-in JSONL tool-call telemetry and summary analyzer for kg-mcp.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/telemetry.py:TelemetryLogger",
+      "type": "class",
+      "description": "Opt-in, fail-open JSONL telemetry writer backed by RotatingFileHandler.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/telemetry.py:_FlushingRotatingFileHandler",
+      "type": "class",
+      "description": "RotatingFileHandler that flushes every event and fails open on I/O errors.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/__init__.py",
       "type": "file",
       "description": "Shared ToolContext, MCPServer alias, and format_error",
@@ -393,6 +423,14 @@
       "id": "tests/test_storage.py",
       "type": "file",
       "description": "Unit tests for atomic persistence and snapshots",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_telemetry.py",
+      "type": "file",
+      "description": "Tests for opt-in stdio-safe JSONL tool-call telemetry and summary CLI.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -494,6 +532,14 @@
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/telemetry.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -661,6 +707,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
@@ -734,6 +788,14 @@
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/telemetry.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -932,6 +994,22 @@
       }
     },
     {
+      "source": "tests/test_telemetry.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_telemetry.py",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -1018,6 +1096,18 @@
     {
       "source": "src/kg_mcp/storage.py:GraphStorage",
       "target": "Req_AtomicPersistence",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/telemetry.py",
+      "target": "Req_ToolTelemetry",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/telemetry.py:TelemetryLogger",
+      "target": "Req_ToolTelemetry",
       "relation": "implements",
       "metadata": {}
     },
@@ -1117,6 +1207,12 @@
     },
     {
       "source": "Req_PerLayerAcyclicity",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_ToolTelemetry",
       "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
@@ -1370,6 +1466,30 @@
       }
     },
     {
+      "source": "src/kg_mcp/telemetry.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/telemetry.py:TelemetryLogger",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/telemetry.py:_FlushingRotatingFileHandler",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
@@ -1458,6 +1578,14 @@
       }
     },
     {
+      "source": "tests/test_telemetry.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "supports",
@@ -1484,6 +1612,12 @@
     {
       "source": "tests/test_storage.py",
       "target": "Req_AtomicPersistence",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_telemetry.py",
+      "target": "Req_ToolTelemetry",
       "relation": "supports",
       "metadata": {}
     }

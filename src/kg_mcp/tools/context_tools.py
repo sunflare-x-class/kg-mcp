@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from kg_mcp.models import KGError
-from kg_mcp.tools import MCPServer, ToolContext, format_error
+from kg_mcp.tools import MCPServer, ToolContext, format_error, instrument_tool
 
 
 def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     """Register requirement coverage and context-export tools on the server instance."""
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_trace_requirement_coverage(
         requirement_id: str,
         require_tests: bool = False,
@@ -27,6 +28,7 @@ def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_export_context(
         seed_node_id: str,
         max_hops: int = 2,

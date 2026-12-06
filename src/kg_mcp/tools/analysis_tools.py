@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from kg_mcp.models import KGError
-from kg_mcp.tools import MCPServer, ToolContext, format_error
+from kg_mcp.tools import MCPServer, ToolContext, format_error, instrument_tool
 
 
 def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     """Register structural and dependency analysis tools on the server instance."""
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_topological_sort(relation: str) -> dict[str, Any]:
         """Return deterministic Kahn's topological order for an active acyclic relation."""
         try:
@@ -28,6 +29,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_get_ancestors(node_id: str, relation: str) -> dict[str, Any]:
         """Return all ancestor nodes with a directed path into node_id within relation."""
         try:
@@ -43,6 +45,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_get_descendants(node_id: str, relation: str) -> dict[str, Any]:
         """Return all descendant nodes reachable from node_id within relation."""
         try:
@@ -58,6 +61,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_analyze_blast_radius(node_id: str) -> dict[str, Any]:
         """Analyze downstream impact if node_id changes across depends_on, calls, and inherits_from."""
         try:
@@ -67,6 +71,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             return format_error(exc)
 
     @mcp.tool()
+    @instrument_tool(ctx)
     def kg_graph_stats() -> dict[str, Any]:
         """Return node counts by type, edge counts by relation, and orphan node IDs."""
         stats = ctx.graph.graph_stats()

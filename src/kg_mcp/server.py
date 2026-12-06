@@ -12,6 +12,11 @@ from pathlib import Path
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
+from kg_mcp.telemetry import (
+    DEFAULT_LOG_BACKUP_COUNT,
+    DEFAULT_LOG_MAX_BYTES,
+    TelemetryLogger,
+)
 from kg_mcp.tools import MCPServer, ToolContext
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
@@ -29,10 +34,24 @@ def _parse_bool_env(raw: str | None) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _parse_int_env(raw: str | None, default: int) -> int:
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return default
+
+
 def create_server(
     db_path: str | Path | None = None,
     layers: Iterable[str] | None = None,
     strict_types: bool = False,
+    *,
+    log_path: str | Path | None = None,
+    log_max_bytes: int = DEFAULT_LOG_MAX_BYTES,
+    log_backup_count: int = DEFAULT_LOG_BACKUP_COUNT,
+    log_verbose: bool = False,
 ) -> tuple[MCPServer, ToolContext]:
     """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage."""
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
@@ -50,7 +69,21 @@ def create_server(
     else:
         logger.info("Initialized empty knowledge graph (storage path: %s)", resolved_db)
 
-    ctx = ToolContext(graph=graph, storage=storage)
+    telemetry = TelemetryLogger(
+        log_path=log_path,
+        max_bytes=log_max_bytes,
+        backup_count=log_backup_count,
+        verbose=log_verbose,
+    )
+    if telemetry.enabled:
+        logger.info(
+            "Tool telemetry enabled (session_id=%s, path=%s, verbose=%s)",
+            telemetry.session_id,
+            telemetry.log_path,
+            telemetry.verbose,
+        )
+
+    ctx = ToolContext(graph=graph, storage=storage, telemetry=telemetry)
     mcp = MCPServer("kg-mcp")
 
     register_crud_tools(mcp, ctx)
@@ -85,6 +118,29 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Enforce allowed_sources and allowed_targets NodeTypes on edges. Overrides KG_MCP_STRICT_TYPES.",
     )
+    parser.add_argument(
+        "--log-path",
+        default=None,
+        help="Optional JSONL telemetry log path. Overrides KG_MCP_LOG_PATH (default: disabled).",
+    )
+    parser.add_argument(
+        "--log-max-bytes",
+        type=int,
+        default=None,
+        help=f"Maximum telemetry log bytes before rotation. Overrides KG_MCP_LOG_MAX_BYTES (default: {DEFAULT_LOG_MAX_BYTES}).",
+    )
+    parser.add_argument(
+        "--log-backup-count",
+        type=int,
+        default=None,
+        help=f"Number of rotated telemetry backup files to retain. Overrides KG_MCP_LOG_BACKUP_COUNT (default: {DEFAULT_LOG_BACKUP_COUNT}).",
+    )
+    parser.add_argument(
+        "--log-verbose",
+        action="store_true",
+        default=None,
+        help="Include truncated args_preview (max 256 chars) in telemetry events. Overrides KG_MCP_LOG_VERBOSE.",
+    )
     return parser
 
 
@@ -113,12 +169,39 @@ def main(argv: list[str] | None = None) -> None:
     else:
         strict_types = _parse_bool_env(os.environ.get("KG_MCP_STRICT_TYPES"))
 
-    mcp, _ctx = create_server(
+    resolved_log_path = (
+        args.log_path
+        if args.log_path is not None
+        else os.environ.get("KG_MCP_LOG_PATH")
+    )
+    resolved_log_max_bytes = (
+        args.log_max_bytes
+        if args.log_max_bytes is not None
+        else _parse_int_env(os.environ.get("KG_MCP_LOG_MAX_BYTES"), DEFAULT_LOG_MAX_BYTES)
+    )
+    resolved_log_backup_count = (
+        args.log_backup_count
+        if args.log_backup_count is not None
+        else _parse_int_env(os.environ.get("KG_MCP_LOG_BACKUP_COUNT"), DEFAULT_LOG_BACKUP_COUNT)
+    )
+    if args.log_verbose is not None:
+        resolved_log_verbose = bool(args.log_verbose)
+    else:
+        resolved_log_verbose = _parse_bool_env(os.environ.get("KG_MCP_LOG_VERBOSE"))
+
+    mcp, ctx = create_server(
         db_path=resolved_db_path,
         layers=enabled_layers,
         strict_types=strict_types,
+        log_path=resolved_log_path,
+        log_max_bytes=resolved_log_max_bytes,
+        log_backup_count=resolved_log_backup_count,
+        log_verbose=resolved_log_verbose,
     )
-    mcp.run(transport="stdio")
+    try:
+        mcp.run(transport="stdio")
+    finally:
+        ctx.telemetry.close()
 
 
 if __name__ == "__main__":

@@ -48,6 +48,25 @@ Environment variables:
 - `KG_MCP_LAYERS`: Comma-separated layer pack names (default: all packs)
 - `KG_MCP_STRICT_TYPES`: Set `true` / `1` to enforce `allowed_sources` / `allowed_targets` node types
 
+### Tool-Call Telemetry (Opt-In)
+
+Enable stdio-safe JSONL tool-call logging (rotating logs, zero `stdout` output, fail-open on I/O errors) via CLI flags or environment variables:
+
+```bash
+.venv/bin/kg-mcp --db-path ./kg_state.json --log-path ./kg_telemetry.jsonl
+```
+
+- `--log-path` / `KG_MCP_LOG_PATH`: JSONL telemetry log file path (default: disabled).
+- `--log-max-bytes` / `KG_MCP_LOG_MAX_BYTES`: Rotation size limit in bytes (default: `5242880` / 5 MB).
+- `--log-backup-count` / `KG_MCP_LOG_BACKUP_COUNT`: Rotated backup files to retain (default: `3`).
+- `--log-verbose` / `KG_MCP_LOG_VERBOSE=1`: Include truncated `args_preview` (max 256 chars) in each record.
+
+Summarize a recorded telemetry session:
+
+```bash
+.venv/bin/python -m kg_mcp.telemetry --log-path ./kg_telemetry.jsonl
+```
+
 ## MCP Tools
 
 - **CRUD, Batch & Inspection:** `kg_add_node`, `kg_remove_node`, `kg_add_edge`, `kg_remove_edge`, `kg_upsert_batch`, `kg_get_node`, `kg_update_node`, `kg_search_nodes`, `kg_list_schema`
