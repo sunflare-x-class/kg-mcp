@@ -1,0 +1,166 @@
+"""Core data models, schema enums, and exceptions for kg-mcp."""
+
+from __future__ import annotations
+
+import posixpath
+import re
+from enum import Enum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class NodeType(str, Enum):
+    """Supported semantic types for knowledge graph nodes."""
+
+    MODULE = "module"
+    COMPONENT = "component"
+    FILE = "file"
+    CLASS = "class"
+    CONCEPT = "concept"
+    REQUIREMENT = "requirement"
+    ARTIFACT = "artifact"
+    DECISION = "decision"
+    ISSUE = "issue"
+
+
+class TopologicalDirection(str, Enum):
+    """Ordering convention for Kahn's topological sort on an acyclic relation."""
+
+    SOURCE_FIRST = "source_first"
+    TARGET_FIRST = "target_first"
+
+
+def normalize_node_id(node_id: str, node_type: NodeType) -> str:
+    """Normalize a node identifier according to its semantic type.
+
+    For ``NodeType.FILE``, backslashes are converted to POSIX ``/``, redundant
+    slashes are collapsed, and leading ``./`` prefixes are normalized via
+    ``posixpath.normpath``. Other node types are only stripped of surrounding
+    whitespace.
+    """
+    stripped = node_id.strip()
+    if not stripped or node_type != NodeType.FILE:
+        return stripped
+
+    posix_path = re.sub(r"/+", "/", stripped.replace("\\", "/"))
+    normalized = posixpath.normpath(posix_path)
+    return "" if normalized == "." else normalized
+
+
+class Node(BaseModel):
+    """A typed entity stored in the layered knowledge graph."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(..., min_length=1, description="Unique identifier for the node.")
+    type: NodeType = Field(..., description="Semantic type of the node.")
+    description: str = Field(default="", description="Human-readable summary of the node.")
+    metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Optional structured attributes for the node.",
+    )
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Node id must be a non-empty string.")
+        return stripped
+
+    @model_validator(mode="after")
+    def _normalize_id(self) -> Node:
+        normalized = normalize_node_id(self.id, self.type)
+        if not normalized:
+            raise ValueError("Node id must be a non-empty string after normalization.")
+        self.id = normalized
+        return self
+
+
+class Edge(BaseModel):
+    """A directed, layer-scoped relationship between two nodes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(..., min_length=1, description="Source node id.")
+    target: str = Field(..., min_length=1, description="Target node id.")
+    relation: str = Field(..., min_length=1, description="Relationship layer name.")
+    metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Optional structured attributes for the edge.",
+    )
+
+    @field_validator("source", "target", "relation")
+    @classmethod
+    def _validate_non_empty(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Edge endpoints and relation must be non-empty strings.")
+        return stripped
+
+
+class RelationSpec(BaseModel):
+    """Schema specification for a single relationship layer."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    pack: str
+    acyclic: bool
+    symmetric: bool = False
+    description: str
+    topological_direction: TopologicalDirection = TopologicalDirection.SOURCE_FIRST
+    allowed_sources: frozenset[NodeType] | None = None
+    allowed_targets: frozenset[NodeType] | None = None
+
+
+class LayerPack(BaseModel):
+    """A named, toggleable bundle of related relationship specifications."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    description: str
+    relations: tuple[RelationSpec, ...]
+
+
+class KGError(Exception):
+    """Base exception for all knowledge graph errors."""
+
+
+class GraphValidationError(KGError):
+    """Raised when a graph mutation or query violates schema or integrity rules."""
+
+
+class NodeNotFoundError(GraphValidationError):
+    """Raised when a referenced node id does not exist in the graph."""
+
+
+class RelationNotFoundError(GraphValidationError):
+    """Raised when a referenced relation is unknown or not currently active."""
+
+
+class CycleDetectedError(GraphValidationError):
+    """Raised when adding an edge would introduce a cycle in an acyclic layer."""
+
+    def __init__(self, relation: str, cycle_path: list[str], message: str) -> None:
+        super().__init__(message)
+        self.relation = relation
+        self.cycle_path = cycle_path
+
+
+class BatchValidationError(GraphValidationError):
+    """Raised when an item inside a transactional batch upsert fails validation."""
+
+    def __init__(
+        self,
+        item_kind: Literal["node", "edge"],
+        item_index: int,
+        message: str,
+        cause: Exception | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.item_kind = item_kind
+        self.item_index = item_index
+        self.cause = cause

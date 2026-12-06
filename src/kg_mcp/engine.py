@@ -1,0 +1,900 @@
+"""Core LayeredKnowledgeGraph engine with per-layer acyclicity and multi-hop queries."""
+
+from __future__ import annotations
+
+import copy
+import heapq
+from collections import defaultdict, deque
+from collections.abc import Sequence
+from typing import Any, Literal
+
+from kg_mcp.models import (
+    BatchValidationError,
+    CycleDetectedError,
+    Edge,
+    GraphValidationError,
+    KGError,
+    Node,
+    NodeNotFoundError,
+    NodeType,
+    RelationNotFoundError,
+    RelationSpec,
+    TopologicalDirection,
+    normalize_node_id,
+)
+from kg_mcp.registry import LayerRegistry
+
+
+class LayeredKnowledgeGraph:
+    """Persistent-ready, schema-validated knowledge graph with per-layer acyclicity."""
+
+    IMPACT_RELATIONS: tuple[str, ...] = ("depends_on", "calls", "inherits_from")
+
+    def __init__(
+        self,
+        registry: LayerRegistry | None = None,
+        strict_types: bool = False,
+    ) -> None:
+        self.registry = registry if registry is not None else LayerRegistry()
+        self.strict_types = strict_types
+        self._nodes: dict[str, Node] = {}
+        self._edges: dict[tuple[str, str, str], Edge] = {}
+        self._outgoing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        self._incoming: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+
+    # ------------------------------------------------------------------
+    # Node & Edge CRUD
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _parse_node_type(node_type: NodeType | str) -> NodeType:
+        if isinstance(node_type, NodeType):
+            return node_type
+        if not isinstance(node_type, str):
+            valid = ", ".join(nt.value for nt in NodeType)
+            raise GraphValidationError(
+                f"Invalid node_type '{node_type}'. Valid types: {valid}."
+            )
+        try:
+            return NodeType(node_type.strip())
+        except ValueError as exc:
+            valid = ", ".join(nt.value for nt in NodeType)
+            raise GraphValidationError(
+                f"Invalid node_type '{node_type}'. Valid types: {valid}."
+            ) from exc
+
+    def _resolve_node_id(self, node_id: str) -> str:
+        """Resolve a node ID, normalizing file paths when matching an existing FILE node."""
+        if not isinstance(node_id, str):
+            return ""
+        trimmed = node_id.strip()
+        if trimmed in self._nodes:
+            return trimmed
+        candidate = normalize_node_id(trimmed, NodeType.FILE)
+        if candidate and candidate in self._nodes and self._nodes[candidate].type == NodeType.FILE:
+            return candidate
+        return trimmed
+
+    def clone(self) -> LayeredKnowledgeGraph:
+        """Return an isolated deep copy of this graph sharing the same LayerRegistry."""
+        cloned = LayeredKnowledgeGraph(registry=self.registry, strict_types=self.strict_types)
+        cloned._nodes = {nid: node.model_copy(deep=True) for nid, node in self._nodes.items()}
+        cloned._edges = {key: edge.model_copy(deep=True) for key, edge in self._edges.items()}
+        for rel, adj in self._outgoing.items():
+            for src, targets in adj.items():
+                cloned._outgoing[rel][src] = set(targets)
+        for rel, adj in self._incoming.items():
+            for tgt, sources in adj.items():
+                cloned._incoming[rel][tgt] = set(sources)
+        return cloned
+
+    def add_node(
+        self,
+        node_id: str,
+        node_type: NodeType | str,
+        description: str = "",
+        metadata: dict[str, Any] | None = None,
+    ) -> Node:
+        """Validate and add a new node to the graph, normalizing FILE node IDs."""
+        if not isinstance(node_id, str) or not node_id.strip():
+            raise GraphValidationError("node_id must be a non-empty string.")
+
+        resolved_type = self._parse_node_type(node_type)
+        clean_id = normalize_node_id(node_id, resolved_type)
+        if not clean_id:
+            raise GraphValidationError("node_id must be a non-empty string.")
+        if clean_id in self._nodes:
+            raise GraphValidationError(f"Node '{clean_id}' already exists.")
+
+        node = Node(
+            id=clean_id,
+            type=resolved_type,
+            description=description,
+            metadata=copy.deepcopy(metadata) if metadata is not None else {},
+        )
+        self._nodes[node.id] = node
+        return node
+
+    def get_node(self, node_id: str) -> Node:
+        """Return an existing node or raise NodeNotFoundError."""
+        resolved_id = self._resolve_node_id(node_id)
+        node = self._nodes.get(resolved_id)
+        if node is None:
+            raise NodeNotFoundError(f"Node '{node_id}' does not exist.")
+        return node
+
+    def get_node_details(self, node_id: str) -> dict[str, Any]:
+        """Return full node fields along with direct incoming and outgoing edges grouped by relation."""
+        node = self.get_node(node_id)
+        incoming_grouped: dict[str, list[dict[str, Any]]] = {}
+        outgoing_grouped: dict[str, list[dict[str, Any]]] = {}
+
+        for edge in self.list_edges():
+            if edge.target == node.id:
+                incoming_grouped.setdefault(edge.relation, []).append(
+                    {"source": edge.source, "metadata": copy.deepcopy(edge.metadata)}
+                )
+            if edge.source == node.id:
+                outgoing_grouped.setdefault(edge.relation, []).append(
+                    {"target": edge.target, "metadata": copy.deepcopy(edge.metadata)}
+                )
+
+        return {
+            "id": node.id,
+            "node_type": node.type.value,
+            "description": node.description,
+            "metadata": copy.deepcopy(node.metadata),
+            "incoming": incoming_grouped,
+            "outgoing": outgoing_grouped,
+        }
+
+    def update_node(
+        self,
+        node_id: str,
+        description: str | None = None,
+        metadata: dict[str, Any] | None = None,
+        merge_metadata: bool = True,
+    ) -> Node:
+        """Update a node's description and/or metadata in place without altering edges."""
+        existing = self.get_node(node_id)
+        new_description = existing.description if description is None else description
+
+        if metadata is None:
+            new_metadata = copy.deepcopy(existing.metadata)
+        elif merge_metadata:
+            new_metadata = {**copy.deepcopy(existing.metadata), **copy.deepcopy(metadata)}
+        else:
+            new_metadata = copy.deepcopy(metadata)
+
+        updated = Node(
+            id=existing.id,
+            type=existing.type,
+            description=new_description,
+            metadata=new_metadata,
+        )
+        self._nodes[existing.id] = updated
+        return updated
+
+    @staticmethod
+    def _flatten_metadata_values(value: Any) -> list[str]:
+        if isinstance(value, dict):
+            parts: list[str] = []
+            for item in value.values():
+                parts.extend(LayeredKnowledgeGraph._flatten_metadata_values(item))
+            return parts
+        if isinstance(value, (list, tuple, set)):
+            parts = []
+            for item in value:
+                parts.extend(LayeredKnowledgeGraph._flatten_metadata_values(item))
+            return parts
+        if value is None:
+            return []
+        return [str(value)]
+
+    def search_nodes(
+        self,
+        query: str | None = None,
+        node_type: NodeType | str | None = None,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """Search nodes by case-insensitive substring across id, description, and metadata values."""
+        if limit < 1:
+            raise GraphValidationError("limit must be >= 1.")
+
+        resolved_type = self._parse_node_type(node_type) if node_type is not None else None
+        needle = query.strip().lower() if query is not None else ""
+
+        matched: list[Node] = []
+        for node in self.list_nodes():
+            if resolved_type is not None and node.type != resolved_type:
+                continue
+            if needle:
+                haystacks = [
+                    node.id.lower(),
+                    node.description.lower(),
+                    *(val.lower() for val in self._flatten_metadata_values(node.metadata)),
+                ]
+                if not any(needle in text for text in haystacks):
+                    continue
+            matched.append(node)
+
+        capped = matched[:limit]
+        return {
+            "matches": [node.model_dump(mode="json") for node in capped],
+            "count": len(capped),
+            "total_matches": len(matched),
+        }
+
+    def remove_node(self, node_id: str) -> dict[str, Any]:
+        """Remove a node and cleanly delete all of its incident edges across all layers."""
+        target_id = self.get_node(node_id).id
+
+        incident_keys = [
+            key
+            for key in self._edges
+            if key[0] == target_id or key[1] == target_id
+        ]
+        for source, target, relation in incident_keys:
+            self._unlink_edge(source, target, relation)
+
+        del self._nodes[target_id]
+        return {"removed_node": target_id, "removed_edges_count": len(incident_keys)}
+
+    def add_edge(
+        self,
+        source: str,
+        target: str,
+        relation: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> Edge:
+        """Validate and add a directed edge, enforcing per-layer acyclicity in real time."""
+        source_node = self.get_node(source)
+        target_node = self.get_node(target)
+        spec = self.registry.get_relation(relation)
+
+        edge_key = (source_node.id, target_node.id, spec.name)
+        if edge_key in self._edges:
+            raise GraphValidationError(
+                f"Edge '{source_node.id} --[{spec.name}]--> {target_node.id}' already exists."
+            )
+
+        if self.strict_types:
+            self._validate_endpoint_types(source_node, target_node, spec)
+
+        if spec.acyclic:
+            self._check_acyclic_constraint(source_node.id, target_node.id, spec.name)
+
+        edge = Edge(
+            source=source_node.id,
+            target=target_node.id,
+            relation=spec.name,
+            metadata=copy.deepcopy(metadata) if metadata is not None else {},
+        )
+        self._edges[edge_key] = edge
+        self._outgoing[spec.name][source_node.id].add(target_node.id)
+        self._incoming[spec.name][target_node.id].add(source_node.id)
+        return edge
+
+    def remove_edge(self, source: str, target: str, relation: str) -> Edge:
+        """Remove an existing directed edge and clean up partitioned adjacency indices."""
+        resolved_source = self._resolve_node_id(source)
+        resolved_target = self._resolve_node_id(target)
+        edge_key = (resolved_source, resolved_target, relation)
+        edge = self._edges.get(edge_key)
+        if edge is None:
+            raise GraphValidationError(
+                f"Edge '{resolved_source} --[{relation}]--> {resolved_target}' does not exist."
+            )
+        self._unlink_edge(resolved_source, resolved_target, relation)
+        return edge
+
+    def upsert_batch(
+        self,
+        nodes: Sequence[dict[str, Any]] = (),
+        edges: Sequence[dict[str, Any]] = (),
+    ) -> dict[str, int]:
+        """Atomically upsert nodes and edges in one transaction; rolls back on any error."""
+        staged = self.clone()
+        nodes_created = 0
+        nodes_updated = 0
+        edges_created = 0
+        edges_updated = 0
+
+        for idx, item in enumerate(nodes):
+            try:
+                if not isinstance(item, dict):
+                    raise GraphValidationError("Node entry must be a JSON object.")
+                raw_id = item.get("node_id", item.get("id"))
+                raw_type = item.get("node_type", item.get("type"))
+                if not isinstance(raw_id, str) or not raw_id.strip():
+                    raise GraphValidationError("Node entry requires a non-empty 'node_id' (or 'id').")
+                if raw_type is None:
+                    raise GraphValidationError("Node entry requires 'node_type' (or 'type').")
+
+                resolved_type = staged._parse_node_type(raw_type)
+                canonical_id = normalize_node_id(raw_id, resolved_type)
+                if not canonical_id:
+                    raise GraphValidationError("node_id must be non-empty after normalization.")
+
+                meta = item.get("metadata")
+                if meta is not None and not isinstance(meta, dict):
+                    raise GraphValidationError("Node 'metadata' must be a JSON object.")
+
+                existing = staged._nodes.get(canonical_id)
+                if existing is not None:
+                    allow_type_change = bool(item.get("allow_type_change", False))
+                    if existing.type != resolved_type and not allow_type_change:
+                        raise GraphValidationError(
+                            f"Node '{canonical_id}' already exists with type '{existing.type.value}', "
+                            f"cannot change to '{resolved_type.value}' unless allow_type_change=True."
+                        )
+                    new_desc = (
+                        item["description"]
+                        if "description" in item and item["description"] is not None
+                        else existing.description
+                    )
+                    new_meta = (
+                        {**copy.deepcopy(existing.metadata), **copy.deepcopy(meta)}
+                        if meta is not None
+                        else copy.deepcopy(existing.metadata)
+                    )
+                    updated_node = Node(
+                        id=canonical_id,
+                        type=resolved_type,
+                        description=new_desc,
+                        metadata=new_meta,
+                    )
+                    staged._nodes[canonical_id] = updated_node
+                    if staged.strict_types and existing.type != resolved_type:
+                        for edge_key in staged._edges:
+                            if edge_key[0] == canonical_id or edge_key[1] == canonical_id:
+                                src_n = staged._nodes[edge_key[0]]
+                                tgt_n = staged._nodes[edge_key[1]]
+                                spec = staged.registry.get_relation(edge_key[2])
+                                staged._validate_endpoint_types(src_n, tgt_n, spec)
+                    nodes_updated += 1
+                else:
+                    desc = item.get("description")
+                    staged.add_node(
+                        node_id=canonical_id,
+                        node_type=resolved_type,
+                        description="" if desc is None else desc,
+                        metadata=meta,
+                    )
+                    nodes_created += 1
+            except (KGError, ValueError, KeyError, TypeError) as exc:
+                raise BatchValidationError(
+                    item_kind="node",
+                    item_index=idx,
+                    message=f"Batch failed at node[{idx}]: {exc}",
+                    cause=exc,
+                ) from exc
+
+        for idx, item in enumerate(edges):
+            try:
+                if not isinstance(item, dict):
+                    raise GraphValidationError("Edge entry must be a JSON object.")
+                raw_source = item.get("source")
+                raw_target = item.get("target")
+                raw_relation = item.get("relation")
+                if not isinstance(raw_source, str) or not isinstance(raw_target, str) or not isinstance(raw_relation, str):
+                    raise GraphValidationError(
+                        "Edge entry requires string 'source', 'target', and 'relation'."
+                    )
+                meta = item.get("metadata")
+                if meta is not None and not isinstance(meta, dict):
+                    raise GraphValidationError("Edge 'metadata' must be a JSON object.")
+
+                src_node = staged.get_node(raw_source)
+                tgt_node = staged.get_node(raw_target)
+                spec = staged.registry.get_relation(raw_relation)
+                edge_key = (src_node.id, tgt_node.id, spec.name)
+
+                if edge_key in staged._edges:
+                    existing_edge = staged._edges[edge_key]
+                    if meta is not None:
+                        merged_meta = {**copy.deepcopy(existing_edge.metadata), **copy.deepcopy(meta)}
+                        staged._edges[edge_key] = Edge(
+                            source=existing_edge.source,
+                            target=existing_edge.target,
+                            relation=existing_edge.relation,
+                            metadata=merged_meta,
+                        )
+                    edges_updated += 1
+                else:
+                    staged.add_edge(
+                        source=src_node.id,
+                        target=tgt_node.id,
+                        relation=spec.name,
+                        metadata=meta,
+                    )
+                    edges_created += 1
+            except (KGError, ValueError, KeyError, TypeError) as exc:
+                raise BatchValidationError(
+                    item_kind="edge",
+                    item_index=idx,
+                    message=f"Batch failed at edge[{idx}]: {exc}",
+                    cause=exc,
+                ) from exc
+
+        self._nodes = staged._nodes
+        self._edges = staged._edges
+        self._outgoing = staged._outgoing
+        self._incoming = staged._incoming
+        return {
+            "nodes_created": nodes_created,
+            "nodes_updated": nodes_updated,
+            "edges_created": edges_created,
+            "edges_updated": edges_updated,
+        }
+
+    def list_nodes(self) -> list[Node]:
+        """Return all nodes sorted deterministically by node id."""
+        return [self._nodes[nid] for nid in sorted(self._nodes)]
+
+    def list_edges(self) -> list[Edge]:
+        """Return all edges sorted deterministically by (relation, source, target)."""
+        return [self._edges[key] for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))]
+
+    # ------------------------------------------------------------------
+    # Internal Validation & Adjacency Helpers
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _validate_endpoint_types(source_node: Node, target_node: Node, spec: RelationSpec) -> None:
+        if spec.allowed_sources is not None and source_node.type not in spec.allowed_sources:
+            allowed = ", ".join(sorted(nt.value for nt in spec.allowed_sources))
+            raise GraphValidationError(
+                f"Source node '{source_node.id}' has type '{source_node.type.value}', "
+                f"which is not allowed for '{spec.name}'. Allowed source types: [{allowed}]."
+            )
+        if spec.allowed_targets is not None and target_node.type not in spec.allowed_targets:
+            allowed = ", ".join(sorted(nt.value for nt in spec.allowed_targets))
+            raise GraphValidationError(
+                f"Target node '{target_node.id}' has type '{target_node.type.value}', "
+                f"which is not allowed for '{spec.name}'. Allowed target types: [{allowed}]."
+            )
+
+    def _check_acyclic_constraint(self, source: str, target: str, relation: str) -> None:
+        if source == target:
+            cycle_path = [source, source]
+            raise CycleDetectedError(
+                relation=relation,
+                cycle_path=cycle_path,
+                message=(
+                    f"Self-loop rejected in acyclic layer '{relation}': "
+                    f"{' -> '.join(cycle_path)}."
+                ),
+            )
+
+        path_to_source = self._find_directed_path(target, source, relation)
+        if path_to_source is not None:
+            cycle_path = [source, *path_to_source]
+            raise CycleDetectedError(
+                relation=relation,
+                cycle_path=cycle_path,
+                message=(
+                    f"Cycle detected in acyclic layer '{relation}': adding "
+                    f"'{source} --[{relation}]--> {target}' would create cycle "
+                    f"{' -> '.join(cycle_path)}."
+                ),
+            )
+
+    def _find_directed_path(self, start: str, goal: str, relation: str) -> list[str] | None:
+        """Run deterministic BFS from start to goal strictly within one relation layer."""
+        adj = self._outgoing.get(relation, {})
+        queue: deque[str] = deque([start])
+        parents: dict[str, str | None] = {start: None}
+
+        while queue:
+            current = queue.popleft()
+            if current == goal:
+                path: list[str] = []
+                cursor: str | None = goal
+                while cursor is not None:
+                    path.append(cursor)
+                    cursor = parents[cursor]
+                path.reverse()
+                return path
+
+            for neighbor in sorted(adj.get(current, ())):
+                if neighbor not in parents:
+                    parents[neighbor] = current
+                    queue.append(neighbor)
+
+        return None
+
+    def _unlink_edge(self, source: str, target: str, relation: str) -> None:
+        del self._edges[(source, target, relation)]
+        out_map = self._outgoing.get(relation)
+        if out_map is not None and source in out_map:
+            out_map[source].discard(target)
+            if not out_map[source]:
+                del out_map[source]
+            if not out_map:
+                del self._outgoing[relation]
+
+        in_map = self._incoming.get(relation)
+        if in_map is not None and target in in_map:
+            in_map[target].discard(source)
+            if not in_map[target]:
+                del in_map[target]
+            if not in_map:
+                del self._incoming[relation]
+
+    def _bfs_layer(self, start: str, adjacency: dict[str, set[str]]) -> list[str]:
+        """Traverse a single-layer adjacency map deterministically without revisiting nodes."""
+        visited: set[str] = {start}
+        queue: deque[str] = deque([start])
+        result: list[str] = []
+
+        while queue:
+            current = queue.popleft()
+            for neighbor in sorted(adjacency.get(current, ())):
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    result.append(neighbor)
+                    queue.append(neighbor)
+        return result
+
+    # ------------------------------------------------------------------
+    # Analytical & Multi-Hop Reasoning Queries
+    # ------------------------------------------------------------------
+
+    def topological_sort(self, relation: str) -> list[str]:
+        """Run Kahn's algorithm with deterministic lexicographical tie-breaking."""
+        spec = self.registry.get_relation(relation)
+        if not spec.acyclic:
+            raise GraphValidationError(
+                f"Topological sort is only defined for acyclic relations; '{relation}' is cyclic."
+            )
+
+        out_map = self._outgoing.get(relation, {})
+        in_map = self._incoming.get(relation, {})
+
+        active_nodes: set[str] = set(out_map.keys()) | set(in_map.keys())
+        for targets in out_map.values():
+            active_nodes.update(targets)
+
+        if not active_nodes:
+            return []
+
+        # Build directed edges in output order: u -> v means u must appear before v.
+        forward_adj: dict[str, list[str]] = {nid: [] for nid in active_nodes}
+        in_degree: dict[str, int] = {nid: 0 for nid in active_nodes}
+
+        for src, targets in out_map.items():
+            for tgt in sorted(targets):
+                if spec.topological_direction == TopologicalDirection.SOURCE_FIRST:
+                    u, v = src, tgt
+                else:
+                    u, v = tgt, src
+                forward_adj[u].append(v)
+                in_degree[v] += 1
+
+        heap: list[str] = [nid for nid, deg in in_degree.items() if deg == 0]
+        heapq.heapify(heap)
+
+        ordered: list[str] = []
+        while heap:
+            current = heapq.heappop(heap)
+            ordered.append(current)
+            for nxt in sorted(forward_adj[current]):
+                in_degree[nxt] -= 1
+                if in_degree[nxt] == 0:
+                    heapq.heappush(heap, nxt)
+
+        if len(ordered) != len(active_nodes):
+            raise CycleDetectedError(
+                relation=relation,
+                cycle_path=[],
+                message=f"Topological sort failed: cycle detected in relation '{relation}'.",
+            )
+
+        return ordered
+
+    def get_ancestors(self, node_id: str, relation: str) -> list[str]:
+        """Return all nodes with a directed path into node_id within relation."""
+        resolved_id = self.get_node(node_id).id
+        spec = self.registry.get_relation(relation)
+        return self._bfs_layer(resolved_id, self._incoming.get(spec.name, {}))
+
+    def get_descendants(self, node_id: str, relation: str) -> list[str]:
+        """Return all nodes reachable from node_id within relation."""
+        resolved_id = self.get_node(node_id).id
+        spec = self.registry.get_relation(relation)
+        return self._bfs_layer(resolved_id, self._outgoing.get(spec.name, {}))
+
+    def trace_requirement_coverage(
+        self,
+        requirement_id: str,
+        require_tests: bool = False,
+    ) -> dict[str, Any]:
+        """Trace sub-requirements (part_of) and implementations (implements), flagging gaps."""
+        root = self.get_node(requirement_id)
+        self.registry.get_relation("part_of")
+        self.registry.get_relation("implements")
+        if require_tests:
+            self.registry.get_relation("supports")
+            supports_active = True
+        else:
+            supports_active = self.registry.is_relation_active("supports")
+
+        part_of_in = self._incoming.get("part_of", {})
+        implements_in = self._incoming.get("implements", {})
+        supports_in = self._incoming.get("supports", {}) if supports_active else {}
+
+        # Discover requirement hierarchy starting from root via incoming part_of edges.
+        tree_ids: list[str] = [root.id]
+        children_map: dict[str, list[str]] = defaultdict(list)
+        visited: set[str] = {root.id}
+        queue: deque[str] = deque([root.id])
+
+        while queue:
+            current = queue.popleft()
+            child_reqs = [
+                nid
+                for nid in sorted(part_of_in.get(current, ()))
+                if self._nodes[nid].type == NodeType.REQUIREMENT
+            ]
+            children_map[current] = child_reqs
+            for child_id in child_reqs:
+                if child_id not in visited:
+                    visited.add(child_id)
+                    tree_ids.append(child_id)
+                    queue.append(child_id)
+
+        def _is_directly_covered(req_id: str) -> bool:
+            has_impl = bool(implements_in.get(req_id, set()))
+            if not require_tests:
+                return has_impl
+            has_tests = bool(supports_in.get(req_id, set()))
+            return has_impl and has_tests
+
+        def _is_covered(req_id: str) -> bool:
+            if _is_directly_covered(req_id):
+                return True
+            sub_reqs = children_map.get(req_id, [])
+            if sub_reqs:
+                return all(_is_covered(sub_id) for sub_id in sub_reqs)
+            return False
+
+        breakdown: list[dict[str, Any]] = []
+        leaf_ids: list[str] = []
+        covered_leaves: list[str] = []
+        uncovered_gaps: list[str] = []
+        unimplemented_gaps: list[str] = []
+        untested_gaps: list[str] = []
+
+        for req_id in tree_ids:
+            node = self._nodes[req_id]
+            sub_reqs = children_map.get(req_id, [])
+            direct_impls = sorted(implements_in.get(req_id, ()))
+            direct_supports = sorted(supports_in.get(req_id, ()))
+            has_impl = len(direct_impls) > 0
+            has_tests = len(direct_supports) > 0
+            covered = _is_covered(req_id)
+
+            is_leaf = len(sub_reqs) == 0
+            if is_leaf:
+                leaf_ids.append(req_id)
+                if not has_impl:
+                    unimplemented_gaps.append(req_id)
+                if not has_tests:
+                    untested_gaps.append(req_id)
+                if covered:
+                    covered_leaves.append(req_id)
+                else:
+                    uncovered_gaps.append(req_id)
+
+            breakdown.append(
+                {
+                    "id": req_id,
+                    "description": node.description,
+                    "sub_requirements": sub_reqs,
+                    "implemented_by": direct_impls,
+                    "supported_by": direct_supports,
+                    "has_implementation": has_impl,
+                    "has_tests": has_tests,
+                    "is_leaf": is_leaf,
+                    "covered": covered,
+                }
+            )
+
+        total_leaves = len(leaf_ids)
+        coverage_pct = round((len(covered_leaves) / total_leaves) * 100.0, 2) if total_leaves else 0.0
+
+        return {
+            "root_requirement": root.id,
+            "require_tests": require_tests,
+            "total_requirements_in_tree": len(tree_ids),
+            "leaf_requirements": leaf_ids,
+            "covered_requirements": covered_leaves,
+            "uncovered_gaps": uncovered_gaps,
+            "unimplemented_gaps": unimplemented_gaps,
+            "untested_gaps": untested_gaps,
+            "coverage_percent": coverage_pct,
+            "is_fully_covered": len(uncovered_gaps) == 0 and total_leaves > 0,
+            "requirements": breakdown,
+        }
+
+    def analyze_blast_radius(self, node_id: str) -> dict[str, Any]:
+        """Find all nodes impacted if node_id changes across depends_on, calls, and inherits_from."""
+        resolved_id = self.get_node(node_id).id
+        active_impact = [
+            rel for rel in self.IMPACT_RELATIONS if self.registry.is_relation_active(rel)
+        ]
+
+        distances: dict[str, int] = {resolved_id: 0}
+        via_edges: dict[str, list[dict[str, str]]] = defaultdict(list)
+        counts_by_relation: dict[str, int] = {rel: 0 for rel in active_impact}
+        queue: deque[str] = deque([resolved_id])
+
+        while queue:
+            current = queue.popleft()
+            next_hop = distances[current] + 1
+            for rel in active_impact:
+                for caller in sorted(self._incoming.get(rel, {}).get(current, ())):
+                    if caller == resolved_id:
+                        continue
+                    via_edges[caller].append({"relation": rel, "via": current})
+                    counts_by_relation[rel] += 1
+                    if caller not in distances:
+                        distances[caller] = next_hop
+                        queue.append(caller)
+
+        affected_ids = sorted(
+            (nid for nid in distances if nid != resolved_id),
+            key=lambda nid: (distances[nid], nid),
+        )
+        affected_nodes = [
+            {
+                "id": nid,
+                "type": self._nodes[nid].type.value,
+                "description": self._nodes[nid].description,
+                "hop": distances[nid],
+                "via": sorted(
+                    via_edges[nid], key=lambda item: (item["relation"], item["via"])
+                ),
+            }
+            for nid in affected_ids
+        ]
+
+        return {
+            "target_node": resolved_id,
+            "active_impact_relations": active_impact,
+            "total_affected": len(affected_ids),
+            "direct_impacts": [nid for nid in affected_ids if distances[nid] == 1],
+            "transitive_impacts": [nid for nid in affected_ids if distances[nid] >= 2],
+            "counts_by_relation": counts_by_relation,
+            "affected_nodes": affected_nodes,
+        }
+
+    def export_llm_context(
+        self,
+        seed_node_id: str,
+        max_hops: int = 2,
+        relations: list[str] | None = None,
+        exclude_relations: list[str] | None = None,
+        direction: Literal["both", "outgoing", "incoming"] = "both",
+        max_nodes: int | None = 25,
+    ) -> str:
+        """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id."""
+        seed_id = self.get_node(seed_node_id).id
+        if max_hops < 0:
+            raise GraphValidationError("max_hops must be >= 0.")
+        if direction not in ("both", "outgoing", "incoming"):
+            raise GraphValidationError(
+                f"Invalid direction '{direction}'. Must be one of: both, outgoing, incoming."
+            )
+        if max_nodes is not None and max_nodes < 1:
+            raise GraphValidationError("max_nodes must be >= 1 when specified.")
+
+        if relations is None:
+            selected_relations = [spec.name for spec in self.registry.active_relations()]
+        else:
+            selected_relations = [self.registry.get_relation(rel).name for rel in relations]
+
+        if exclude_relations:
+            for rel in exclude_relations:
+                if not self.registry.is_known_relation(rel):
+                    active = ", ".join(spec.name for spec in self.registry.active_relations())
+                    raise RelationNotFoundError(
+                        f"Unknown relation '{rel}' in exclude_relations. Active relations: [{active}]."
+                    )
+            excluded_set = set(exclude_relations)
+            selected_relations = [rel for rel in selected_relations if rel not in excluded_set]
+
+        distances: dict[str, int] = {seed_id: 0}
+        queue: deque[str] = deque([seed_id])
+        truncated = False
+
+        while queue:
+            current = queue.popleft()
+            hop = distances[current]
+            if hop >= max_hops:
+                continue
+
+            neighbors: set[str] = set()
+            for rel in selected_relations:
+                if direction in ("both", "outgoing"):
+                    neighbors.update(self._outgoing.get(rel, {}).get(current, ()))
+                if direction in ("both", "incoming"):
+                    neighbors.update(self._incoming.get(rel, {}).get(current, ()))
+
+            for nxt in sorted(neighbors):
+                if nxt not in distances:
+                    if max_nodes is not None and len(distances) >= max_nodes:
+                        truncated = True
+                        break
+                    distances[nxt] = hop + 1
+                    queue.append(nxt)
+            if truncated:
+                break
+
+        visited_set = set(distances.keys())
+        ordered_nodes = sorted(visited_set, key=lambda nid: (distances[nid], nid))
+
+        selected_set = set(selected_relations)
+        triples = [
+            (edge.source, edge.relation, edge.target)
+            for edge in self.list_edges()
+            if edge.relation in selected_set
+            and edge.source in visited_set
+            and edge.target in visited_set
+        ]
+
+        lines: list[str] = [
+            f"# Context Subgraph: {seed_id} (max_hops={max_hops})",
+            (
+                f"Relations: {', '.join(selected_relations) if selected_relations else 'none'} "
+                f"| Direction: {direction}"
+            ),
+            "",
+            f"## Nodes ({len(ordered_nodes)})",
+        ]
+        for nid in ordered_nodes:
+            node = self._nodes[nid]
+            desc = f": {node.description}" if node.description else ""
+            lines.append(f"- `{node.id}` [{node.type.value}, hop={distances[nid]}]{desc}")
+
+        lines.append("")
+        lines.append(f"## Triples ({len(triples)})")
+        if triples:
+            for src, rel, tgt in triples:
+                lines.append(f"- {src} --[{rel}]--> {tgt}")
+        else:
+            lines.append("- (none)")
+
+        if truncated:
+            lines.append("")
+            lines.append(f"Truncated at max_nodes={max_nodes} (additional nodes omitted)")
+
+        return "\n".join(lines)
+
+    def graph_stats(self) -> dict[str, Any]:
+        """Return summary statistics of nodes, edges, orphans, and active schema."""
+        nodes_by_type: dict[str, int] = {}
+        connected_nodes: set[str] = set()
+
+        for node in self.list_nodes():
+            type_key = node.type.value
+            nodes_by_type[type_key] = nodes_by_type.get(type_key, 0) + 1
+
+        edges_by_relation: dict[str, int] = {}
+        for edge in self.list_edges():
+            edges_by_relation[edge.relation] = edges_by_relation.get(edge.relation, 0) + 1
+            connected_nodes.add(edge.source)
+            connected_nodes.add(edge.target)
+
+        orphan_nodes = sorted(nid for nid in self._nodes if nid not in connected_nodes)
+
+        return {
+            "total_nodes": len(self._nodes),
+            "total_edges": len(self._edges),
+            "nodes_by_type": nodes_by_type,
+            "edges_by_relation": edges_by_relation,
+            "orphan_nodes": orphan_nodes,
+            "active_packs": self.registry.active_pack_names(),
+            "active_relations": [spec.name for spec in self.registry.active_relations()],
+        }

@@ -1,0 +1,885 @@
+{
+  "schema_version": 1,
+  "saved_at": "2026-12-06T07:37:51.348128+00:00",
+  "active_packs": [
+    "structural",
+    "dependency",
+    "reasoning",
+    "associative"
+  ],
+  "strict_types": true,
+  "nodes": [
+    {
+      "id": "Edge",
+      "type": "class",
+      "description": "Directed layer-scoped edge model",
+      "metadata": {}
+    },
+    {
+      "id": "GraphStorage",
+      "type": "class",
+      "description": "Atomic JSON persistence and snapshotting handler",
+      "metadata": {}
+    },
+    {
+      "id": "LayerPack",
+      "type": "class",
+      "description": "Named bundle of RelationSpecs",
+      "metadata": {}
+    },
+    {
+      "id": "LayerRegistry",
+      "type": "class",
+      "description": "Registry managing active layer packs",
+      "metadata": {}
+    },
+    {
+      "id": "LayeredKnowledgeGraph",
+      "type": "class",
+      "description": "Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms",
+      "metadata": {}
+    },
+    {
+      "id": "Node",
+      "type": "class",
+      "description": "Typed knowledge graph entity model with canonical file ID normalization",
+      "metadata": {}
+    },
+    {
+      "id": "RelationSpec",
+      "type": "class",
+      "description": "Frozen relationship specification with acyclicity rules",
+      "metadata": {}
+    },
+    {
+      "id": "Req_AtomicPersistence",
+      "type": "requirement",
+      "description": "Atomic JSON persistence with auto-load and auto-save",
+      "metadata": {}
+    },
+    {
+      "id": "Req_KG_MCP",
+      "type": "requirement",
+      "description": "Build modular local-first layered knowledge graph MCP server",
+      "metadata": {}
+    },
+    {
+      "id": "Req_MCPToolSurface",
+      "type": "requirement",
+      "description": "Modular MCPServer/FastMCP stdio tools with actionable errors, batch upserts, and hub-safe context export",
+      "metadata": {}
+    },
+    {
+      "id": "Req_ModularLayers",
+      "type": "requirement",
+      "description": "Pluggable layer packs selectable via CLI/env",
+      "metadata": {}
+    },
+    {
+      "id": "Req_PerLayerAcyclicity",
+      "type": "requirement",
+      "description": "Real-time per-layer cycle rejection while allowing cross-layer & cyclic loops",
+      "metadata": {}
+    },
+    {
+      "id": "ToolContext",
+      "type": "class",
+      "description": "Shared graph and storage runtime context for MCP tools",
+      "metadata": {}
+    },
+    {
+      "id": "kg_mcp",
+      "type": "module",
+      "description": "Root package for Layered Knowledge Graph MCP server",
+      "metadata": {}
+    },
+    {
+      "id": "kg_mcp.layers",
+      "type": "module",
+      "description": "Subpackage containing built-in relationship layer packs",
+      "metadata": {}
+    },
+    {
+      "id": "kg_mcp.tools",
+      "type": "module",
+      "description": "Subpackage containing modular MCP tool registrations",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/__init__.py",
+      "type": "file",
+      "description": "Public package exports",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/engine.py",
+      "type": "file",
+      "description": "LayeredKnowledgeGraph core graph algorithms, batch upsert, and hub-safe queries",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/layers/__init__.py",
+      "type": "file",
+      "description": "Registry of BUILTIN_PACKS",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/layers/associative.py",
+      "type": "file",
+      "description": "Pack 4: related_to",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/layers/dependency.py",
+      "type": "file",
+      "description": "Pack 2: depends_on, blocks, calls, notifies",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/layers/reasoning.py",
+      "type": "file",
+      "description": "Pack 3: causes, supports, supersedes, conflicts_with",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/layers/structural.py",
+      "type": "file",
+      "description": "Pack 1: part_of, inherits_from, implements",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/models.py",
+      "type": "file",
+      "description": "Pydantic Node/Edge/RelationSpec/LayerPack models, path normalizer, and exceptions",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/registry.py",
+      "type": "file",
+      "description": "LayerRegistry for toggling packs and inspecting schema",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/server.py",
+      "type": "file",
+      "description": "MCPServer stdio entry point and CLI/env configuration",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/storage.py",
+      "type": "file",
+      "description": "GraphStorage atomic JSON load, save, and snapshotting",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/tools/__init__.py",
+      "type": "file",
+      "description": "Shared ToolContext, MCPServer alias, and format_error",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/tools/analysis_tools.py",
+      "type": "file",
+      "description": "Topological sort, ancestry, blast radius, and stats MCP tools",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/tools/context_tools.py",
+      "type": "file",
+      "description": "Test-aware requirement coverage and hub-safe LLM context export MCP tools",
+      "metadata": {}
+    },
+    {
+      "id": "src/kg_mcp/tools/crud_tools.py",
+      "type": "file",
+      "description": "CRUD, batch upsert, inspection, update, search, and schema MCP tools",
+      "metadata": {}
+    },
+    {
+      "id": "tests",
+      "type": "module",
+      "description": "Pytest unit and live stdio integration test suite",
+      "metadata": {}
+    },
+    {
+      "id": "tests/test_engine.py",
+      "type": "file",
+      "description": "Unit tests for cycle prevention, batch upserts, normalization, and queries",
+      "metadata": {}
+    },
+    {
+      "id": "tests/test_layers.py",
+      "type": "file",
+      "description": "Unit tests for LayerRegistry and built-in packs",
+      "metadata": {}
+    },
+    {
+      "id": "tests/test_mcp_tools.py",
+      "type": "file",
+      "description": "Integration tests for all 16 tools and live stdio transport",
+      "metadata": {}
+    },
+    {
+      "id": "tests/test_storage.py",
+      "type": "file",
+      "description": "Unit tests for atomic persistence and snapshots",
+      "metadata": {}
+    }
+  ],
+  "edges": [
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/analysis_tools.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/context_tools.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/crud_tools.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "calls",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "src/kg_mcp/layers/associative.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "src/kg_mcp/layers/dependency.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "src/kg_mcp/layers/reasoning.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "src/kg_mcp/layers/structural.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/associative.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/dependency.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/reasoning.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/structural.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/registry.py",
+      "target": "src/kg_mcp/layers/__init__.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/registry.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/analysis_tools.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/context_tools.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/crud_tools.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_layers.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_layers.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {}
+    },
+    {
+      "source": "GraphStorage",
+      "target": "Req_AtomicPersistence",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "LayerRegistry",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "LayeredKnowledgeGraph",
+      "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/associative.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/dependency.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/reasoning.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/structural.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/models.py",
+      "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/registry.py",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py",
+      "target": "Req_AtomicPersistence",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "Edge",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "GraphStorage",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "LayerPack",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "LayerRegistry",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "LayeredKnowledgeGraph",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Node",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "RelationSpec",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_AtomicPersistence",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_MCPToolSurface",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_ModularLayers",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_PerLayerAcyclicity",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "ToolContext",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "kg_mcp.layers",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "kg_mcp.tools",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/__init__.py",
+      "target": "kg_mcp.layers",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/associative.py",
+      "target": "kg_mcp.layers",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/dependency.py",
+      "target": "kg_mcp.layers",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/reasoning.py",
+      "target": "kg_mcp.layers",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/layers/structural.py",
+      "target": "kg_mcp.layers",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/models.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/registry.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_layers.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "Req_PerLayerAcyclicity",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_layers.py",
+      "target": "Req_ModularLayers",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
+      "target": "Req_MCPToolSurface",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "Req_AtomicPersistence",
+      "relation": "supports",
+      "metadata": {}
+    }
+  ]
+}
