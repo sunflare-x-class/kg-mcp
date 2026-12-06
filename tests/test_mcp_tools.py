@@ -128,6 +128,7 @@ def test_all_twelve_tools_and_auto_persistence(tmp_path: Path) -> None:
             "node_id": "db.py", "relation": "depends_on"
         })
         assert ancestors["ancestors"] == ["api.py"]
+        assert ancestors["types_summary"] == {"file": 1}
 
         descendants = await _call_tool_in_process(mcp, "kg_get_descendants", {
             "node_id": "api.py", "relation": "depends_on"
@@ -356,6 +357,20 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         assert details["ok"] is True
         assert details["id"] == "src/a.py"
         assert "depends_on" in details["outgoing"]
+        assert details["degree_summary"]["total"] == 2
+
+        summary_only = await _call_tool_in_process(
+            mcp, "kg_get_node", {"node_id": "src/a.py", "include_edges": "summary"}
+        )
+        assert summary_only["ok"] is True
+        assert summary_only["incoming"] == {}
+        assert summary_only["edges_omitted"]["total"] == 2
+
+        bad_inc = await _call_tool_in_process(
+            mcp, "kg_get_node", {"node_id": "src/a.py", "include_edges": "invalid"}
+        )
+        assert bad_inc["ok"] is False
+        assert bad_inc["error_type"] == "GraphValidationError"
 
         updated = await _call_tool_in_process(
             mcp,
@@ -368,6 +383,25 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         searched = await _call_tool_in_process(mcp, "kg_search_nodes", {"query": "core"})
         assert searched["ok"] is True
         assert [m["id"] for m in searched["matches"]] == ["src/a.py"]
+        assert "total_degree" in searched["matches"][0]
+        assert "parent_id" in searched["matches"][0]
+
+        topo_sub = await _call_tool_in_process(
+            mcp,
+            "kg_topological_sort",
+            {"relation": "depends_on", "subset_nodes": ["src/a.py", "src/b.py"]},
+        )
+        assert topo_sub["ok"] is True
+        assert topo_sub["order"] == ["src/b.py", "src/a.py"]
+
+        blast_compact = await _call_tool_in_process(
+            mcp,
+            "kg_analyze_blast_radius",
+            {"node_id": "src/b.py", "compact": True},
+        )
+        assert blast_compact["ok"] is True
+        assert "affected_by_hop" in blast_compact
+        assert "affected_nodes" not in blast_compact
 
         cov_untested = await _call_tool_in_process(
             mcp,

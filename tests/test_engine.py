@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -778,23 +779,37 @@ def test_find_path_shortest_top_k_directions_and_validation() -> None:
         ],
     }
 
-    # Unreachable returns found=False without exception
+    # Unreachable returns found=False without exception + compact diagnostics
     unreach = graph.find_path("A", "ISO")
-    assert unreach == {
-        "found": False,
-        "source": "A",
-        "target": "ISO",
-        "direction": "outgoing",
-        "shortest_hops": None,
-        "paths": [],
-        "searched_max_hops": 6,
-        "exhausted": True,
-    }
+    assert unreach["found"] is False
+    assert unreach["source"] == "A"
+    assert unreach["target"] == "ISO"
+    assert unreach["direction"] == "outgoing"
+    assert unreach["shortest_hops"] is None
+    assert unreach["paths"] == []
+    assert unreach["searched_max_hops"] == 6
+    assert unreach["exhausted"] is True
+    assert unreach["visited_count"] == 5  # A, B1, B2, C, D
+    assert unreach["source_degree"] == 3  # A->B1 (calls), A->B1 (depends_on), A->B2 (depends_on)
+    assert unreach["target_degree"] == 0
+    assert unreach["reverse_reachable"] is False
+    assert "exhausted" in unreach["diagnostic"].lower()
+    assert len(json.dumps(unreach)) / 4.0 <= 120.0
+
+    # Reversed-direction unreachable detects reverse_reachable=True
+    rev_unreach = graph.find_path("C", "A", relations=["depends_on"], direction="outgoing")
+    assert rev_unreach["found"] is False
+    assert rev_unreach["exhausted"] is True
+    assert rev_unreach["reverse_reachable"] is True
+    assert "reverse path exists" in rev_unreach["diagnostic"].lower()
+    assert len(json.dumps(rev_unreach)) / 4.0 <= 120.0
+
     # max_hops limit makes 2-hop unreachable when max_hops=1 (boundary not exhausted)
     too_short = graph.find_path("A", "C", max_hops=1)
     assert too_short["found"] is False
     assert too_short["paths"] == []
     assert too_short["exhausted"] is False
+    assert too_short["visited_count"] == 3  # A, B1, B2
 
     # Validation errors
     with pytest.raises(NodeNotFoundError):
@@ -809,3 +824,104 @@ def test_find_path_shortest_top_k_directions_and_validation() -> None:
         graph.find_path("A", "C", max_hops=-1)
     with pytest.raises(GraphValidationError, match="max_paths"):
         graph.find_path("A", "C", max_paths=0)
+
+
+def test_v028_compact_inspection_structural_search_scoped_topo_and_blast() -> None:
+    graph = _make_graph(
+        ("pkg", "module"),
+        ("a.py", "file"),
+        ("x.py", "file"),
+        ("b.py", "file"),
+        ("iso.py", "file"),
+        ("a.py:Alpha", "class"),
+        ("b.py:Beta", "class"),
+    )
+    graph.update_node("a.py:Alpha", description="L" * 180)
+    graph.add_edge("a.py", "pkg", "part_of", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("a.py:Alpha", "a.py", "part_of", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("b.py:Beta", "b.py", "part_of", metadata={"managed_by": "ast_sync"})
+    # Dependency chain: b.py -> x.py -> a.py (so prerequisite order is a.py, x.py, b.py)
+    graph.add_edge("x.py", "a.py", "depends_on", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("b.py", "x.py", "depends_on", metadata={"custom": "kept"})
+    graph.add_edge("b.py", "a.py", "calls")
+
+    # 1. get_node_details summary vs limited vs full & boilerplate metadata omission
+    for idx in range(25):
+        leaf = f"leaf_{idx:02d}.py"
+        graph.add_node(leaf, "file")
+        graph.add_edge(leaf, "a.py", "depends_on", metadata={"managed_by": "ast_sync"})
+
+    summary_det = graph.get_node_details("a.py", include_edges="summary")
+    assert summary_det["parent_id"] == "pkg"
+    assert summary_det["degree_summary"] == {
+        "in": {"calls": 1, "depends_on": 26, "part_of": 1},
+        "out": {"part_of": 1},
+        "total": 29,
+    }
+    assert summary_det["incoming"] == {}
+    assert summary_det["outgoing"] == {}
+    assert summary_det["edges_omitted"] == {"incoming": 28, "outgoing": 1, "total": 29}
+
+    limited_det = graph.get_node_details("a.py", include_edges="limited", edge_limit=3)
+    assert sum(len(v) for v in limited_det["incoming"].values()) == 3
+    assert limited_det["edges_omitted"] == {"incoming": 25, "outgoing": 0, "total": 25}
+    # Boilerplate ast_sync metadata omitted in limited mode
+    assert "metadata" not in limited_det["outgoing"]["part_of"][0]
+
+    # Custom metadata retained even in limited mode, and full returns all edges + metadata
+    b_limited = graph.get_node_details("b.py", include_edges="limited")
+    assert b_limited["outgoing"]["depends_on"] == [{"target": "x.py", "metadata": {"custom": "kept"}}]
+    a_full = graph.get_node_details("a.py", include_edges="full")
+    assert a_full["edges_omitted"] == {"incoming": 0, "outgoing": 0, "total": 0}
+    assert a_full["outgoing"]["part_of"][0]["metadata"] == {"managed_by": "ast_sync"}
+
+    # Filtered relations in get_node_details
+    a_calls_only = graph.get_node_details("a.py", relations=["calls"])
+    assert list(a_calls_only["incoming"].keys()) == ["calls"]
+    assert a_calls_only["outgoing"] == {}
+
+    with pytest.raises(GraphValidationError, match="include_edges"):
+        graph.get_node_details("a.py", include_edges="bogus")  # type: ignore[arg-type]
+    with pytest.raises(GraphValidationError, match="edge_limit"):
+        graph.get_node_details("a.py", edge_limit=-1)
+
+    # 2. search_nodes structural predicates, degree sorting, parent_id, 120-char truncation
+    cls_search = graph.search_nodes(node_type="class", sort_by="id")
+    assert [m["id"] for m in cls_search["matches"]] == ["a.py:Alpha", "b.py:Beta"]
+    assert cls_search["matches"][0]["parent_id"] == "a.py"
+    assert len(cls_search["matches"][0]["description"]) == 120
+    assert cls_search["matches"][0]["description"].endswith("...")
+
+    high_deg = graph.search_nodes(
+        node_type="file", has_relation="depends_on", min_degree=3, sort_by="degree", include_parent=False
+    )
+    assert high_deg["matches"][0]["id"] == "a.py"
+    assert "parent_id" not in high_deg["matches"][0]
+
+    missing_dep = graph.search_nodes(node_type="file", missing_relation="depends_on", max_degree=0)
+    assert [m["id"] for m in missing_dep["matches"]] == ["iso.py"]
+
+    with pytest.raises(RelationNotFoundError):
+        graph.search_nodes(has_relation="unknown_rel")
+    with pytest.raises(GraphValidationError, match="min_degree"):
+        graph.search_nodes(min_degree=5, max_degree=2)
+    with pytest.raises(GraphValidationError, match="sort_by"):
+        graph.search_nodes(sort_by="weight")  # type: ignore[arg-type]
+
+    # 3. topological_sort with subset_nodes preserves transitive ordering (a.py before b.py via x.py)
+    scoped = graph.topological_sort("depends_on", subset_nodes=["b.py", "iso.py", "a.py"])
+    assert scoped == ["a.py", "b.py", "iso.py"]
+    with pytest.raises(NodeNotFoundError):
+        graph.topological_sort("depends_on", subset_nodes=["missing.py"])
+
+    # 4. analyze_blast_radius compact=True vs compact=False
+    compact_blast = graph.analyze_blast_radius("a.py", compact=True)
+    assert "affected_nodes" not in compact_blast
+    assert "affected_by_hop" in compact_blast
+    # b.py was reached at hop 1 via calls AND via x.py at hop 2 depends_on -> relations includes both
+    b_entry = next(x for x in compact_blast["affected_by_hop"]["1"] if x["id"] == "b.py")
+    assert b_entry["relations"] == ["calls", "depends_on"]
+
+    verbose_blast = graph.analyze_blast_radius("a.py", compact=False)
+    assert "affected_nodes" in verbose_blast
+    assert "affected_by_hop" not in verbose_blast

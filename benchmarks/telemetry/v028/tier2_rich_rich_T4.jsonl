@@ -1,0 +1,1 @@
+{"ts":"2026-12-06T14:09:31.753Z","session_id":"d51de7dc","tool":"kg_get_node","duration_ms":0.29,"ok":true,"error_type":null,"response_chars":2085,"summary":{},"args_preview":"{\"node_id\":\"rich/console.py\",\"include_edges\":\"limited\",\"edge_limit\":500,\"relations\":[\"depends_on\"]}"}

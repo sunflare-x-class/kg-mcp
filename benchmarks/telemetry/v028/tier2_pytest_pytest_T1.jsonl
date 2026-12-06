@@ -1,0 +1,2 @@
+{"ts":"2026-12-06T14:05:50.286Z","session_id":"9fe50f17","tool":"kg_analyze_blast_radius","duration_ms":0.36,"ok":true,"error_type":null,"response_chars":2276,"summary":{"total_affected":18},"args_preview":"{\"node_id\":\"src/_pytest/fixtures.py\",\"compact\":true}"}
+{"ts":"2026-12-06T14:05:50.379Z","session_id":"9fe50f17","tool":"kg_get_node","duration_ms":0.16,"ok":true,"error_type":null,"response_chars":397,"summary":{},"args_preview":"{\"node_id\":\"src/_pytest/fixtures.py\",\"include_edges\":\"summary\",\"edge_limit\":20,\"relations\":null}"}

@@ -98,10 +98,26 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
-    def kg_get_node(node_id: str) -> dict[str, Any]:
-        """Inspect a node's details along with its direct incoming and outgoing edges."""
+    def kg_get_node(
+        node_id: str,
+        include_edges: str = "limited",
+        edge_limit: int = 20,
+        relations: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Inspect a node's details, parent_id, degree_summary, and incident edges.
+
+        Directly resolves and normalizes node_id (no pre-search with kg_search_nodes needed when the node_id is already known).
+        include_edges: 'summary' (counts only), 'limited' (default, up to edge_limit per direction,
+        omits boilerplate ast_sync metadata), or 'full'. Pass relations=[...] (e.g. ['depends_on'])
+        and/or raise edge_limit to inspect targeted edges compactly without full boilerplate dumps.
+        """
         try:
-            details = ctx.graph.get_node_details(node_id)
+            details = ctx.graph.get_node_details(
+                node_id,
+                include_edges=include_edges,  # type: ignore[arg-type]
+                edge_limit=edge_limit,
+                relations=relations,
+            )
             return {"ok": True, **details}
         except KGError as exc:
             return format_error(exc)
@@ -132,11 +148,34 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     def kg_search_nodes(
         query: str | None = None,
         node_type: str | None = None,
-        limit: int = 20,
+        has_relation: str | None = None,
+        missing_relation: str | None = None,
+        min_degree: int | None = None,
+        max_degree: int | None = None,
+        sort_by: str = "id",
+        include_parent: bool = True,
+        limit: int = 25,
     ) -> dict[str, Any]:
-        """Search nodes by case-insensitive substring across id, description, and metadata values."""
+        """Search nodes by text and structural predicates, returning compact summaries with parent_id and total_degree.
+
+        query matches against the FULL untruncated id, description, and metadata of every node
+        (only the returned description preview is truncated to 120 chars). include_parent=True
+        (default) returns each match's outgoing part_of parent_id directly. When count == total_matches,
+        all matching nodes are already returned—no query=None full scan or follow-up kg_get_node needed.
+        sort_by: 'id' (default) or 'degree'.
+        """
         try:
-            results = ctx.graph.search_nodes(query=query, node_type=node_type, limit=limit)
+            results = ctx.graph.search_nodes(
+                query=query,
+                node_type=node_type,
+                has_relation=has_relation,
+                missing_relation=missing_relation,
+                min_degree=min_degree,
+                max_degree=max_degree,
+                sort_by=sort_by,  # type: ignore[arg-type]
+                include_parent=include_parent,
+                limit=limit,
+            )
             return {"ok": True, **results}
         except KGError as exc:
             return format_error(exc)

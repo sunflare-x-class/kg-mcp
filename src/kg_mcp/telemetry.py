@@ -47,6 +47,8 @@ _SCALAR_SUMMARY_KEYS = (
     "found",
     "shortest_hops",
     "exhausted",
+    "visited_count",
+    "reverse_reachable",
 )
 
 

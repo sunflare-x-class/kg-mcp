@@ -1,0 +1,1 @@
+{"ts":"2026-12-06T14:09:32.284Z","session_id":"83698273","tool":"kg_get_node","duration_ms":0.28,"ok":true,"error_type":null,"response_chars":2477,"summary":{},"args_preview":"{\"node_id\":\"src/_pytest/config/__init__.py\",\"include_edges\":\"limited\",\"edge_limit\":500,\"relations\":[\"depends_on\"]}"}

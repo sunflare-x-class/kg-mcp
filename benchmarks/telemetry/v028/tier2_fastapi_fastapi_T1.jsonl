@@ -1,0 +1,2 @@
+{"ts":"2026-12-06T14:04:13.714Z","session_id":"4ded30f5","tool":"kg_analyze_blast_radius","duration_ms":0.28,"ok":true,"error_type":null,"response_chars":2410,"summary":{"total_affected":19},"args_preview":"{\"node_id\":\"fastapi/_compat/__init__.py\",\"compact\":true}"}
+{"ts":"2026-12-06T14:04:22.314Z","session_id":"4ded30f5","tool":"kg_get_node","duration_ms":0.18,"ok":true,"error_type":null,"response_chars":394,"summary":{},"args_preview":"{\"node_id\":\"fastapi/_compat/__init__.py\",\"include_edges\":\"summary\",\"edge_limit\":20,\"relations\":null}"}

@@ -183,29 +183,104 @@ class LayeredKnowledgeGraph:
             raise NodeNotFoundError(f"Node '{node_id}' does not exist.")
         return node
 
-    def get_node_details(self, node_id: str) -> dict[str, Any]:
-        """Return full node fields along with direct incoming and outgoing edges grouped by relation."""
+    @staticmethod
+    def _is_boilerplate_edge_meta(metadata: dict[str, Any]) -> bool:
+        return not metadata or metadata == {"managed_by": "ast_sync"}
+
+    def get_node_details(
+        self,
+        node_id: str,
+        include_edges: Literal["summary", "limited", "full"] = "limited",
+        edge_limit: int = 20,
+        relations: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Return node fields, parent/degree summary, and incident edges with configurable verbosity."""
+        if include_edges not in ("summary", "limited", "full"):
+            raise GraphValidationError(
+                f"Invalid include_edges '{include_edges}'. Must be one of: summary, limited, full."
+            )
+        if edge_limit < 0:
+            raise GraphValidationError("edge_limit must be >= 0.")
+
         node = self.get_node(node_id)
+        active_rel_names = [spec.name for spec in self.registry.active_relations()]
+        if relations is None:
+            selected_rels = active_rel_names
+        else:
+            selected_rels = list(
+                dict.fromkeys(self.registry.get_relation(rel).name for rel in relations)
+            )
+
+        parent_id = min(self._outgoing.get("part_of", {}).get(node.id, ()), default=None)
+
+        in_counts: dict[str, int] = {}
+        out_counts: dict[str, int] = {}
+        for rel in sorted(set(active_rel_names) | set(self._incoming) | set(self._outgoing)):
+            cnt_in = len(self._incoming.get(rel, {}).get(node.id, ()))
+            if cnt_in:
+                in_counts[rel] = cnt_in
+            cnt_out = len(self._outgoing.get(rel, {}).get(node.id, ()))
+            if cnt_out:
+                out_counts[rel] = cnt_out
+        degree_summary = {
+            "in": in_counts,
+            "out": out_counts,
+            "total": sum(in_counts.values()) + sum(out_counts.values()),
+        }
+
+        in_pairs: list[tuple[str, str]] = []
+        out_pairs: list[tuple[str, str]] = []
+        for rel in sorted(selected_rels):
+            for src in sorted(self._incoming.get(rel, {}).get(node.id, ())):
+                in_pairs.append((rel, src))
+            for tgt in sorted(self._outgoing.get(rel, {}).get(node.id, ())):
+                out_pairs.append((rel, tgt))
+
         incoming_grouped: dict[str, list[dict[str, Any]]] = {}
         outgoing_grouped: dict[str, list[dict[str, Any]]] = {}
 
-        for edge in self.list_edges():
-            if edge.target == node.id:
-                incoming_grouped.setdefault(edge.relation, []).append(
-                    {"source": edge.source, "metadata": copy.deepcopy(edge.metadata)}
-                )
-            if edge.source == node.id:
-                outgoing_grouped.setdefault(edge.relation, []).append(
-                    {"target": edge.target, "metadata": copy.deepcopy(edge.metadata)}
-                )
+        if include_edges == "summary":
+            omitted_in = len(in_pairs)
+            omitted_out = len(out_pairs)
+        else:
+            if include_edges == "limited":
+                kept_in = in_pairs[:edge_limit]
+                kept_out = out_pairs[:edge_limit]
+            else:
+                kept_in = in_pairs
+                kept_out = out_pairs
+            omitted_in = len(in_pairs) - len(kept_in)
+            omitted_out = len(out_pairs) - len(kept_out)
+            omit_boilerplate = include_edges == "limited"
+
+            for rel, src in kept_in:
+                edge = self._edges[(src, node.id, rel)]
+                entry: dict[str, Any] = {"source": src}
+                if not (omit_boilerplate and self._is_boilerplate_edge_meta(edge.metadata)):
+                    entry["metadata"] = copy.deepcopy(edge.metadata)
+                incoming_grouped.setdefault(rel, []).append(entry)
+
+            for rel, tgt in kept_out:
+                edge = self._edges[(node.id, tgt, rel)]
+                entry = {"target": tgt}
+                if not (omit_boilerplate and self._is_boilerplate_edge_meta(edge.metadata)):
+                    entry["metadata"] = copy.deepcopy(edge.metadata)
+                outgoing_grouped.setdefault(rel, []).append(entry)
 
         return {
             "id": node.id,
             "node_type": node.type.value,
             "description": node.description,
             "metadata": copy.deepcopy(node.metadata),
+            "parent_id": parent_id,
+            "degree_summary": degree_summary,
             "incoming": incoming_grouped,
             "outgoing": outgoing_grouped,
+            "edges_omitted": {
+                "incoming": omitted_in,
+                "outgoing": omitted_out,
+                "total": omitted_in + omitted_out,
+            },
         }
 
     def update_node(
@@ -255,19 +330,67 @@ class LayeredKnowledgeGraph:
         self,
         query: str | None = None,
         node_type: NodeType | str | None = None,
-        limit: int = 20,
+        has_relation: str | None = None,
+        missing_relation: str | None = None,
+        min_degree: int | None = None,
+        max_degree: int | None = None,
+        sort_by: Literal["id", "degree"] = "id",
+        include_parent: bool = True,
+        limit: int = 25,
     ) -> dict[str, Any]:
-        """Search nodes by case-insensitive substring across id, description, and metadata values."""
+        """Search nodes with text matching, structural predicates, and compact summary results."""
         if limit < 1:
             raise GraphValidationError("limit must be >= 1.")
+        if sort_by not in ("id", "degree"):
+            raise GraphValidationError(
+                f"Invalid sort_by '{sort_by}'. Must be one of: id, degree."
+            )
+        if min_degree is not None and min_degree < 0:
+            raise GraphValidationError("min_degree must be >= 0.")
+        if max_degree is not None and max_degree < 0:
+            raise GraphValidationError("max_degree must be >= 0.")
+        if min_degree is not None and max_degree is not None and min_degree > max_degree:
+            raise GraphValidationError("min_degree must be <= max_degree.")
+
+        has_rel_name = (
+            self.registry.get_relation(has_relation).name
+            if has_relation is not None
+            else None
+        )
+        missing_rel_name = (
+            self.registry.get_relation(missing_relation).name
+            if missing_relation is not None
+            else None
+        )
 
         resolved_type = self._parse_node_type(node_type) if node_type is not None else None
         needle = query.strip().lower() if query is not None else ""
+        active_rels = [spec.name for spec in self.registry.active_relations()]
+        part_of_out = self._outgoing.get("part_of", {})
 
-        matched: list[Node] = []
+        matched: list[tuple[Node, int]] = []
         for node in self.list_nodes():
             if resolved_type is not None and node.type != resolved_type:
                 continue
+            if has_rel_name is not None:
+                if not (
+                    self._outgoing.get(has_rel_name, {}).get(node.id)
+                    or self._incoming.get(has_rel_name, {}).get(node.id)
+                ):
+                    continue
+            if missing_rel_name is not None:
+                if (
+                    self._outgoing.get(missing_rel_name, {}).get(node.id)
+                    or self._incoming.get(missing_rel_name, {}).get(node.id)
+                ):
+                    continue
+
+            total_deg = self._active_layer_degree(node.id, active_rels)
+            if min_degree is not None and total_deg < min_degree:
+                continue
+            if max_degree is not None and total_deg > max_degree:
+                continue
+
             if needle:
                 haystacks = [
                     node.id.lower(),
@@ -276,12 +399,30 @@ class LayeredKnowledgeGraph:
                 ]
                 if not any(needle in text for text in haystacks):
                     continue
-            matched.append(node)
+            matched.append((node, total_deg))
+
+        if sort_by == "degree":
+            matched.sort(key=lambda pair: (-pair[1], pair[0].id))
 
         capped = matched[:limit]
+        compact_matches: list[dict[str, Any]] = []
+        for node, total_deg in capped:
+            desc = node.description
+            if len(desc) > 120:
+                desc = desc[:117] + "..."
+            item: dict[str, Any] = {
+                "id": node.id,
+                "type": node.type.value,
+                "total_degree": total_deg,
+                "description": desc,
+            }
+            if include_parent:
+                item["parent_id"] = min(part_of_out.get(node.id, ()), default=None)
+            compact_matches.append(item)
+
         return {
-            "matches": [node.model_dump(mode="json") for node in capped],
-            "count": len(capped),
+            "matches": compact_matches,
+            "count": len(compact_matches),
             "total_matches": len(matched),
         }
 
@@ -601,13 +742,23 @@ class LayeredKnowledgeGraph:
     # Analytical & Multi-Hop Reasoning Queries
     # ------------------------------------------------------------------
 
-    def topological_sort(self, relation: str) -> list[str]:
-        """Run Kahn's algorithm with deterministic lexicographical tie-breaking."""
+    def topological_sort(
+        self,
+        relation: str,
+        subset_nodes: list[str] | None = None,
+    ) -> list[str]:
+        """Run Kahn's algorithm with deterministic lexicographical tie-breaking, optionally scoped."""
         spec = self.registry.get_relation(relation)
         if not spec.acyclic:
             raise GraphValidationError(
                 f"Topological sort is only defined for acyclic relations; '{relation}' is cyclic."
             )
+
+        subset_ids: set[str] | None = None
+        if subset_nodes is not None:
+            subset_ids = {self.get_node(nid).id for nid in subset_nodes}
+            if not subset_ids:
+                return []
 
         out_map = self._outgoing.get(relation, {})
         in_map = self._incoming.get(relation, {})
@@ -617,7 +768,7 @@ class LayeredKnowledgeGraph:
             active_nodes.update(targets)
 
         if not active_nodes:
-            return []
+            return sorted(subset_ids) if subset_ids is not None else []
 
         # Build directed edges in output order: u -> v means u must appear before v.
         forward_adj: dict[str, list[str]] = {nid: [] for nid in active_nodes}
@@ -651,7 +802,12 @@ class LayeredKnowledgeGraph:
                 message=f"Topological sort failed: cycle detected in relation '{relation}'.",
             )
 
-        return ordered
+        if subset_ids is None:
+            return ordered
+
+        scoped = [nid for nid in ordered if nid in subset_ids]
+        missing_isolated = sorted(subset_ids - set(scoped))
+        return [*scoped, *missing_isolated]
 
     def get_ancestors(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes with a directed path into node_id within relation."""
@@ -733,18 +889,71 @@ class LayeredKnowledgeGraph:
                 "exhausted": False,
             }
 
-        def _transitions(u: str) -> dict[str, list[tuple[str, str, str]]]:
+        def _transitions(
+            u: str, step_dir: Literal["outgoing", "incoming", "both"] = direction
+        ) -> dict[str, list[tuple[str, str, str]]]:
             by_neighbor: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
             for rel in selected_relations:
-                if direction in ("outgoing", "both"):
+                if step_dir in ("outgoing", "both"):
                     for v in self._outgoing.get(rel, {}).get(u, ()):
                         by_neighbor[v].add((rel, u, v))
-                if direction in ("incoming", "both"):
+                if step_dir in ("incoming", "both"):
                     for v in self._incoming.get(rel, {}).get(u, ()):
                         by_neighbor[v].add((rel, v, u))
             return {v: sorted(edges) for v, edges in by_neighbor.items()}
 
-        if not selected_relations:
+        def _directed_deg(node_id: str, deg_dir: Literal["outgoing", "incoming", "both"]) -> int:
+            deg = 0
+            for rel in selected_relations:
+                if deg_dir in ("outgoing", "both"):
+                    deg += len(self._outgoing.get(rel, {}).get(node_id, ()))
+                if deg_dir in ("incoming", "both"):
+                    deg += len(self._incoming.get(rel, {}).get(node_id, ()))
+            return deg
+
+        def _check_reverse_reachable() -> bool:
+            if direction not in ("outgoing", "incoming") or max_hops <= 0 or not selected_relations:
+                return False
+            rev_dir: Literal["outgoing", "incoming"] = (
+                "incoming" if direction == "outgoing" else "outgoing"
+            )
+            seen: set[str] = {src_id}
+            q: deque[tuple[str, int]] = deque([(src_id, 0)])
+            while q:
+                cur, d = q.popleft()
+                if d >= max_hops:
+                    continue
+                for rel in selected_relations:
+                    nbrs = (
+                        self._incoming.get(rel, {}).get(cur, ())
+                        if rev_dir == "incoming"
+                        else self._outgoing.get(rel, {}).get(cur, ())
+                    )
+                    for nxt in nbrs:
+                        if nxt == tgt_id:
+                            return True
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            q.append((nxt, d + 1))
+            return False
+
+        def _unreachable_payload(visited_count: int, exhausted: bool) -> dict[str, Any]:
+            src_deg = _directed_deg(src_id, direction)
+            tgt_dir: Literal["outgoing", "incoming", "both"] = (
+                "incoming"
+                if direction == "outgoing"
+                else ("outgoing" if direction == "incoming" else "both")
+            )
+            tgt_deg = _directed_deg(tgt_id, tgt_dir)
+            rev_ok = _check_reverse_reachable()
+            if exhausted:
+                diag = (
+                    f"Both nodes exist; BFS exhausted {visited_count} reachable nodes (no path)."
+                )
+            else:
+                diag = f"Both nodes exist; no path within max_hops={max_hops} (not exhausted)."
+            if rev_ok:
+                diag = f"{diag[:-1]}; reverse path exists."
             return {
                 "found": False,
                 "source": src_id,
@@ -753,21 +962,20 @@ class LayeredKnowledgeGraph:
                 "shortest_hops": None,
                 "paths": [],
                 "searched_max_hops": max_hops,
-                "exhausted": True,
+                "exhausted": exhausted,
+                "visited_count": visited_count,
+                "source_degree": src_deg,
+                "target_degree": tgt_deg,
+                "reverse_reachable": rev_ok,
+                "diagnostic": diag,
             }
+
+        if not selected_relations:
+            return _unreachable_payload(visited_count=1, exhausted=True)
 
         if max_hops == 0:
             has_unvisited = any(v != src_id for v in _transitions(src_id))
-            return {
-                "found": False,
-                "source": src_id,
-                "target": tgt_id,
-                "direction": direction,
-                "shortest_hops": None,
-                "paths": [],
-                "searched_max_hops": max_hops,
-                "exhausted": not has_unvisited,
-            }
+            return _unreachable_payload(visited_count=1, exhausted=not has_unvisited)
 
         dist: dict[str, int] = {src_id: 0}
         adj_cache: dict[str, dict[str, list[tuple[str, str, str]]]] = {}
@@ -799,16 +1007,7 @@ class LayeredKnowledgeGraph:
                 any(v not in dist for v in _transitions(u))
                 for u in nodes_by_depth.get(max_hops, ())
             )
-            return {
-                "found": False,
-                "source": src_id,
-                "target": tgt_id,
-                "direction": direction,
-                "shortest_hops": None,
-                "paths": [],
-                "searched_max_hops": max_hops,
-                "exhausted": not hit_boundary,
-            }
+            return _unreachable_payload(visited_count=len(dist), exhausted=not hit_boundary)
 
         # Prune backward from target so every DAG branch reaches tgt_id in shortest_hops.
         valid_nodes: set[str] = {tgt_id}
@@ -984,7 +1183,11 @@ class LayeredKnowledgeGraph:
             "requirements": breakdown,
         }
 
-    def analyze_blast_radius(self, node_id: str) -> dict[str, Any]:
+    def analyze_blast_radius(
+        self,
+        node_id: str,
+        compact: bool = True,
+    ) -> dict[str, Any]:
         """Find all nodes impacted if node_id changes across depends_on, calls, and inherits_from."""
         resolved_id = self.get_node(node_id).id
         active_impact = [
@@ -1013,28 +1216,41 @@ class LayeredKnowledgeGraph:
             (nid for nid in distances if nid != resolved_id),
             key=lambda nid: (distances[nid], nid),
         )
-        affected_nodes = [
-            {
-                "id": nid,
-                "type": self._nodes[nid].type.value,
-                "description": self._nodes[nid].description,
-                "hop": distances[nid],
-                "via": sorted(
-                    via_edges[nid], key=lambda item: (item["relation"], item["via"])
-                ),
-            }
-            for nid in affected_ids
-        ]
 
-        return {
+        result: dict[str, Any] = {
             "target_node": resolved_id,
             "active_impact_relations": active_impact,
             "total_affected": len(affected_ids),
             "direct_impacts": [nid for nid in affected_ids if distances[nid] == 1],
             "transitive_impacts": [nid for nid in affected_ids if distances[nid] >= 2],
             "counts_by_relation": counts_by_relation,
-            "affected_nodes": affected_nodes,
         }
+        if compact:
+            affected_by_hop: dict[str, list[dict[str, Any]]] = {}
+            for nid in affected_ids:
+                hop_key = str(distances[nid])
+                affected_by_hop.setdefault(hop_key, []).append(
+                    {
+                        "id": nid,
+                        "type": self._nodes[nid].type.value,
+                        "relations": sorted({item["relation"] for item in via_edges[nid]}),
+                    }
+                )
+            result["affected_by_hop"] = affected_by_hop
+        else:
+            result["affected_nodes"] = [
+                {
+                    "id": nid,
+                    "type": self._nodes[nid].type.value,
+                    "description": self._nodes[nid].description,
+                    "hop": distances[nid],
+                    "via": sorted(
+                        via_edges[nid], key=lambda item: (item["relation"], item["via"])
+                    ),
+                }
+                for nid in affected_ids
+            ]
+        return result
 
     def _directed_neighbors(
         self,
