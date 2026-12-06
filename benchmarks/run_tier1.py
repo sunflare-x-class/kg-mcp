@@ -133,6 +133,23 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional focus preset override passed to export_llm_context.",
     )
+    parser.add_argument(
+        "--alpha",
+        type=float,
+        default=None,
+        help="Optional target_dampening_alpha override passed to export_llm_context.",
+    )
+    parser.add_argument(
+        "--cycle-fallback-weight",
+        type=float,
+        default=None,
+        help="Optional cycle_fallback_weight override passed to export_llm_context.",
+    )
+    parser.add_argument(
+        "--graphs-dir",
+        default=None,
+        help="Optional directory containing <repo>.json graphs (skips frozen SHA-256 assertion when specified).",
+    )
     args = parser.parse_args(argv)
     output_path = Path(args.output)
 
@@ -141,6 +158,10 @@ def main(argv: list[str] | None = None) -> int:
         export_kwargs["ranking_mode"] = args.ranking_mode
     if args.focus is not None:
         export_kwargs["focus"] = args.focus
+    if args.alpha is not None:
+        export_kwargs["target_dampening_alpha"] = args.alpha
+    if args.cycle_fallback_weight is not None:
+        export_kwargs["cycle_fallback_weight"] = args.cycle_fallback_weight
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     dataset = json.loads(TIER1_DATASET_PATH.read_text(encoding="utf-8"))
@@ -151,13 +172,17 @@ def main(argv: list[str] | None = None) -> int:
     graphs: dict[str, LayeredKnowledgeGraph] = {}
     hubs_by_repo: dict[str, list[dict[str, Any]]] = {}
     hub_sets_by_repo: dict[str, set[str]] = {}
+    graphs_dir_override = Path(args.graphs_dir) if args.graphs_dir is not None else None
 
     for repo, info in manifest["repos"].items():
-        graph_file = ROOT_DIR / info["graph_path"]
-        actual_sha = _sha256_file(graph_file)
-        assert actual_sha == info["graph_sha256"], (
-            f"Frozen graph checksum mismatch for {repo}: {actual_sha} != {info['graph_sha256']}"
-        )
+        if graphs_dir_override is not None:
+            graph_file = graphs_dir_override / f"{repo}.json"
+        else:
+            graph_file = ROOT_DIR / info["graph_path"]
+            actual_sha = _sha256_file(graph_file)
+            assert actual_sha == info["graph_sha256"], (
+                f"Frozen graph checksum mismatch for {repo}: {actual_sha} != {info['graph_sha256']}"
+            )
         g = LayeredKnowledgeGraph(registry=LayerRegistry(), strict_types=True)
         GraphStorage(path=graph_file).load(g)
         graphs[repo] = g
@@ -290,6 +315,12 @@ def main(argv: list[str] | None = None) -> int:
         output["ranking_mode"] = args.ranking_mode
     if args.focus is not None:
         output["focus"] = args.focus
+    if args.alpha is not None:
+        output["target_dampening_alpha"] = args.alpha
+    if args.cycle_fallback_weight is not None:
+        output["cycle_fallback_weight"] = args.cycle_fallback_weight
+    if args.graphs_dir is not None:
+        output["graphs_dir"] = args.graphs_dir
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
 

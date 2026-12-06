@@ -19,6 +19,7 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         prune: bool = False,
         dry_run: bool = False,
         include_type_checking: bool = False,
+        record_cycle_fallbacks: bool = True,
     ) -> dict[str, Any]:
         """Scan a Python codebase via stdlib AST and sync code skeleton without clobbering semantic nodes."""
         try:
@@ -29,6 +30,7 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
                 prune=prune,
                 dry_run=dry_run,
                 include_type_checking=include_type_checking,
+                record_cycle_fallbacks=record_cycle_fallbacks,
             )
         except KGError as exc:
             return format_error(exc)

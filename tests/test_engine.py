@@ -925,3 +925,57 @@ def test_v028_compact_inspection_structural_search_scoped_topo_and_blast() -> No
     verbose_blast = graph.analyze_blast_radius("a.py", compact=False)
     assert "affected_nodes" in verbose_blast
     assert "affected_by_hop" not in verbose_blast
+
+
+def test_export_llm_context_affinity_ranking_and_validation() -> None:
+    nodes = [("seed.py", "file"), ("u1.py", "file"), ("u2.py", "file"), ("local.py", "file"), ("hub.py", "file")]
+    nodes.extend((f"sp{i}.py", "file") for i in range(40))
+    graph = _make_graph(*nodes)
+
+    # Low-degree bridge u1 connects to both local peer (deg=2) and global hub target (deg=42).
+    graph.add_edge("seed.py", "u1.py", "depends_on")
+    graph.add_edge("seed.py", "u2.py", "depends_on")
+    graph.add_edge("u1.py", "local.py", "depends_on")
+    graph.add_edge("u2.py", "local.py", "depends_on")
+    graph.add_edge("u1.py", "hub.py", "depends_on")
+    graph.add_edge("u2.py", "hub.py", "depends_on")
+    for i in range(40):
+        graph.add_edge("hub.py", f"sp{i}.py", "depends_on")
+
+    # Under affinity ranking, high target degree of hub.py crushes its score below local.py.
+    md = graph.export_llm_context(
+        "seed.py",
+        max_hops=2,
+        max_nodes=5,
+        ranking_mode="affinity",
+        target_dampening_alpha=0.75,
+    )
+    assert "`local.py` [file, hop=2]" in md
+    if "`hub.py` [file, hop=2]" in md:
+        assert md.index("`local.py` [file, hop=2]") < md.index("`hub.py` [file, hop=2]")
+
+    # cycle_fallback_weight validation & boost on related_to cycle_fallback edges
+    graph.add_node("cf.py", "file")
+    graph.add_edge(
+        "seed.py",
+        "cf.py",
+        "related_to",
+        metadata={"managed_by": "ast_sync", "reason": "cycle_fallback", "original_relation": "depends_on"},
+    )
+    graph.add_node("plain_rel.py", "file")
+    graph.add_edge("seed.py", "plain_rel.py", "related_to")
+    cf_md = graph.export_llm_context(
+        "seed.py",
+        max_hops=1,
+        max_nodes=10,
+        ranking_mode="affinity",
+        cycle_fallback_weight=0.9,
+    )
+    assert cf_md.index("`cf.py` [file, hop=1]") < cf_md.index("`plain_rel.py` [file, hop=1]")
+
+    with pytest.raises(GraphValidationError, match="target_dampening_alpha"):
+        graph.export_llm_context("seed.py", ranking_mode="affinity", target_dampening_alpha=-0.1)
+    with pytest.raises(GraphValidationError, match="target_dampening_alpha"):
+        graph.export_llm_context("seed.py", ranking_mode="affinity", target_dampening_alpha=float("nan"))
+    with pytest.raises(GraphValidationError, match="cycle_fallback_weight"):
+        graph.export_llm_context("seed.py", ranking_mode="affinity", cycle_fallback_weight=-0.2)

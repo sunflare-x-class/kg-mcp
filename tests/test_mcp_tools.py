@@ -477,4 +477,28 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         assert bad_focus.startswith("Error (GraphValidationError):")
         assert "Traceback" not in bad_focus
 
+        affinity_export = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "max_hops": 2,
+                "ranking_mode": "affinity",
+                "target_dampening_alpha": 0.75,
+            },
+        )
+        assert "`src/b.py` [file, hop=1]" in affinity_export
+
+        bad_alpha = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "ranking_mode": "affinity",
+                "target_dampening_alpha": -1.0,
+            },
+        )
+        assert isinstance(bad_alpha, str)
+        assert bad_alpha.startswith("Error (GraphValidationError):")
+
     asyncio.run(_run())

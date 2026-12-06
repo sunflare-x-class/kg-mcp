@@ -58,3 +58,39 @@ Scope: 16 targeted tasks (`fastapi_T1..T6` excluding `fastapi_T3`, `rich_T1..T6`
 | `T4` (`kg_get_node` direct inspection) | `3` | `1.000` | `1.00` | `1,394` | `464.7` | `T4 <= 600` mean tok | **PASS (`464.7 <= 600`)** |
 | `T5` (`kg_topological_sort` scoped) | `3` | `1.000` | `2.67` | `1,405` | `468.3` | Preserve `1.000 EM` | **PASS (`1.000 EM`)** |
 | `T6` (`kg_analyze_blast_radius` compact) | `3` | `1.000` | `1.67` | `1,589` | `529.7` | `T6 <= 3.00` calls | **PASS (`1.67 <= 3.00` calls)** |
+
+---
+
+### `v0.2.9` Step A — Affinity Ranking Sweep & Inner-Loop Latency Optimization (Frozen `v0.2.3` Graphs, 359 Queries)
+
+Evaluated `ranking_mode="affinity"` across `target_dampening_alpha` (`0.50`, `0.75`, `1.00`) strictly against the immutable `benchmarks/graphs/` (`v0.2.3` SHA-256 verified), with precomputed active adjacency tuples + cached node degrees eliminating the `v0.2.6` P95 latency regression (`2.613 ms -> 0.54–0.67 ms`, `-74%` to `-79%`).
+
+| Version (Variant) | `k25` Recall | `k25` Prec | `k25` Hit | `k25` HubPoll | `k25` Tokens | `k25` P95 (ms) | `k15` Recall | `k15` Prec | `k15` HubPoll | `k15` Tokens | Delta vs `v0.2.3` / `v0.2.6` | Gate Status |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+| `v0.2.9-stepA` (`affinity`, `alpha=0.50`) | `0.7624` | `0.1140` | `0.9408` | `0.1184` | `1,972.79` | `0.543` | `0.6389` | `0.1522` | `0.0734` | `1,060.09` | `k25` R `+0.0062` vs `v0.2.3`, Hub `-0.0438` vs `v0.2.6` (`+0.0084` vs `v0.2.3`), P95 `0.543ms` (`-79.2%` vs `v0.2.6`) | Beats `k25` R/P & `k15` R/P gates; `k25` HubPoll (`0.1184 > 0.066`) & `k15` Tok (`1,060.09 > 1,016`) miss |
+| `v0.2.9-stepA` (`affinity`, `alpha=0.75`) | `0.7471` | `0.1113` | `0.9380` | `0.0882` | `1,887.15` | `0.672` | `0.6282` | `0.1496` | `0.0359` | `1,036.38` | `k25` Hub `-0.0218` vs `v0.2.3` (`-0.0740` vs `v0.2.6`), `k15` R `+0.0122`, P95 `0.672ms` (`-74.3%` vs `v0.2.6`) | `k15` R/P beat `v0.2.3`, `k25` Hub (`0.0882`) cut `-19.8%`, `k25` R (`0.7471 < 0.756`) misses |
+| `v0.2.9-stepA` (`affinity`, `alpha=1.00`) | `0.7341` | `0.1091` | `0.9296` | `0.0561` | `1,789.25` | `0.550` | `0.6281` | `0.1490` | `0.0204` | `1,017.92` | `k25` Hub `-0.0539` (`-49.0%` vs `v0.2.3`), `k15` Hub `-67.3%`, `k15` R `+0.0121`, P95 `0.550ms` | **Clears Hub (`0.0561 <= 0.066`), P95 (`0.550 <= 1.50`), `k15` R/P gates**; `k25` R (`0.7341 < 0.756`) misses; **Keep-or-Guard applied**: default `ranking_mode="bfs"`, `affinity` opt-in (`alpha=0.75` default; `1.0` for strict hub suppression, `0.5` for peak recall), latency optimization active for all modes |
+
+---
+
+### `v0.2.9` Step B — Fast AST Cycle-Resilience & Cycle-Fallback `related_to` Edges (`benchmarks/graphs_v029/`)
+
+Eliminated per-edge `staged.clone()` inside `_apply_edges_with_cycle_resilience`, added `record_cycle_fallbacks=True` (`related_to` with `reason="cycle_fallback"`), and added warm no-op fast path support in `_compute_sync_diff`.
+
+#### Step B AST Sync Speedup (`benchmarks/results/v029_stepB.json`)
+
+| Repo | `v0.2.3` Cold (ms) | `v0.2.9` Cold (ms) | Cold Speedup | `v0.2.3` Warm (ms) | `v0.2.9` Warm (ms) | `warm_changed` | Warm `clone()` / `save()` | `cycle_fallback` Edges |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- | :---: | ---: |
+| `fastapi` | `2,883.99` | `281.83` | **-90.2%** | `335.84` | `220.06` | `False` | `0 / 0` | `6` |
+| `rich` | `6,418.46` | `591.10` | **-90.8%** (`>= 40%` PASS) | `1,260.44` | `571.25` | `False` | `0 / 0` | `61` |
+| `pytest` | `7,758.17` | `668.42` | **-91.4%** (`>= 40%` PASS) | `872.36` | `791.67` | `False` | `0 / 0` | `15` |
+
+#### Step B Tier 1 Retrieval on `benchmarks/graphs_v029/` (359 Queries)
+
+| Version (Variant) | `k25` Recall | `k25` Prec | `k25` HubPoll | `k25` P95 (ms) | `k15` Recall | `k15` Prec | `k15` HubPoll | `k15` Tokens | `rich` `k15` Recall | Gate Status |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `v0.2.9-stepB` (`bfs`) | `0.7701` | `0.1142` | `0.0977` | `0.437` | `0.6222` | `0.1478` | `0.0552` | `1,108.15` | `0.4838` | **KEPT (`record_cycle_fallbacks=True` default)**: Lifts `rich` `k15` R to `0.4838` (`> 0.480`) and macro `k25` R to `0.7701` while **cutting** `k25` HubPoll (`0.1100 -> 0.0977`) |
+| `v0.2.9-stepB` (`affinity`, `alpha=0.75`, `cf_w=0.3`) | `0.7539` | `0.1116` | `0.0876` | `0.626` | `0.6306` | `0.1498` | `0.0316` | `1,090.30` | `0.4718` | Lifts `k15` R/P and cuts HubPoll vs Step A (`alpha=0.75`) |
+| `v0.2.9-stepB` (`affinity`, `alpha=0.75`, `cf_w=0.5`) | `0.7571` | `0.1122` | `0.0860` | `0.589` | `0.6325` | `0.1501` | `0.0316` | `1,099.83` | `0.4677` | Clears `k25` Recall (`0.7571 >= 0.756`) and cuts HubPoll (`0.0860`) |
+| `v0.2.9-stepB` (`affinity`, `alpha=1.00`, `cf_w=0.3`) | `0.7451` | `0.1097` | `0.0583` | `0.593` | `0.6245` | `0.1476` | `0.0219` | `1,065.21` | `0.4718` | `k25` HubPoll `0.0583 <= 0.066` |
+| `v0.2.9-stepB` (`affinity`, `alpha=1.00`, `cf_w=0.5`) | `0.7426` | `0.1095` | `0.0475` | `0.648` | `0.6270` | `0.1482` | `0.0216` | `1,076.00` | `0.4677` | Lowest HubPoll (`0.0475`, `-56.8%` vs `v0.2.3`) |

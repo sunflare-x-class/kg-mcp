@@ -247,15 +247,27 @@ def test_runtime_circular_import_resilience(tmp_path: Path) -> None:
     warning = res["warnings"][0]
     assert warning["kind"] == "cycle_skipped"
     assert warning["relation"] == "depends_on"
+    assert warning["fallback_recorded"] is True
     assert warning["cycle_path"] == [
         "src/circ/b.py",
         "src/circ/a.py",
         "src/circ/b.py",
     ]
     assert db_path.exists()
-    # One direction persisted, the cyclic back-edge skipped
+    # One direction persisted, the cyclic back-edge skipped and recorded as related_to fallback
     depends = [e for e in graph.list_edges() if e.relation == "depends_on"]
     assert len(depends) == 1
+    fallbacks = [
+        e
+        for e in graph.list_edges()
+        if e.relation == "related_to" and e.metadata.get("reason") == "cycle_fallback"
+    ]
+    assert len(fallbacks) == 1
+    assert fallbacks[0].metadata == {
+        "managed_by": "ast_sync",
+        "reason": "cycle_fallback",
+        "original_relation": "depends_on",
+    }
 
 
 def test_syntax_error_resilience(tmp_path: Path) -> None:
@@ -762,3 +774,77 @@ def test_dense_hub_and_diamond_stress(tmp_path: Path) -> None:
     assert warm["nodes_updated"] == 0
     assert warm["edges_updated"] == 0
     assert warm_ms < cold_ms
+
+
+def test_cycle_fallback_warm_zero_clone_and_clean_prune(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_files(
+        tmp_path,
+        {
+            "src/circ/__init__.py": "",
+            "src/circ/a.py": "from circ.b import B\nclass A:\n    pass\n",
+            "src/circ/b.py": "from circ.a import A\nclass B:\n    pass\n",
+        },
+    )
+    db_path = tmp_path / "circ_fb.json"
+    storage = GraphStorage(db_path)
+    graph = LayeredKnowledgeGraph(strict_types=True)
+
+    cold = sync_python_project(graph, storage, tmp_path, prune=True)
+    assert cold["ok"] is True
+    assert cold["changed"] is True
+    assert len(cold["warnings"]) == 1
+    assert cold["warnings"][0]["fallback_recorded"] is True
+
+    # Add an unrelated manual related_to edge that must survive pruning
+    graph.add_edge("src/circ/a.py", "src/circ/__init__.py", "related_to", metadata={"note": "manual"})
+
+    # Warm no-op sync with circular import must perform zero graph.clone() and zero storage.save()
+    clone_calls = 0
+    save_calls = 0
+    orig_clone = LayeredKnowledgeGraph.clone
+    orig_save = GraphStorage.save
+
+    def counted_clone(self: LayeredKnowledgeGraph) -> LayeredKnowledgeGraph:
+        nonlocal clone_calls
+        clone_calls += 1
+        return orig_clone(self)
+
+    def counted_save(self: GraphStorage, g: LayeredKnowledgeGraph) -> None:
+        nonlocal save_calls
+        save_calls += 1
+        orig_save(self, g)
+
+    monkeypatch.setattr(LayeredKnowledgeGraph, "clone", counted_clone)
+    monkeypatch.setattr(GraphStorage, "save", counted_save)
+
+    warm = sync_python_project(graph, storage, tmp_path, prune=True)
+    assert warm["ok"] is True
+    assert warm["changed"] is False
+    assert clone_calls == 0
+    assert save_calls == 0
+
+    # Remove the circular import from disk and re-sync with prune=True
+    (tmp_path / "src/circ/b.py").write_text("class B:\n    pass\n", encoding="utf-8")
+    pruned = sync_python_project(graph, storage, tmp_path, prune=True)
+    assert pruned["ok"] is True
+    assert pruned["changed"] is True
+    fallbacks = [
+        e
+        for e in graph.list_edges()
+        if e.relation == "related_to" and e.metadata.get("reason") == "cycle_fallback"
+    ]
+    assert fallbacks == []
+    assert ("src/circ/a.py", "src/circ/__init__.py", "related_to") in graph._edges
+
+    # Verify record_cycle_fallbacks=False skips fallback creation
+    g_no_fb = LayeredKnowledgeGraph(strict_types=True)
+    (tmp_path / "src/circ/b.py").write_text(
+        "from circ.a import A\nclass B:\n    pass\n", encoding="utf-8"
+    )
+    res_no_fb = sync_python_project(
+        g_no_fb, GraphStorage(tmp_path / "no_fb.json"), tmp_path, record_cycle_fallbacks=False
+    )
+    assert res_no_fb["warnings"][0]["fallback_recorded"] is False
+    assert [e for e in g_no_fb.list_edges() if e.relation == "related_to"] == []

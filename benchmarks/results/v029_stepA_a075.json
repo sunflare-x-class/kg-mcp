@@ -1,0 +1,696 @@
+{
+  "kg_mcp_version": "0.2.9-stepA-a075",
+  "configs": [
+    {
+      "name": "unfiltered_k15",
+      "max_hops": 2,
+      "exclude_relations": null,
+      "direction": "both",
+      "max_nodes": 15
+    },
+    {
+      "name": "no_part_of_k15",
+      "max_hops": 2,
+      "exclude_relations": [
+        "part_of"
+      ],
+      "direction": "both",
+      "max_nodes": 15
+    },
+    {
+      "name": "no_part_of_k25",
+      "max_hops": 2,
+      "exclude_relations": [
+        "part_of"
+      ],
+      "direction": "both",
+      "max_nodes": 25
+    },
+    {
+      "name": "outgoing_k15",
+      "max_hops": 2,
+      "exclude_relations": [
+        "part_of"
+      ],
+      "direction": "outgoing",
+      "max_nodes": 15
+    }
+  ],
+  "hub_files_top10pct": {
+    "fastapi": [
+      {
+        "file_id": "fastapi/routing.py",
+        "total_depends_on_degree": 16,
+        "in_degree": 3,
+        "out_degree": 13
+      },
+      {
+        "file_id": "fastapi/applications.py",
+        "total_depends_on_degree": 16,
+        "in_degree": 1,
+        "out_degree": 15
+      },
+      {
+        "file_id": "fastapi/openapi/utils.py",
+        "total_depends_on_degree": 15,
+        "in_degree": 1,
+        "out_degree": 14
+      },
+      {
+        "file_id": "fastapi/exceptions.py",
+        "total_depends_on_degree": 14,
+        "in_degree": 14,
+        "out_degree": 0
+      },
+      {
+        "file_id": "fastapi/dependencies/utils.py",
+        "total_depends_on_degree": 12,
+        "in_degree": 2,
+        "out_degree": 10
+      },
+      {
+        "file_id": "fastapi/_compat/__init__.py",
+        "total_depends_on_degree": 10,
+        "in_degree": 8,
+        "out_degree": 2
+      }
+    ],
+    "rich": [
+      {
+        "file_id": "rich/console.py",
+        "total_depends_on_degree": 54,
+        "in_degree": 25,
+        "out_degree": 29
+      },
+      {
+        "file_id": "rich/text.py",
+        "total_depends_on_degree": 36,
+        "in_degree": 31,
+        "out_degree": 5
+      },
+      {
+        "file_id": "rich/style.py",
+        "total_depends_on_degree": 32,
+        "in_degree": 29,
+        "out_degree": 3
+      },
+      {
+        "file_id": "rich/cells.py",
+        "total_depends_on_degree": 31,
+        "in_degree": 30,
+        "out_degree": 1
+      },
+      {
+        "file_id": "rich/table.py",
+        "total_depends_on_degree": 28,
+        "in_degree": 16,
+        "out_degree": 12
+      },
+      {
+        "file_id": "rich/segment.py",
+        "total_depends_on_degree": 24,
+        "in_degree": 19,
+        "out_degree": 5
+      },
+      {
+        "file_id": "rich/jupyter.py",
+        "total_depends_on_degree": 20,
+        "in_degree": 18,
+        "out_degree": 2
+      },
+      {
+        "file_id": "rich/measure.py",
+        "total_depends_on_degree": 20,
+        "in_degree": 18,
+        "out_degree": 2
+      },
+      {
+        "file_id": "rich/pretty.py",
+        "total_depends_on_degree": 17,
+        "in_degree": 8,
+        "out_degree": 9
+      },
+      {
+        "file_id": "rich/panel.py",
+        "total_depends_on_degree": 16,
+        "in_degree": 9,
+        "out_degree": 7
+      }
+    ],
+    "pytest": [
+      {
+        "file_id": "src/_pytest/config/__init__.py",
+        "total_depends_on_degree": 49,
+        "in_degree": 33,
+        "out_degree": 16
+      },
+      {
+        "file_id": "src/_pytest/fixtures.py",
+        "total_depends_on_degree": 32,
+        "in_degree": 15,
+        "out_degree": 17
+      },
+      {
+        "file_id": "src/_pytest/nodes.py",
+        "total_depends_on_degree": 31,
+        "in_degree": 22,
+        "out_degree": 9
+      },
+      {
+        "file_id": "src/_pytest/config/argparsing.py",
+        "total_depends_on_degree": 29,
+        "in_degree": 24,
+        "out_degree": 5
+      },
+      {
+        "file_id": "src/_pytest/compat.py",
+        "total_depends_on_degree": 22,
+        "in_degree": 21,
+        "out_degree": 1
+      },
+      {
+        "file_id": "src/_pytest/outcomes.py",
+        "total_depends_on_degree": 20,
+        "in_degree": 20,
+        "out_degree": 0
+      },
+      {
+        "file_id": "src/_pytest/python.py",
+        "total_depends_on_degree": 20,
+        "in_degree": 3,
+        "out_degree": 17
+      },
+      {
+        "file_id": "src/_pytest/deprecated.py",
+        "total_depends_on_degree": 19,
+        "in_degree": 18,
+        "out_degree": 1
+      }
+    ]
+  },
+  "by_repo": {
+    "fastapi": {
+      "unfiltered_k15": {
+        "queries": 122,
+        "recall_at_k": 0.7762,
+        "precision_at_k": 0.2537,
+        "hit_at_k": 0.9754,
+        "hub_pollution_rate": 0.0156,
+        "truncation_rate": 1.0,
+        "mean_tokens": 1012.15,
+        "mean_latency_ms": 0.497,
+        "p95_latency_ms": 0.706,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "fastapi/openapi/utils.py",
+            "count": 5
+          },
+          {
+            "file_id": "fastapi/applications.py",
+            "count": 2
+          },
+          {
+            "file_id": "fastapi/dependencies/utils.py",
+            "count": 2
+          },
+          {
+            "file_id": "fastapi/_compat/__init__.py",
+            "count": 1
+          }
+        ]
+      },
+      "no_part_of_k15": {
+        "queries": 122,
+        "recall_at_k": 0.8803,
+        "precision_at_k": 0.2148,
+        "hit_at_k": 1.0,
+        "hub_pollution_rate": 0.0729,
+        "truncation_rate": 0.959,
+        "mean_tokens": 1049.74,
+        "mean_latency_ms": 0.234,
+        "p95_latency_ms": 0.287,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "fastapi/openapi/utils.py",
+            "count": 17
+          },
+          {
+            "file_id": "fastapi/_compat/__init__.py",
+            "count": 16
+          },
+          {
+            "file_id": "fastapi/routing.py",
+            "count": 12
+          },
+          {
+            "file_id": "fastapi/applications.py",
+            "count": 11
+          },
+          {
+            "file_id": "fastapi/dependencies/utils.py",
+            "count": 9
+          },
+          {
+            "file_id": "fastapi/exceptions.py",
+            "count": 8
+          }
+        ]
+      },
+      "no_part_of_k25": {
+        "queries": 122,
+        "recall_at_k": 0.9598,
+        "precision_at_k": 0.1527,
+        "hit_at_k": 1.0,
+        "hub_pollution_rate": 0.1012,
+        "truncation_rate": 0.7705,
+        "mean_tokens": 1781.44,
+        "mean_latency_ms": 0.316,
+        "p95_latency_ms": 0.531,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "fastapi/applications.py",
+            "count": 44
+          },
+          {
+            "file_id": "fastapi/openapi/utils.py",
+            "count": 34
+          },
+          {
+            "file_id": "fastapi/exceptions.py",
+            "count": 30
+          },
+          {
+            "file_id": "fastapi/dependencies/utils.py",
+            "count": 23
+          },
+          {
+            "file_id": "fastapi/_compat/__init__.py",
+            "count": 23
+          },
+          {
+            "file_id": "fastapi/routing.py",
+            "count": 19
+          }
+        ]
+      },
+      "outgoing_k15": {
+        "queries": 122,
+        "recall_at_k": 0.3684,
+        "precision_at_k": 0.1492,
+        "hit_at_k": 0.6721,
+        "hub_pollution_rate": 0.113,
+        "truncation_rate": 0.4426,
+        "mean_tokens": 571.7,
+        "mean_latency_ms": 0.135,
+        "p95_latency_ms": 0.254,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "fastapi/exceptions.py",
+            "count": 14
+          },
+          {
+            "file_id": "fastapi/_compat/__init__.py",
+            "count": 13
+          }
+        ]
+      }
+    },
+    "rich": {
+      "unfiltered_k15": {
+        "queries": 118,
+        "recall_at_k": 0.4356,
+        "precision_at_k": 0.1324,
+        "hit_at_k": 0.8051,
+        "hub_pollution_rate": 0.0,
+        "truncation_rate": 1.0,
+        "mean_tokens": 813.24,
+        "mean_latency_ms": 0.829,
+        "p95_latency_ms": 1.39,
+        "top_hop2_pollutants": []
+      },
+      "no_part_of_k15": {
+        "queries": 118,
+        "recall_at_k": 0.4543,
+        "precision_at_k": 0.1053,
+        "hit_at_k": 0.8136,
+        "hub_pollution_rate": 0.022,
+        "truncation_rate": 0.9661,
+        "mean_tokens": 778.06,
+        "mean_latency_ms": 0.491,
+        "p95_latency_ms": 0.73,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "rich/panel.py",
+            "count": 8
+          },
+          {
+            "file_id": "rich/style.py",
+            "count": 6
+          },
+          {
+            "file_id": "rich/jupyter.py",
+            "count": 5
+          },
+          {
+            "file_id": "rich/table.py",
+            "count": 2
+          },
+          {
+            "file_id": "rich/text.py",
+            "count": 2
+          },
+          {
+            "file_id": "rich/console.py",
+            "count": 1
+          }
+        ]
+      },
+      "no_part_of_k25": {
+        "queries": 118,
+        "recall_at_k": 0.5565,
+        "precision_at_k": 0.0783,
+        "hit_at_k": 0.8644,
+        "hub_pollution_rate": 0.0878,
+        "truncation_rate": 0.9661,
+        "mean_tokens": 1395.61,
+        "mean_latency_ms": 0.545,
+        "p95_latency_ms": 0.811,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "rich/panel.py",
+            "count": 29
+          },
+          {
+            "file_id": "rich/measure.py",
+            "count": 16
+          },
+          {
+            "file_id": "rich/table.py",
+            "count": 13
+          },
+          {
+            "file_id": "rich/pretty.py",
+            "count": 11
+          },
+          {
+            "file_id": "rich/style.py",
+            "count": 10
+          },
+          {
+            "file_id": "rich/jupyter.py",
+            "count": 10
+          },
+          {
+            "file_id": "rich/segment.py",
+            "count": 7
+          },
+          {
+            "file_id": "rich/text.py",
+            "count": 7
+          },
+          {
+            "file_id": "rich/console.py",
+            "count": 1
+          }
+        ]
+      },
+      "outgoing_k15": {
+        "queries": 118,
+        "recall_at_k": 0.2742,
+        "precision_at_k": 0.0741,
+        "hit_at_k": 0.5508,
+        "hub_pollution_rate": 0.1,
+        "truncation_rate": 0.5678,
+        "mean_tokens": 542.56,
+        "mean_latency_ms": 0.187,
+        "p95_latency_ms": 0.371,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "rich/measure.py",
+            "count": 16
+          },
+          {
+            "file_id": "rich/cells.py",
+            "count": 12
+          },
+          {
+            "file_id": "rich/style.py",
+            "count": 12
+          },
+          {
+            "file_id": "rich/text.py",
+            "count": 10
+          },
+          {
+            "file_id": "rich/segment.py",
+            "count": 8
+          },
+          {
+            "file_id": "rich/jupyter.py",
+            "count": 7
+          },
+          {
+            "file_id": "rich/pretty.py",
+            "count": 3
+          }
+        ]
+      }
+    },
+    "pytest": {
+      "unfiltered_k15": {
+        "queries": 119,
+        "recall_at_k": 0.5259,
+        "precision_at_k": 0.1477,
+        "hit_at_k": 0.8151,
+        "hub_pollution_rate": 0.0009,
+        "truncation_rate": 0.9916,
+        "mean_tokens": 1295.87,
+        "mean_latency_ms": 0.847,
+        "p95_latency_ms": 1.427,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "src/_pytest/compat.py",
+            "count": 1
+          }
+        ]
+      },
+      "no_part_of_k15": {
+        "queries": 119,
+        "recall_at_k": 0.55,
+        "precision_at_k": 0.1287,
+        "hit_at_k": 0.8235,
+        "hub_pollution_rate": 0.0127,
+        "truncation_rate": 0.9916,
+        "mean_tokens": 1281.34,
+        "mean_latency_ms": 0.418,
+        "p95_latency_ms": 0.56,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "src/_pytest/python.py",
+            "count": 4
+          },
+          {
+            "file_id": "src/_pytest/compat.py",
+            "count": 2
+          },
+          {
+            "file_id": "src/_pytest/deprecated.py",
+            "count": 1
+          },
+          {
+            "file_id": "src/_pytest/nodes.py",
+            "count": 1
+          },
+          {
+            "file_id": "src/_pytest/outcomes.py",
+            "count": 1
+          }
+        ]
+      },
+      "no_part_of_k25": {
+        "queries": 119,
+        "recall_at_k": 0.725,
+        "precision_at_k": 0.1028,
+        "hit_at_k": 0.9496,
+        "hub_pollution_rate": 0.0756,
+        "truncation_rate": 0.8908,
+        "mean_tokens": 2484.39,
+        "mean_latency_ms": 0.483,
+        "p95_latency_ms": 0.673,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "src/_pytest/compat.py",
+            "count": 19
+          },
+          {
+            "file_id": "src/_pytest/outcomes.py",
+            "count": 14
+          },
+          {
+            "file_id": "src/_pytest/nodes.py",
+            "count": 14
+          },
+          {
+            "file_id": "src/_pytest/python.py",
+            "count": 13
+          },
+          {
+            "file_id": "src/_pytest/config/__init__.py",
+            "count": 12
+          },
+          {
+            "file_id": "src/_pytest/config/argparsing.py",
+            "count": 10
+          },
+          {
+            "file_id": "src/_pytest/deprecated.py",
+            "count": 9
+          },
+          {
+            "file_id": "src/_pytest/fixtures.py",
+            "count": 7
+          }
+        ]
+      },
+      "outgoing_k15": {
+        "queries": 119,
+        "recall_at_k": 0.3124,
+        "precision_at_k": 0.0774,
+        "hit_at_k": 0.6471,
+        "hub_pollution_rate": 0.0817,
+        "truncation_rate": 0.7311,
+        "mean_tokens": 966.57,
+        "mean_latency_ms": 0.191,
+        "p95_latency_ms": 0.305,
+        "top_hop2_pollutants": [
+          {
+            "file_id": "src/_pytest/outcomes.py",
+            "count": 16
+          },
+          {
+            "file_id": "src/_pytest/compat.py",
+            "count": 16
+          },
+          {
+            "file_id": "src/_pytest/deprecated.py",
+            "count": 6
+          },
+          {
+            "file_id": "src/_pytest/nodes.py",
+            "count": 1
+          },
+          {
+            "file_id": "src/_pytest/config/__init__.py",
+            "count": 1
+          }
+        ]
+      }
+    }
+  },
+  "macro_average": {
+    "unfiltered_k15": {
+      "recall_at_k": 0.5792,
+      "precision_at_k": 0.1779,
+      "hit_at_k": 0.8652,
+      "hub_pollution_rate": 0.0055,
+      "truncation_rate": 0.9972,
+      "mean_tokens": 1040.42,
+      "mean_latency_ms": 0.724,
+      "p95_latency_ms": 1.174
+    },
+    "no_part_of_k15": {
+      "recall_at_k": 0.6282,
+      "precision_at_k": 0.1496,
+      "hit_at_k": 0.879,
+      "hub_pollution_rate": 0.0359,
+      "truncation_rate": 0.9722,
+      "mean_tokens": 1036.38,
+      "mean_latency_ms": 0.381,
+      "p95_latency_ms": 0.526
+    },
+    "no_part_of_k25": {
+      "recall_at_k": 0.7471,
+      "precision_at_k": 0.1113,
+      "hit_at_k": 0.938,
+      "hub_pollution_rate": 0.0882,
+      "truncation_rate": 0.8758,
+      "mean_tokens": 1887.15,
+      "mean_latency_ms": 0.448,
+      "p95_latency_ms": 0.672
+    },
+    "outgoing_k15": {
+      "recall_at_k": 0.3183,
+      "precision_at_k": 0.1002,
+      "hit_at_k": 0.6233,
+      "hub_pollution_rate": 0.0982,
+      "truncation_rate": 0.5805,
+      "mean_tokens": 693.61,
+      "mean_latency_ms": 0.171,
+      "p95_latency_ms": 0.31
+    }
+  },
+  "top_hop2_pollutants_overall": [
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/applications.py",
+      "hop2_pollution_count_no_part_of_k25": 44,
+      "depends_on_degree": 16
+    },
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/openapi/utils.py",
+      "hop2_pollution_count_no_part_of_k25": 34,
+      "depends_on_degree": 15
+    },
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/exceptions.py",
+      "hop2_pollution_count_no_part_of_k25": 30,
+      "depends_on_degree": 14
+    },
+    {
+      "repo": "rich",
+      "file_id": "rich/panel.py",
+      "hop2_pollution_count_no_part_of_k25": 29,
+      "depends_on_degree": 16
+    },
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/dependencies/utils.py",
+      "hop2_pollution_count_no_part_of_k25": 23,
+      "depends_on_degree": 12
+    },
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/_compat/__init__.py",
+      "hop2_pollution_count_no_part_of_k25": 23,
+      "depends_on_degree": 10
+    },
+    {
+      "repo": "fastapi",
+      "file_id": "fastapi/routing.py",
+      "hop2_pollution_count_no_part_of_k25": 19,
+      "depends_on_degree": 16
+    },
+    {
+      "repo": "pytest",
+      "file_id": "src/_pytest/compat.py",
+      "hop2_pollution_count_no_part_of_k25": 19,
+      "depends_on_degree": 22
+    },
+    {
+      "repo": "rich",
+      "file_id": "rich/measure.py",
+      "hop2_pollution_count_no_part_of_k25": 16,
+      "depends_on_degree": 20
+    },
+    {
+      "repo": "pytest",
+      "file_id": "src/_pytest/outcomes.py",
+      "hop2_pollution_count_no_part_of_k25": 14,
+      "depends_on_degree": 20
+    }
+  ],
+  "ranking_mode": "affinity",
+  "target_dampening_alpha": 0.75
+}

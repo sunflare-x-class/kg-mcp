@@ -15,8 +15,8 @@ from typing import Any
 
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.models import (
-    BatchValidationError,
     CycleDetectedError,
+    Edge,
     GraphValidationError,
     NodeType,
     normalize_node_id,
@@ -501,10 +501,69 @@ def scan_python_project(
     )
 
 
+def _apply_nodes_in_place(
+    staged: LayeredKnowledgeGraph,
+    nodes: list[dict[str, Any]],
+) -> tuple[int, int]:
+    """Upsert nodes directly into an already-cloned staged graph without extra cloning."""
+    nodes_created = 0
+    nodes_updated = 0
+    for item in nodes:
+        raw_id = item.get("node_id", item.get("id"))
+        raw_type = item.get("node_type", item.get("type"))
+        resolved_type = staged._parse_node_type(raw_type)
+        canonical_id = normalize_node_id(raw_id, resolved_type)
+        meta = item.get("metadata")
+        desc = item.get("description")
+        if canonical_id in staged._nodes:
+            staged.update_node(
+                canonical_id,
+                description=desc,
+                metadata=meta,
+                merge_metadata=True,
+            )
+            nodes_updated += 1
+        else:
+            staged.add_node(
+                node_id=canonical_id,
+                node_type=resolved_type,
+                description="" if desc is None else desc,
+                metadata=meta,
+            )
+            nodes_created += 1
+    return nodes_created, nodes_updated
+
+
+def _upsert_edge_in_place(
+    staged: LayeredKnowledgeGraph,
+    src_id: str,
+    tgt_id: str,
+    rel: str,
+    meta: dict[str, Any] | None,
+) -> tuple[bool, bool]:
+    key = (src_id, tgt_id, rel)
+    existing = staged._edges.get(key)
+    if existing is not None:
+        if meta:
+            merged_meta = {**existing.metadata, **meta}
+            if merged_meta != existing.metadata:
+                staged._edges[key] = Edge(
+                    source=src_id,
+                    target=tgt_id,
+                    relation=rel,
+                    metadata=merged_meta,
+                )
+                return False, True
+        return False, False
+    staged.add_edge(src_id, tgt_id, rel, metadata=meta)
+    return True, False
+
+
 def _apply_edges_with_cycle_resilience(
     staged: LayeredKnowledgeGraph,
     edges: list[dict[str, Any]],
     warnings: list[dict[str, Any]],
+    record_cycle_fallbacks: bool = True,
 ) -> tuple[int, int, set[tuple[str, str, str]]]:
     edges_created = 0
     edges_updated = 0
@@ -515,27 +574,43 @@ def _apply_edges_with_cycle_resilience(
         tgt = item["target"]
         rel = item["relation"]
         meta = item.get("metadata")
+        src_id = staged.get_node(src).id
+        tgt_id = staged.get_node(tgt).id
         try:
-            counts = staged.upsert_batch(nodes=[], edges=[item])
-            edges_created += counts["edges_created"]
-            edges_updated += counts["edges_updated"]
-            src_resolved = staged.get_node(src).id
-            tgt_resolved = staged.get_node(tgt).id
-            applied_keys.add((src_resolved, tgt_resolved, rel))
-        except BatchValidationError as exc:
-            if isinstance(exc.cause, CycleDetectedError):
-                warnings.append(
-                    {
-                        "kind": "cycle_skipped",
-                        "source": src,
-                        "target": tgt,
-                        "relation": rel,
-                        "cycle_path": exc.cause.cycle_path,
-                        "message": str(exc.cause),
-                    }
+            created, updated = _upsert_edge_in_place(staged, src_id, tgt_id, rel, meta)
+            edges_created += int(created)
+            edges_updated += int(updated)
+            applied_keys.add((src_id, tgt_id, rel))
+        except CycleDetectedError as exc:
+            fallback_recorded = False
+            if (
+                record_cycle_fallbacks
+                and rel == "depends_on"
+                and staged.registry.is_relation_active("related_to")
+            ):
+                fb_meta = {
+                    MANAGED_BY_KEY: MANAGED_BY_VALUE,
+                    "reason": "cycle_fallback",
+                    "original_relation": "depends_on",
+                }
+                fb_created, fb_updated = _upsert_edge_in_place(
+                    staged, src_id, tgt_id, "related_to", fb_meta
                 )
-            else:
-                raise
+                edges_created += int(fb_created)
+                edges_updated += int(fb_updated)
+                applied_keys.add((src_id, tgt_id, "related_to"))
+                fallback_recorded = True
+            warnings.append(
+                {
+                    "kind": "cycle_skipped",
+                    "source": src,
+                    "target": tgt,
+                    "relation": rel,
+                    "cycle_path": exc.cycle_path,
+                    "fallback_recorded": fallback_recorded,
+                    "message": str(exc),
+                }
+            )
     return edges_created, edges_updated, applied_keys
 
 
@@ -573,6 +648,7 @@ def _compute_sync_diff(
     active_edges: list[dict[str, Any]],
     legacy_migrations: dict[str, str],
     prune: bool,
+    record_cycle_fallbacks: bool = True,
 ) -> dict[str, Any]:
     """Compute minimal node/edge delta in memory prior to cloning the graph."""
     migrating_to_legacy = {canon: legacy for legacy, canon in legacy_migrations.items()}
@@ -617,6 +693,7 @@ def _compute_sync_diff(
     edges_to_update: list[dict[str, Any]] = []
     desired_edge_keys: set[tuple[str, str, str]] = set()
 
+    related_active = record_cycle_fallbacks and graph.registry.is_relation_active("related_to")
     for item in active_edges:
         key = (item["source"], item["target"], item["relation"])
         desired_edge_keys.add(key)
@@ -624,6 +701,22 @@ def _compute_sync_diff(
         existing_edge = graph._edges.get(key)
 
         if existing_edge is None:
+            if related_active and item["relation"] == "depends_on":
+                fb_key = (item["source"], item["target"], "related_to")
+                fb_edge = graph._edges.get(fb_key)
+                if (
+                    fb_edge is not None
+                    and fb_edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
+                    and fb_edge.metadata.get("reason") == "cycle_fallback"
+                    and fb_edge.metadata.get("original_relation") == "depends_on"
+                    and (
+                        item["source"] == item["target"]
+                        or graph._find_directed_path(item["target"], item["source"], "depends_on")
+                        is not None
+                    )
+                ):
+                    desired_edge_keys.add(fb_key)
+                    continue
             edges_to_create.append(dict(item))
         else:
             merged_meta = {**existing_edge.metadata, **item_meta}
@@ -668,6 +761,7 @@ def sync_python_project(
     include_type_checking: bool = False,
     migrate_legacy_class_ids: bool = True,
     exclude_dirs: set[str] | None = None,
+    record_cycle_fallbacks: bool = True,
 ) -> dict[str, Any]:
     """Synchronize Python AST code skeleton into graph, preserving semantic knowledge."""
     scan = scan_python_project(
@@ -706,6 +800,7 @@ def sync_python_project(
         active_edges=active_edges,
         legacy_migrations=legacy_migrations,
         prune=prune,
+        record_cycle_fallbacks=record_cycle_fallbacks,
     )
 
     nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
@@ -738,21 +833,13 @@ def sync_python_project(
         }
 
     staged = graph.clone()
-    try:
-        batch_counts = staged.upsert_batch(nodes=nodes_to_upsert, edges=edges_to_upsert)
-        nodes_created = batch_counts["nodes_created"]
-        nodes_updated = batch_counts["nodes_updated"]
-        edges_created = batch_counts["edges_created"]
-        edges_updated = batch_counts["edges_updated"]
-    except BatchValidationError as exc:
-        if not isinstance(exc.cause, CycleDetectedError):
-            raise
-        node_counts = staged.upsert_batch(nodes=nodes_to_upsert, edges=[])
-        nodes_created = node_counts["nodes_created"]
-        nodes_updated = node_counts["nodes_updated"]
-        edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
-            staged, edges_to_upsert, warnings
-        )
+    nodes_created, nodes_updated = _apply_nodes_in_place(staged, nodes_to_upsert)
+    edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
+        staged,
+        edges_to_upsert,
+        warnings,
+        record_cycle_fallbacks=record_cycle_fallbacks,
+    )
 
     # Migrate semantic edges from legacy bare class nodes to canonical <file>:<ClassName> IDs
     if legacy_migrations:
@@ -863,6 +950,13 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         default=None,
         help="Directory name or glob pattern to exclude (repeatable).",
     )
+    parser.add_argument(
+        "--no-cycle-fallbacks",
+        dest="record_cycle_fallbacks",
+        action="store_false",
+        default=True,
+        help="Do not record related_to cycle_fallback edges when depends_on edges cycle.",
+    )
     return parser
 
 
@@ -884,6 +978,7 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         include_type_checking=args.include_type_checking,
         exclude_dirs=set(args.exclude_dir) if args.exclude_dir else None,
+        record_cycle_fallbacks=args.record_cycle_fallbacks,
     )
     print(json.dumps(summary, indent=2))
     return 0
