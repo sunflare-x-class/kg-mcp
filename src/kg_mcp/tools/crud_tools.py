@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
@@ -20,23 +21,35 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Add a typed node to the layered knowledge graph and persist state."""
-        node = ctx.graph.add_node(
-            node_id=node_id,
-            node_type=node_type,
-            description=description,
-            metadata=metadata,
-        )
-        ctx.persist()
-        return {"ok": True, "node": node.model_dump(mode="json")}
+        graph = ctx.graph
+
+        def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            node = graph.add_node(
+                node_id=node_id,
+                node_type=node_type,
+                description=description,
+                metadata=metadata,
+            )
+            return (
+                {"ok": True, "node": node.model_dump(mode="json")},
+                lambda: graph._discard_node(node.id),
+            )
+
+        return ctx.commit_in_place(apply)
 
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_remove_node(node_id: str) -> dict[str, Any]:
         """Remove a node and all of its incident edges across all layers, then persist."""
-        summary = ctx.graph.remove_node(node_id)
-        ctx.persist()
-        return {"ok": True, **summary}
+        graph = ctx.graph
+        snapshot = graph._capture_node(node_id)
+
+        def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            summary = graph.remove_node(snapshot.node.id)
+            return {"ok": True, **summary}, lambda: graph._restore_node(snapshot)
+
+        return ctx.commit_in_place(apply)
 
     @mcp.tool()
     @instrument_tool(ctx)
@@ -48,23 +61,37 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Add a directed edge in a relationship layer with real-time acyclicity validation."""
-        edge = ctx.graph.add_edge(
-            source=source,
-            target=target,
-            relation=relation,
-            metadata=metadata,
-        )
-        ctx.persist()
-        return {"ok": True, "edge": edge.model_dump(mode="json")}
+        graph = ctx.graph
+
+        def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            edge = graph.add_edge(
+                source=source,
+                target=target,
+                relation=relation,
+                metadata=metadata,
+            )
+            return (
+                {"ok": True, "edge": edge.model_dump(mode="json")},
+                lambda: graph._unlink_edge(edge.source, edge.target, edge.relation),
+            )
+
+        return ctx.commit_in_place(apply)
 
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_remove_edge(source: str, target: str, relation: str) -> dict[str, Any]:
         """Remove a directed edge from a relationship layer and persist state."""
-        edge = ctx.graph.remove_edge(source=source, target=target, relation=relation)
-        ctx.persist()
-        return {"ok": True, "removed_edge": edge.model_dump(mode="json")}
+        graph = ctx.graph
+
+        def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            edge = graph.remove_edge(source=source, target=target, relation=relation)
+            return (
+                {"ok": True, "removed_edge": edge.model_dump(mode="json")},
+                lambda: graph._restore_edge(edge),
+            )
+
+        return ctx.commit_in_place(apply)
 
     @mcp.tool()
     @instrument_tool(ctx)
@@ -82,8 +109,8 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         edges: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Transactionally upsert nodes and edges in one batch and persist once on success."""
-        counts = ctx.graph.upsert_batch(nodes=nodes or [], edges=edges or [])
-        ctx.persist()
+        staged, counts = ctx.graph.stage_upsert_batch(nodes=nodes or [], edges=edges or [])
+        ctx.commit_staged(staged)
         return {"ok": True, **counts}
 
     @mcp.tool()
@@ -120,14 +147,22 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         merge_metadata: bool = True,
     ) -> dict[str, Any]:
         """Update a node's description and/or metadata in place without altering edges, then persist."""
-        node = ctx.graph.update_node(
-            node_id=node_id,
-            description=description,
-            metadata=metadata,
-            merge_metadata=merge_metadata,
-        )
-        ctx.persist()
-        return {"ok": True, "node": node.model_dump(mode="json")}
+        graph = ctx.graph
+        previous = graph.get_node(node_id)
+
+        def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            node = graph.update_node(
+                node_id=previous.id,
+                description=description,
+                metadata=metadata,
+                merge_metadata=merge_metadata,
+            )
+            return (
+                {"ok": True, "node": node.model_dump(mode="json")},
+                lambda: graph._replace_node(previous),
+            )
+
+        return ctx.commit_in_place(apply)
 
     @mcp.tool()
     @instrument_tool(ctx)

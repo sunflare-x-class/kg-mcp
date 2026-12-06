@@ -152,6 +152,18 @@ class InternalToolError(KGError):
     """
 
 
+class PersistenceError(KGError):
+    """Raised when persisting the graph fails; the in-memory change has been rolled back."""
+
+    def __init__(self, path: str, cause: BaseException) -> None:
+        super().__init__(
+            f"Failed to persist graph to '{path}': {type(cause).__name__}: {cause}. "
+            "In-memory change was rolled back."
+        )
+        self.path = path
+        self.cause_type = type(cause).__name__
+
+
 class GraphValidationError(KGError):
     """Raised when a graph mutation or query violates schema or integrity rules."""
 

@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import copy
+import functools
 import heapq
 import math
+import threading
 from collections import defaultdict, deque
-from collections.abc import Sequence
-from typing import Any, Literal
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, TypeVar
 
 from kg_mcp.models import (
     BatchValidationError,
@@ -24,6 +27,27 @@ from kg_mcp.models import (
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry
+
+_M = TypeVar("_M", bound=Callable[..., Any])
+
+
+def _synchronized(method: _M) -> _M:
+    """Run a public graph method while holding the graph's re-entrant lock."""
+
+    @functools.wraps(method)
+    def wrapper(self: LayeredKnowledgeGraph, *a: Any, **kw: Any) -> Any:
+        with self._lock:
+            return method(self, *a, **kw)
+
+    return wrapper  # type: ignore[return-value]
+
+
+@dataclass(frozen=True)
+class NodeSnapshot:
+    """Exact pre-removal state of a node and its incident edges, used for undo."""
+
+    node: Node
+    edges: tuple[Edge, ...]
 
 
 class LayeredKnowledgeGraph:
@@ -89,6 +113,16 @@ class LayeredKnowledgeGraph:
         self._edges: dict[tuple[str, str, str], Edge] = {}
         self._outgoing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._incoming: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        self._lock = threading.RLock()
+        self.revision: int = 0
+
+    #: Mutable state swapped atomically by ``commit_staged``.
+    _STATE_FIELDS: tuple[str, ...] = ("_nodes", "_edges", "_outgoing", "_incoming")
+
+    @property
+    def lock(self) -> threading.RLock:
+        """The graph's single re-entrant lock guarding all reads, mutations, and swaps."""
+        return self._lock
 
     # ------------------------------------------------------------------
     # Node & Edge CRUD
@@ -135,9 +169,11 @@ class LayeredKnowledgeGraph:
                 return class_candidate
         return trimmed
 
+    @_synchronized
     def clone(self) -> LayeredKnowledgeGraph:
-        """Return an isolated deep copy of this graph sharing the same LayerRegistry."""
+        """Return an isolated deep copy (with its own new lock) sharing the same LayerRegistry."""
         cloned = LayeredKnowledgeGraph(registry=self.registry, strict_types=self.strict_types)
+        cloned.revision = self.revision
         cloned._nodes = {nid: node.model_copy(deep=True) for nid, node in self._nodes.items()}
         cloned._edges = {key: edge.model_copy(deep=True) for key, edge in self._edges.items()}
         for rel, adj in self._outgoing.items():
@@ -148,6 +184,7 @@ class LayeredKnowledgeGraph:
                 cloned._incoming[rel][tgt] = set(sources)
         return cloned
 
+    @_synchronized
     def add_node(
         self,
         node_id: str,
@@ -173,8 +210,10 @@ class LayeredKnowledgeGraph:
             metadata=copy.deepcopy(metadata) if metadata is not None else {},
         )
         self._nodes[node.id] = node
+        self.revision += 1
         return node
 
+    @_synchronized
     def get_node(self, node_id: str) -> Node:
         """Return an existing node or raise NodeNotFoundError."""
         resolved_id = self._resolve_node_id(node_id)
@@ -187,6 +226,7 @@ class LayeredKnowledgeGraph:
     def _is_boilerplate_edge_meta(metadata: dict[str, Any]) -> bool:
         return not metadata or metadata == {"managed_by": "ast_sync"}
 
+    @_synchronized
     def get_node_details(
         self,
         node_id: str,
@@ -283,6 +323,7 @@ class LayeredKnowledgeGraph:
             },
         }
 
+    @_synchronized
     def update_node(
         self,
         node_id: str,
@@ -308,6 +349,7 @@ class LayeredKnowledgeGraph:
             metadata=new_metadata,
         )
         self._nodes[existing.id] = updated
+        self.revision += 1
         return updated
 
     @staticmethod
@@ -326,6 +368,7 @@ class LayeredKnowledgeGraph:
             return []
         return [str(value)]
 
+    @_synchronized
     def search_nodes(
         self,
         query: str | None = None,
@@ -426,6 +469,7 @@ class LayeredKnowledgeGraph:
             "total_matches": len(matched),
         }
 
+    @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
         """Remove a node and cleanly delete all of its incident edges across all layers."""
         target_id = self.get_node(node_id).id
@@ -439,8 +483,10 @@ class LayeredKnowledgeGraph:
             self._unlink_edge(source, target, relation)
 
         del self._nodes[target_id]
+        self.revision += 1
         return {"removed_node": target_id, "removed_edges_count": len(incident_keys)}
 
+    @_synchronized
     def add_edge(
         self,
         source: str,
@@ -474,8 +520,10 @@ class LayeredKnowledgeGraph:
         self._edges[edge_key] = edge
         self._outgoing[spec.name][source_node.id].add(target_node.id)
         self._incoming[spec.name][target_node.id].add(source_node.id)
+        self.revision += 1
         return edge
 
+    @_synchronized
     def remove_edge(self, source: str, target: str, relation: str) -> Edge:
         """Remove an existing directed edge and clean up partitioned adjacency indices."""
         resolved_source = self._resolve_node_id(source)
@@ -487,14 +535,34 @@ class LayeredKnowledgeGraph:
                 f"Edge '{resolved_source} --[{relation}]--> {resolved_target}' does not exist."
             )
         self._unlink_edge(resolved_source, resolved_target, relation)
+        self.revision += 1
         return edge
 
+    @_synchronized
     def upsert_batch(
         self,
         nodes: Sequence[dict[str, Any]] = (),
         edges: Sequence[dict[str, Any]] = (),
     ) -> dict[str, int]:
         """Atomically upsert nodes and edges in one transaction; rolls back on any error."""
+        staged, counts = self.stage_upsert_batch(nodes, edges)
+        self.commit_staged(staged)
+        return counts
+
+    @_synchronized
+    def commit_staged(self, staged: LayeredKnowledgeGraph) -> None:
+        """Swap a fully validated staged graph's state into this graph in one step."""
+        for field_name in self._STATE_FIELDS:
+            setattr(self, field_name, getattr(staged, field_name))
+        self.revision += 1
+
+    @_synchronized
+    def stage_upsert_batch(
+        self,
+        nodes: Sequence[dict[str, Any]] = (),
+        edges: Sequence[dict[str, Any]] = (),
+    ) -> tuple[LayeredKnowledgeGraph, dict[str, int]]:
+        """Validate and apply a batch to a cloned staged graph; the live graph is untouched."""
         staged = self.clone()
         nodes_created = 0
         nodes_updated = 0
@@ -618,21 +686,19 @@ class LayeredKnowledgeGraph:
                     cause=exc,
                 ) from exc
 
-        self._nodes = staged._nodes
-        self._edges = staged._edges
-        self._outgoing = staged._outgoing
-        self._incoming = staged._incoming
-        return {
+        return staged, {
             "nodes_created": nodes_created,
             "nodes_updated": nodes_updated,
             "edges_created": edges_created,
             "edges_updated": edges_updated,
         }
 
+    @_synchronized
     def list_nodes(self) -> list[Node]:
         """Return all nodes sorted deterministically by node id."""
         return [self._nodes[nid] for nid in sorted(self._nodes)]
 
+    @_synchronized
     def list_edges(self) -> list[Edge]:
         """Return all edges sorted deterministically by (relation, source, target)."""
         return [self._edges[key] for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))]
@@ -723,6 +789,41 @@ class LayeredKnowledgeGraph:
             if not in_map:
                 del self._incoming[relation]
 
+    # ------------------------------------------------------------------
+    # Undo helpers (private; never bump ``revision``; caller holds the lock)
+    # ------------------------------------------------------------------
+
+    def _discard_node(self, node_id: str) -> None:
+        """Delete a node that has no incident edges (undo of add_node)."""
+        del self._nodes[node_id]
+
+    def _restore_edge(self, edge: Edge) -> None:
+        """Reinsert a previously removed edge object without validation."""
+        self._edges[(edge.source, edge.target, edge.relation)] = edge
+        self._outgoing[edge.relation][edge.source].add(edge.target)
+        self._incoming[edge.relation][edge.target].add(edge.source)
+
+    def _replace_node(self, node: Node) -> None:
+        """Put a previous Node object back in place (undo of update_node)."""
+        self._nodes[node.id] = node
+
+    def _capture_node(self, node_id: str) -> NodeSnapshot:
+        """Capture a node and all incident live edges before removal."""
+        with self._lock:
+            node = self.get_node(node_id)
+            edges = tuple(
+                self._edges[key]
+                for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))
+                if key[0] == node.id or key[1] == node.id
+            )
+            return NodeSnapshot(node=node, edges=edges)
+
+    def _restore_node(self, snapshot: NodeSnapshot) -> None:
+        """Restore a node and its incident edges exactly as captured."""
+        self._nodes[snapshot.node.id] = snapshot.node
+        for edge in snapshot.edges:
+            self._restore_edge(edge)
+
     def _bfs_layer(self, start: str, adjacency: dict[str, set[str]]) -> list[str]:
         """Traverse a single-layer adjacency map deterministically without revisiting nodes."""
         visited: set[str] = {start}
@@ -742,6 +843,7 @@ class LayeredKnowledgeGraph:
     # Analytical & Multi-Hop Reasoning Queries
     # ------------------------------------------------------------------
 
+    @_synchronized
     def topological_sort(
         self,
         relation: str,
@@ -809,12 +911,14 @@ class LayeredKnowledgeGraph:
         missing_isolated = sorted(subset_ids - set(scoped))
         return [*scoped, *missing_isolated]
 
+    @_synchronized
     def get_ancestors(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes with a directed path into node_id within relation."""
         resolved_id = self.get_node(node_id).id
         spec = self.registry.get_relation(relation)
         return self._bfs_layer(resolved_id, self._incoming.get(spec.name, {}))
 
+    @_synchronized
     def get_descendants(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes reachable from node_id within relation."""
         resolved_id = self.get_node(node_id).id
@@ -849,6 +953,7 @@ class LayeredKnowledgeGraph:
 
         return list(dict.fromkeys(selected))
 
+    @_synchronized
     def find_path(
         self,
         source: str,
@@ -1076,6 +1181,7 @@ class LayeredKnowledgeGraph:
             "exhausted": False,
         }
 
+    @_synchronized
     def trace_requirement_coverage(
         self,
         requirement_id: str,
@@ -1218,6 +1324,7 @@ class LayeredKnowledgeGraph:
             "requirements": breakdown,
         }
 
+    @_synchronized
     def analyze_blast_radius(
         self,
         node_id: str,
@@ -1359,6 +1466,7 @@ class LayeredKnowledgeGraph:
                         best_weights[nxt] = w
         return best_weights
 
+    @_synchronized
     def export_llm_context(
         self,
         seed_node_id: str,
@@ -1620,6 +1728,7 @@ class LayeredKnowledgeGraph:
 
         return "\n".join(lines)
 
+    @_synchronized
     def graph_stats(self) -> dict[str, Any]:
         """Return summary statistics of nodes, edges, orphans, and active schema."""
         nodes_by_type: dict[str, int] = {}

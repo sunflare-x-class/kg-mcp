@@ -9,6 +9,7 @@ import json
 import os
 import sys
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from kg_mcp.models import (
     Edge,
     GraphValidationError,
     NodeType,
+    PersistenceError,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
@@ -832,143 +834,187 @@ def sync_python_project(
         exclude_dirs=exclude_dirs,
         include_type_checking=include_type_checking,
     )
-    warnings = list(scan.warnings)
-
-    active_edges: list[dict[str, Any]] = []
-    skipped_inactive: set[str] = set()
-    for edge in scan.edges:
-        rel = edge["relation"]
-        if graph.registry.is_relation_active(rel):
-            active_edges.append(edge)
-        else:
-            skipped_inactive.add(rel)
-
-    for rel in sorted(skipped_inactive):
-        warnings.append(
-            {
-                "kind": "inactive_relation_skipped",
-                "relation": rel,
-                "message": f"Relation '{rel}' is disabled in active LayerRegistry; edges skipped.",
-            }
-        )
-
-    legacy_migrations = (
-        _find_legacy_class_migrations(graph, scan.nodes)
-        if migrate_legacy_class_ids
-        else {}
-    )
-    diff = _compute_sync_diff(
-        graph=graph,
-        scan_nodes=scan.nodes,
-        active_edges=active_edges,
-        legacy_migrations=legacy_migrations,
+    return apply_sync_scan(
+        graph,
+        storage,
+        scan,
         prune=prune,
+        dry_run=dry_run,
+        migrate_legacy_class_ids=migrate_legacy_class_ids,
         record_cycle_fallbacks=record_cycle_fallbacks,
     )
 
-    nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
-    edges_to_upsert = [*diff["edges_to_create"], *diff["edges_to_update"]]
-    edges_to_prune: list[tuple[str, str, str]] = diff["edges_to_prune"]
-    nodes_to_prune: list[str] = diff["nodes_to_prune"]
 
-    # Zero-clone fast path when nothing needs to be created, updated, migrated, or pruned
-    if (
-        not nodes_to_upsert
-        and not edges_to_upsert
-        and not legacy_migrations
-        and not edges_to_prune
-        and not nodes_to_prune
-    ):
-        if not dry_run and storage is not None and not storage.path.exists():
-            storage.save(graph)
+def apply_sync_scan(
+    graph: LayeredKnowledgeGraph,
+    storage: GraphStorage | None,
+    scan: ScanResult,
+    *,
+    prune: bool,
+    dry_run: bool,
+    migrate_legacy_class_ids: bool = True,
+    record_cycle_fallbacks: bool = True,
+    commit: Callable[[LayeredKnowledgeGraph], None] | None = None,
+) -> dict[str, Any]:
+    """Apply a filesystem scan to graph under its lock: diff, stage, persist, then swap.
+
+    The diff is computed from the live graph while holding ``graph.lock``, so edits made
+    between the (lock-free) scan and this call are already included. When something
+    changed, the staged graph is persisted first (via ``commit`` when given, else
+    ``storage.save``) and only then swapped into ``graph``. A warm no-op performs zero
+    ``graph.clone()`` and zero ``storage.save()`` calls.
+    """
+    with graph.lock:
+        warnings = list(scan.warnings)
+
+        active_edges: list[dict[str, Any]] = []
+        skipped_inactive: set[str] = set()
+        for edge in scan.edges:
+            rel = edge["relation"]
+            if graph.registry.is_relation_active(rel):
+                active_edges.append(edge)
+            else:
+                skipped_inactive.add(rel)
+
+        for rel in sorted(skipped_inactive):
+            warnings.append(
+                {
+                    "kind": "inactive_relation_skipped",
+                    "relation": rel,
+                    "message": f"Relation '{rel}' is disabled in active LayerRegistry; edges skipped.",
+                }
+            )
+
+        legacy_migrations = (
+            _find_legacy_class_migrations(graph, scan.nodes)
+            if migrate_legacy_class_ids
+            else {}
+        )
+        diff = _compute_sync_diff(
+            graph=graph,
+            scan_nodes=scan.nodes,
+            active_edges=active_edges,
+            legacy_migrations=legacy_migrations,
+            prune=prune,
+            record_cycle_fallbacks=record_cycle_fallbacks,
+        )
+
+        nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
+        edges_to_upsert = [*diff["edges_to_create"], *diff["edges_to_update"]]
+        edges_to_prune: list[tuple[str, str, str]] = diff["edges_to_prune"]
+        nodes_to_prune: list[str] = diff["nodes_to_prune"]
+
+        # Zero-clone fast path when nothing needs to be created, updated, migrated, or pruned
+        if (
+            not nodes_to_upsert
+            and not edges_to_upsert
+            and not legacy_migrations
+            and not edges_to_prune
+            and not nodes_to_prune
+        ):
+            if not dry_run:
+                _save_initial_file(graph, storage)
+            return {
+                "ok": True,
+                "dry_run": dry_run,
+                "changed": False,
+                "files_scanned": scan.files_scanned,
+                "nodes_created": 0,
+                "nodes_updated": 0,
+                "edges_created": 0,
+                "edges_updated": 0,
+                "nodes_pruned": 0,
+                "edges_pruned": 0,
+                "warnings": warnings,
+            }
+
+        staged = graph.clone()
+        nodes_created, nodes_updated = _apply_nodes_in_place(staged, nodes_to_upsert)
+        edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
+            staged,
+            edges_to_upsert,
+            warnings,
+            record_cycle_fallbacks=record_cycle_fallbacks,
+        )
+
+        # Migrate semantic edges from legacy bare class nodes to canonical <file>:<ClassName> IDs
+        if legacy_migrations:
+            semantic_rewires: list[tuple[str, str, str, dict[str, Any]]] = []
+            for edge in staged.list_edges():
+                if edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE:
+                    continue
+                if edge.source in legacy_migrations or edge.target in legacy_migrations:
+                    new_src = legacy_migrations.get(edge.source, edge.source)
+                    new_tgt = legacy_migrations.get(edge.target, edge.target)
+                    semantic_rewires.append((new_src, new_tgt, edge.relation, dict(edge.metadata)))
+
+            for legacy_id in sorted(legacy_migrations):
+                if legacy_id in staged._nodes:
+                    staged.remove_node(legacy_id)
+
+            for new_src, new_tgt, rel, meta in semantic_rewires:
+                if (new_src, new_tgt, rel) not in staged._edges:
+                    staged.add_edge(new_src, new_tgt, rel, metadata=meta)
+
+        nodes_pruned = 0
+        edges_pruned = 0
+        if prune:
+            for src, tgt, rel in sorted(edges_to_prune):
+                if (src, tgt, rel) in staged._edges:
+                    staged.remove_edge(src, tgt, rel)
+                    edges_pruned += 1
+
+            for nid in sorted(nodes_to_prune):
+                if nid in staged._nodes:
+                    rem = staged.remove_node(nid)
+                    nodes_pruned += 1
+                    edges_pruned += rem["removed_edges_count"]
+
+        changed = (
+            nodes_created > 0
+            or nodes_updated > 0
+            or edges_created > 0
+            or edges_updated > 0
+            or nodes_pruned > 0
+            or edges_pruned > 0
+            or bool(legacy_migrations)
+        )
+
+        if not dry_run:
+            if changed:
+                if commit is not None:
+                    commit(staged)
+                elif storage is not None:
+                    storage.save(staged)
+                    graph.commit_staged(staged)
+                else:
+                    graph.commit_staged(staged)
+            else:
+                _save_initial_file(graph, storage)
+
         return {
             "ok": True,
             "dry_run": dry_run,
-            "changed": False,
+            "changed": changed,
             "files_scanned": scan.files_scanned,
-            "nodes_created": 0,
-            "nodes_updated": 0,
-            "edges_created": 0,
-            "edges_updated": 0,
-            "nodes_pruned": 0,
-            "edges_pruned": 0,
+            "nodes_created": nodes_created,
+            "nodes_updated": nodes_updated,
+            "edges_created": edges_created,
+            "edges_updated": edges_updated,
+            "nodes_pruned": nodes_pruned,
+            "edges_pruned": edges_pruned,
             "warnings": warnings,
         }
 
-    staged = graph.clone()
-    nodes_created, nodes_updated = _apply_nodes_in_place(staged, nodes_to_upsert)
-    edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
-        staged,
-        edges_to_upsert,
-        warnings,
-        record_cycle_fallbacks=record_cycle_fallbacks,
-    )
 
-    # Migrate semantic edges from legacy bare class nodes to canonical <file>:<ClassName> IDs
-    if legacy_migrations:
-        semantic_rewires: list[tuple[str, str, str, dict[str, Any]]] = []
-        for edge in staged.list_edges():
-            if edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE:
-                continue
-            if edge.source in legacy_migrations or edge.target in legacy_migrations:
-                new_src = legacy_migrations.get(edge.source, edge.source)
-                new_tgt = legacy_migrations.get(edge.target, edge.target)
-                semantic_rewires.append((new_src, new_tgt, edge.relation, dict(edge.metadata)))
-
-        for legacy_id in sorted(legacy_migrations):
-            if legacy_id in staged._nodes:
-                staged.remove_node(legacy_id)
-
-        for new_src, new_tgt, rel, meta in semantic_rewires:
-            if (new_src, new_tgt, rel) not in staged._edges:
-                staged.add_edge(new_src, new_tgt, rel, metadata=meta)
-
-    nodes_pruned = 0
-    edges_pruned = 0
-    if prune:
-        for src, tgt, rel in sorted(edges_to_prune):
-            if (src, tgt, rel) in staged._edges:
-                staged.remove_edge(src, tgt, rel)
-                edges_pruned += 1
-
-        for nid in sorted(nodes_to_prune):
-            if nid in staged._nodes:
-                rem = staged.remove_node(nid)
-                nodes_pruned += 1
-                edges_pruned += rem["removed_edges_count"]
-
-    changed = (
-        nodes_created > 0
-        or nodes_updated > 0
-        or edges_created > 0
-        or edges_updated > 0
-        or nodes_pruned > 0
-        or edges_pruned > 0
-        or bool(legacy_migrations)
-    )
-
-    if not dry_run:
-        if changed:
-            graph._nodes = staged._nodes
-            graph._edges = staged._edges
-            graph._outgoing = staged._outgoing
-            graph._incoming = staged._incoming
-        if storage is not None and (changed or not storage.path.exists()):
-            storage.save(graph)
-
-    return {
-        "ok": True,
-        "dry_run": dry_run,
-        "changed": changed,
-        "files_scanned": scan.files_scanned,
-        "nodes_created": nodes_created,
-        "nodes_updated": nodes_updated,
-        "edges_created": edges_created,
-        "edges_updated": edges_updated,
-        "nodes_pruned": nodes_pruned,
-        "edges_pruned": edges_pruned,
-        "warnings": warnings,
-    }
+def _save_initial_file(graph: LayeredKnowledgeGraph, storage: GraphStorage | None) -> None:
+    """Write the graph once when its storage file does not exist yet (first-run behaviour)."""
+    if storage is None or storage.path.exists():
+        return
+    try:
+        storage.save(graph)
+    except Exception as exc:
+        raise PersistenceError(str(storage.path), exc) from exc
 
 
 def _build_cli_parser() -> argparse.ArgumentParser:

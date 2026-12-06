@@ -19,7 +19,13 @@ except ImportError:  # pragma: no cover - compatibility with mcp<2
 
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.limits import INTERNAL_ERROR_MESSAGE_CHARS
-from kg_mcp.models import BatchValidationError, CycleDetectedError, InternalToolError, KGError
+from kg_mcp.models import (
+    BatchValidationError,
+    CycleDetectedError,
+    InternalToolError,
+    KGError,
+    PersistenceError,
+)
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
     TelemetryLogger,
@@ -29,6 +35,7 @@ from kg_mcp.telemetry import (
 )
 
 _F = TypeVar("_F", bound=Callable[..., Any])
+_T = TypeVar("_T")
 
 logger = logging.getLogger("kg_mcp")
 
@@ -41,9 +48,29 @@ class ToolContext:
     storage: GraphStorage
     telemetry: TelemetryLogger = field(default_factory=TelemetryLogger)
 
-    def persist(self) -> Path:
-        """Atomically persist the current graph state to disk."""
-        return self.storage.save(self.graph)
+    def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
+        """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
+
+        The graph is persisted right after the mutation; if persisting fails, ``undo`` restores
+        the exact previous in-memory state (including ``revision``) and PersistenceError is raised.
+        """
+        revision_before = self.graph.revision
+        result, undo = apply()
+        try:
+            self.storage.save(self.graph)
+        except Exception as exc:
+            undo()
+            self.graph.revision = revision_before
+            raise PersistenceError(str(self.storage.path), exc) from exc
+        return result
+
+    def commit_staged(self, staged: LayeredKnowledgeGraph) -> None:
+        """Caller holds ctx.graph.lock. Persist the staged graph first, then swap it in."""
+        try:
+            self.storage.save(staged)
+        except Exception as exc:
+            raise PersistenceError(str(self.storage.path), exc) from exc
+        self.graph.commit_staged(staged)
 
     def record_tool_call(
         self,
@@ -143,12 +170,14 @@ def guarded_tool(
     ``BaseException`` subclasses that are not ``Exception`` propagate unchanged.
     For ``output="markdown"`` tools the error payload is returned as a compact JSON string.
     """
-    del hold_lock  # Wired up together with the graph lock.
 
     def decorator(fn: _F) -> _F:
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
+                if hold_lock:
+                    with ctx.graph.lock:
+                        return fn(*args, **kwargs)
                 return fn(*args, **kwargs)
             except KGError as exc:
                 payload = format_error(exc)
@@ -178,6 +207,10 @@ def format_error(exc: Exception) -> dict[str, Any]:
     }
     if isinstance(exc, InternalToolError):
         payload["error_type"] = "InternalError"
+    elif isinstance(exc, PersistenceError):
+        payload["persisted"] = False
+        payload["rolled_back"] = True
+        payload["path"] = exc.path
     elif isinstance(exc, BatchValidationError):
         payload["batch_item_kind"] = exc.item_kind
         payload["batch_item_index"] = exc.item_index

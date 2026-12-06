@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T16:34:30.798293+00:00",
+  "saved_at": "2026-12-06T16:38:58.263347+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -131,6 +131,14 @@
       "id": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
       "type": "class",
       "description": "Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/engine.py:NodeSnapshot",
+      "type": "class",
+      "description": "Exact pre-removal state of a node and its incident edges, used for undo.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -267,6 +275,14 @@
       "id": "src/kg_mcp/models.py:NodeType",
       "type": "class",
       "description": "Supported semantic types for knowledge graph nodes.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:PersistenceError",
+      "type": "class",
+      "description": "Raised when persisting the graph fails; the in-memory change has been rolled back.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -419,6 +435,14 @@
       "id": "tests/test_ast_sync.py",
       "type": "file",
       "description": "Comprehensive unit, edge-case, and integration tests for Python AST auto-syncer.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_concurrency.py",
+      "type": "file",
+      "description": "Regression tests for v0.3.1-b: concurrency safety and persist-before-swap commit discipline.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -934,6 +958,46 @@
       }
     },
     {
+      "source": "tests/test_concurrency.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_concurrency.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_concurrency.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_concurrency.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_concurrency.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
@@ -1300,6 +1364,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:PersistenceError",
+      "target": "src/kg_mcp/models.py:KGError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/models.py:RelationNotFoundError",
       "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
@@ -1413,6 +1485,14 @@
     },
     {
       "source": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/engine.py:NodeSnapshot",
       "target": "src/kg_mcp/engine.py",
       "relation": "part_of",
       "metadata": {
@@ -1549,6 +1629,14 @@
     },
     {
       "source": "src/kg_mcp/models.py:NodeType",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:PersistenceError",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
       "metadata": {
@@ -1693,6 +1781,14 @@
     },
     {
       "source": "tests/test_ast_sync.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_concurrency.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
