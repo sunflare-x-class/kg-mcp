@@ -73,7 +73,7 @@ Responses larger than `--max-response-chars` are trimmed deterministically (near
 
 ### Error Contract
 
-Every tool reports failures as data, never as a protocol error: `{"ok": false, "error_type": "<Name>", "error": "<message>", ...}` (for `kg_export_context`, the same object serialized as a compact JSON string). `error_type` is the `KGError` subclass name (`NodeNotFoundError`, `GraphValidationError`, `CycleDetectedError` with `relation` / `cycle_path`, `PersistenceError` with `persisted: false` / `rolled_back: true` / `path`, `WorkspaceViolationError`, `ResponseTooLargeError`, ...). Unexpected exceptions become `"error_type": "InternalError"` with `exception_type`. A failed save never leaves memory and disk out of step: the in-memory change is rolled back.
+Every tool reports failures as data, never as a protocol error: `{"ok": false, "error_type": "<Name>", "error": "<message>", ...}` (for `kg_export_context`, the same object serialized as a compact JSON string). `error_type` is the `KGError` subclass name (`NodeNotFoundError`, `GraphValidationError`, `CycleDetectedError` with `relation` / `cycle_path`, `PersistenceError` with `persisted: false` / `rolled_back: true` / `path`, `WorkspaceViolationError`, `ResponseTooLargeError`, ...). Unexpected exceptions become `"error_type": "InternalError"` with `exception_type`. A failed save never leaves memory and disk out of step: the in-memory change is rolled back. Arguments that violate a tool's JSON-schema bounds are rejected by the MCP SDK itself before the tool runs (in-process: `mcp.server.mcpserver.exceptions.ToolError`; over stdio: a `CallToolResult` with `is_error: true` naming the parameter).
 
 ### Tool-Call Telemetry (Opt-In)
 
@@ -113,6 +113,13 @@ Summarize a recorded telemetry session:
 - **Python AST Auto-Sync:**
   - `kg_sync_python_ast(root_dir=".", prune=False, dry_run=False, include_type_checking=False, record_cycle_fallbacks=True)`: deterministically syncs packages, files, classes, imports (`depends_on`, with optional `related_to` `cycle_fallback` edges for circular imports), and internal class inheritance (`inherits_from`) while preserving all agent-authored semantic nodes and edges.
   - CLI / Git-hook mode: `.venv/bin/python -m kg_mcp.ast_sync --root . --db-path ./kg_state.json [--prune] [--dry-run] [--no-cycle-fallbacks]`
+
+## AST Sync Ownership, Tombstones & Dormant Edges
+
+- **Ownership:** AST sync only manages nodes and edges it created (`metadata.managed_by == "ast_sync"`). It never adopts or retypes a manual node: an existing node whose type differs from the AST type is reported as an `id_type_collision` warning and skipped; a same-type manual node only gets a blank description filled.
+- **Tombstones:** with `prune=True`, an AST file/class that disappeared from disk but still has manual edges (`implements`, `supports`, ...) is kept as a tombstone (`metadata.status == "missing_on_disk"`) instead of being deleted. Sync results always report `nodes_tombstoned`, `nodes_revived` and `semantic_edges_at_risk`; coverage ignores tombstoned implementers (`tombstoned_gaps`), and `kg_graph_stats` lists `tombstoned_nodes`. A tombstone revives when its file returns. After a rename, re-attach its edges with `kg_relink_node(old_node_id, new_node_id)` or retire it with `kg_remove_node`.
+- **Files that fail to parse** keep their existing nodes and AST edges until they parse again.
+- **Dormant edges:** when the server runs with a subset of layer packs (`--layers`), edges of disabled (or unknown) relations are preserved as dormant edges: they are not traversed, but they are written back on every save and reported in `kg_graph_stats` (`dormant_edges_by_relation`). Strict-type violations already present in a stored graph are grandfathered and listed under `strict_type_violations`.
 
 ## Node ID Conventions
 

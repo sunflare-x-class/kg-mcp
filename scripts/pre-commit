@@ -5,7 +5,8 @@ REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
 STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '\.py$' || true)
-if [ -z "$STAGED_PY" ]; then
+STAGED_BENCH=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(benchmarks/results/|benchmarks/report_manifest\.json|benchmarks/render_reports\.py|BENCHMARK_.*\.md)' || true)
+if [ -z "$STAGED_PY" ] && [ -z "$STAGED_BENCH" ]; then
     exit 0
 fi
 
@@ -17,13 +18,22 @@ else
     PYTHON_BIN="python3"
 fi
 
-DB_PATH="${KG_MCP_DB_PATH:-self_audit_graph.json}"
+if [ -n "$STAGED_PY" ]; then
+    DB_PATH="${KG_MCP_DB_PATH:-self_audit_graph.json}"
 
-if ! "$PYTHON_BIN" -m kg_mcp.ast_sync --root "$REPO_ROOT" --db-path "$DB_PATH" --exclude-dir benchmarks --prune --strict-types >/dev/null; then
-    echo "kg-mcp pre-commit error: Python AST auto-sync failed for '$DB_PATH'. Commit aborted." >&2
-    exit 1
+    if ! "$PYTHON_BIN" -m kg_mcp.ast_sync --root "$REPO_ROOT" --db-path "$DB_PATH" --exclude-dir benchmarks --prune --strict-types >/dev/null; then
+        echo "kg-mcp pre-commit error: Python AST auto-sync failed for '$DB_PATH'. Commit aborted." >&2
+        exit 1
+    fi
+
+    if [ -f "$DB_PATH" ] && [ -n "$(git status --porcelain -- "$DB_PATH")" ]; then
+        git add -- "$DB_PATH"
+    fi
 fi
 
-if [ -f "$DB_PATH" ] && [ -n "$(git status --porcelain -- "$DB_PATH")" ]; then
-    git add -- "$DB_PATH"
+if [ -n "$STAGED_BENCH" ]; then
+    if ! "$PYTHON_BIN" -m benchmarks.render_reports --check >/dev/null; then
+        echo "kg-mcp pre-commit error: benchmark docs drift from raw artifacts; run python -m benchmarks.render_reports --write" >&2
+        exit 1
+    fi
 fi

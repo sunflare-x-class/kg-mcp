@@ -1,0 +1,113 @@
+{
+  "kg_mcp_file": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/.claude/worktrees/v031/src/kg_mcp/__init__.py",
+  "kg_mcp_git_commit": "8a5b2d604c5f47d8e5c848fabd8bc6a292b64eac",
+  "kg_mcp_version": "0.3.1",
+  "label": "v0.3.1",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "python": "3.13.11",
+  "repeats": 5,
+  "repos": {
+    "fastapi": {
+      "cold_ms": {
+        "max": 324.61,
+        "median": 291.83,
+        "min": 240.9,
+        "samples": [
+          324.61,
+          311.35,
+          240.9,
+          277.94,
+          291.83
+        ]
+      },
+      "edges": 368,
+      "nodes": 183,
+      "warm_changed": false,
+      "warm_clone_calls": 0,
+      "warm_ms": {
+        "max": 365.97,
+        "median": 269.45,
+        "min": 268.57,
+        "samples": [
+          268.57,
+          271.56,
+          365.97,
+          269.45,
+          268.73
+        ]
+      },
+      "warm_save_calls": 0,
+      "warnings_by_kind": {
+        "cycle_skipped": 6
+      }
+    },
+    "pytest": {
+      "cold_ms": {
+        "max": 828.93,
+        "median": 673.98,
+        "min": 659.37,
+        "samples": [
+          779.38,
+          670.18,
+          659.37,
+          673.98,
+          828.93
+        ]
+      },
+      "edges": 795,
+      "nodes": 329,
+      "warm_changed": false,
+      "warm_clone_calls": 0,
+      "warm_ms": {
+        "max": 698.72,
+        "median": 651.26,
+        "min": 611.72,
+        "samples": [
+          611.72,
+          698.72,
+          686.26,
+          644.34,
+          651.26
+        ]
+      },
+      "warm_save_calls": 0,
+      "warnings_by_kind": {
+        "cycle_skipped": 15
+      }
+    },
+    "rich": {
+      "cold_ms": {
+        "max": 720.79,
+        "median": 574.36,
+        "min": 543.48,
+        "samples": [
+          720.79,
+          574.36,
+          543.48,
+          546.57,
+          602.86
+        ]
+      },
+      "edges": 754,
+      "nodes": 275,
+      "warm_changed": false,
+      "warm_clone_calls": 0,
+      "warm_ms": {
+        "max": 588.77,
+        "median": 522.76,
+        "min": 484.88,
+        "samples": [
+          522.76,
+          588.77,
+          575.82,
+          484.88,
+          497.09
+        ]
+      },
+      "warm_save_calls": 0,
+      "warnings_by_kind": {
+        "cycle_skipped": 61
+      }
+    }
+  }
+}

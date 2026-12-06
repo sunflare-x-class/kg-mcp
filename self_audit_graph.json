@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T17:07:56.135509+00:00",
+  "saved_at": "2026-12-06T17:18:16.507357+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -19,6 +19,12 @@
       "id": "Req_AtomicPersistence",
       "type": "requirement",
       "description": "Atomic JSON persistence with auto-load and auto-save",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Concurrency_Safety",
+      "type": "requirement",
+      "description": "Serialized, crash-consistent mutations under concurrent MCP calls",
       "metadata": {}
     },
     {
@@ -43,6 +49,18 @@
       "id": "Req_ModularLayers",
       "type": "requirement",
       "description": "Pluggable layer packs selectable via CLI/env",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Ownership_Safe_Sync",
+      "type": "requirement",
+      "description": "Tombstones, no adoption, workspace confinement, dormant-edge preservation",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Payload_Governance",
+      "type": "requirement",
+      "description": "Bounded inputs, bounded responses, structured errors, injection-safe export",
       "metadata": {}
     },
     {
@@ -523,6 +541,14 @@
       "id": "tests/test_mcp_tools.py",
       "type": "file",
       "description": "Integration tests for all 16 tools and live stdio transport",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_render_reports.py",
+      "type": "file",
+      "description": "Tests for benchmarks/render_reports.py, entirely on fixtures under tmp_path.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1402,8 +1428,20 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "Req_Ownership_Safe_Sync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py:ScanResult",
       "target": "Req_ASTAutoSync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "Req_Concurrency_Safety",
       "relation": "implements",
       "metadata": {}
     },
@@ -1462,6 +1500,12 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/limits.py",
+      "target": "Req_Payload_Governance",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/models.py",
       "target": "Req_PerLayerAcyclicity",
       "relation": "implements",
@@ -1492,6 +1536,12 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/storage.py",
+      "target": "Req_Ownership_Safe_Sync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/storage.py:GraphStorage",
       "target": "Req_AtomicPersistence",
       "relation": "implements",
@@ -1511,7 +1561,19 @@
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
+      "target": "Req_Concurrency_Safety",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
       "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/_budget.py",
+      "target": "Req_Payload_Governance",
       "relation": "implements",
       "metadata": {}
     },
@@ -1648,6 +1710,12 @@
       "metadata": {}
     },
     {
+      "source": "Req_Concurrency_Safety",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
       "source": "Req_InspectionEfficiency",
       "target": "Req_KG_MCP",
       "relation": "part_of",
@@ -1661,6 +1729,18 @@
     },
     {
       "source": "Req_ModularLayers",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_Ownership_Safe_Sync",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_Payload_Governance",
       "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
@@ -2132,6 +2212,14 @@
       }
     },
     {
+      "source": "tests/test_render_reports.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_startup.py",
       "target": "tests",
       "relation": "part_of",
@@ -2166,6 +2254,12 @@
       }
     },
     {
+      "source": "tests/test_ast_ownership.py",
+      "target": "Req_Ownership_Safe_Sync",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
       "source": "tests/test_ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "supports",
@@ -2174,6 +2268,12 @@
     {
       "source": "tests/test_ast_sync.py",
       "target": "Req_InspectionEfficiency",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_concurrency.py",
+      "target": "Req_Concurrency_Safety",
       "relation": "supports",
       "metadata": {}
     },
@@ -2192,6 +2292,18 @@
     {
       "source": "tests/test_engine.py",
       "target": "Req_SmartContextRanking",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "Req_Payload_Governance",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "Req_Payload_Governance",
       "relation": "supports",
       "metadata": {}
     },
@@ -2220,8 +2332,20 @@
       "metadata": {}
     },
     {
+      "source": "tests/test_startup.py",
+      "target": "Req_Ownership_Safe_Sync",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
       "source": "tests/test_storage.py",
       "target": "Req_AtomicPersistence",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "Req_Ownership_Safe_Sync",
       "relation": "supports",
       "metadata": {}
     },

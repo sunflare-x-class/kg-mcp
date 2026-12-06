@@ -46,8 +46,14 @@ def _synchronized(method: _M) -> _M:
     return wrapper  # type: ignore[return-value]
 
 
+#: Any whitespace other than a single inner space (what " ".join(text.split()) would change).
+_NEEDS_FLATTEN_RE = re.compile(r"[^\S ]|  |^ | $")
+
+
 def _escape_controls(text: str) -> str:
     """Render control characters visibly (\\n, \\t, \\uXXXX) so they cannot break lines."""
+    if CONTROL_CHAR_RE.search(text) is None:
+        return text
     out = []
     for ch in text:
         if ch == "\n":
@@ -66,6 +72,8 @@ def _escape_controls(text: str) -> str:
 def _md_code_span(text: str) -> str:
     """Render text as a valid Markdown code span, whatever backticks it contains."""
     text = _escape_controls(text)
+    if "`" not in text:
+        return f"`{text}`"
     longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
     fence = "`" * (longest + 1)
     pad = " " if text.startswith("`") or text.endswith("`") else ""
@@ -74,6 +82,12 @@ def _md_code_span(text: str) -> str:
 
 def _md_single_line(text: str, limit: int) -> str:
     """Collapse text to one whitespace-normalized line of at most ``limit`` characters."""
+    if (
+        len(text) <= limit
+        and _NEEDS_FLATTEN_RE.search(text) is None
+        and CONTROL_CHAR_RE.search(text) is None
+    ):
+        return text  # already a single, normalized line
     flat = " ".join(CONTROL_CHAR_RE.sub(" ", text).split())
     return flat if len(flat) <= limit else flat[: limit - 3] + "..."
 
@@ -2166,9 +2180,9 @@ class LayeredKnowledgeGraph:
             node_lines.append(
                 f"- {_md_code_span(node.id)} [{node.type.value}, hop={all_distances[nid]}]{desc}"
             )
+        escaped_ids = {nid: _escape_controls(nid) for nid in visited_set}
         triple_lines = [
-            f"- {_escape_controls(src)} --[{rel}]--> {_escape_controls(tgt)}"
-            for src, rel, tgt in triples
+            f"- {escaped_ids[src]} --[{rel}]--> {escaped_ids[tgt]}" for src, rel, tgt in triples
         ]
         max_nodes_footer: str | None = None
         if truncated:
