@@ -8,9 +8,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
+from mcp.server.mcpserver.exceptions import ToolError
 
+from kg_mcp.models import GraphValidationError
 from kg_mcp.server import create_server
 
 
@@ -491,16 +494,21 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         )
         assert "`src/b.py` [file, hop=1]" in affinity_export
 
-        bad_alpha = await _call_tool_in_process(
-            mcp,
-            "kg_export_context",
-            {
-                "seed_node_id": "src/a.py",
-                "ranking_mode": "affinity",
-                "target_dampening_alpha": -1.0,
-            },
-        )
-        assert isinstance(bad_alpha, dict)
-        assert bad_alpha["error_type"] == "GraphValidationError"
+        # v0.3.1-e: the tool schema bounds alpha to [0, 4]; the SDK rejects it before the body.
+        with pytest.raises(ToolError, match="target_dampening_alpha"):
+            await _call_tool_in_process(
+                mcp,
+                "kg_export_context",
+                {
+                    "seed_node_id": "src/a.py",
+                    "ranking_mode": "affinity",
+                    "target_dampening_alpha": -1.0,
+                },
+            )
+        # The engine keeps its own validation for library callers.
+        with pytest.raises(GraphValidationError):
+            _ctx.graph.export_llm_context(
+                "src/a.py", ranking_mode="affinity", target_dampening_alpha=-1.0
+            )
 
     asyncio.run(_run())

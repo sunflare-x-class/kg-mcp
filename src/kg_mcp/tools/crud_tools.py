@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Annotated, Any
 
-from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
+from pydantic import Field
+
+from kg_mcp.limits import (
+    MAX_BATCH_EDGES,
+    MAX_BATCH_NODES,
+    MAX_DESCRIPTION_CHARS,
+    MAX_QUERY_CHARS,
+)
+from kg_mcp.tools import (
+    MCPServer,
+    NodeIdParam,
+    RelationListParam,
+    ToolContext,
+    check_metadata_size,
+    guarded_tool,
+    instrument_tool,
+)
 
 
 def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
@@ -15,12 +31,13 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_add_node(
-        node_id: str,
+        node_id: NodeIdParam,
         node_type: str,
-        description: str = "",
+        description: Annotated[str, Field(max_length=MAX_DESCRIPTION_CHARS)] = "",
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Add a typed node to the layered knowledge graph and persist state."""
+        check_metadata_size(metadata)
         graph = ctx.graph
 
         def apply() -> tuple[dict[str, Any], Callable[[], None]]:
@@ -40,7 +57,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_remove_node(node_id: str) -> dict[str, Any]:
+    def kg_remove_node(node_id: NodeIdParam) -> dict[str, Any]:
         """Remove a node and all of its incident edges across all layers, then persist."""
         graph = ctx.graph
         snapshot = graph._capture_node(node_id)
@@ -55,12 +72,13 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_add_edge(
-        source: str,
-        target: str,
+        source: NodeIdParam,
+        target: NodeIdParam,
         relation: str,
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Add a directed edge in a relationship layer with real-time acyclicity validation."""
+        check_metadata_size(metadata)
         graph = ctx.graph
 
         def apply() -> tuple[dict[str, Any], Callable[[], None]]:
@@ -80,7 +98,9 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_remove_edge(source: str, target: str, relation: str) -> dict[str, Any]:
+    def kg_remove_edge(
+        source: NodeIdParam, target: NodeIdParam, relation: str
+    ) -> dict[str, Any]:
         """Remove a directed edge from a relationship layer and persist state."""
         graph = ctx.graph
 
@@ -99,8 +119,8 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_relink_node(
-        old_node_id: str,
-        new_node_id: str,
+        old_node_id: NodeIdParam,
+        new_node_id: NodeIdParam,
         remove_old: bool = True,
     ) -> dict[str, Any]:
         """Move a node's manual (non-AST) edges onto another node in one atomic, persisted step.
@@ -126,8 +146,8 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_upsert_batch(
-        nodes: list[dict[str, Any]] | None = None,
-        edges: list[dict[str, Any]] | None = None,
+        nodes: Annotated[list[dict[str, Any]], Field(max_length=MAX_BATCH_NODES)] | None = None,
+        edges: Annotated[list[dict[str, Any]], Field(max_length=MAX_BATCH_EDGES)] | None = None,
     ) -> dict[str, Any]:
         """Transactionally upsert nodes and edges in one batch and persist once on success."""
         staged, counts = ctx.graph.stage_upsert_batch(nodes=nodes or [], edges=edges or [])
@@ -138,16 +158,17 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_get_node(
-        node_id: str,
+        node_id: NodeIdParam,
         include_edges: str = "limited",
-        edge_limit: int = 20,
-        relations: list[str] | None = None,
+        edge_limit: Annotated[int, Field(ge=0, le=1000)] = 20,
+        relations: RelationListParam = None,
     ) -> dict[str, Any]:
         """Inspect a node's details, parent_id, degree_summary, and incident edges.
 
         Directly resolves and normalizes node_id (no pre-search with kg_search_nodes needed when the node_id is already known).
-        include_edges: 'summary' (counts only), 'limited' (default, up to edge_limit per direction,
-        omits boilerplate ast_sync metadata), or 'full'. Pass relations=[...] (e.g. ['depends_on'])
+        include_edges: one of 'summary', 'limited' (default), 'full'.
+        The summary mode returns counts only; the limited mode returns up to edge_limit edges per
+        direction and omits boilerplate ast_sync metadata. Pass relations=[...] (e.g. ['depends_on'])
         and/or raise edge_limit to inspect targeted edges compactly without full boilerplate dumps.
         """
         details = ctx.graph.get_node_details(
@@ -162,12 +183,13 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_update_node(
-        node_id: str,
-        description: str | None = None,
+        node_id: NodeIdParam,
+        description: Annotated[str, Field(max_length=MAX_DESCRIPTION_CHARS)] | None = None,
         metadata: dict[str, Any] | None = None,
         merge_metadata: bool = True,
     ) -> dict[str, Any]:
         """Update a node's description and/or metadata in place without altering edges, then persist."""
+        check_metadata_size(metadata)
         graph = ctx.graph
         previous = graph.get_node(node_id)
 
@@ -189,15 +211,15 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_search_nodes(
-        query: str | None = None,
+        query: Annotated[str, Field(max_length=MAX_QUERY_CHARS)] | None = None,
         node_type: str | None = None,
         has_relation: str | None = None,
         missing_relation: str | None = None,
-        min_degree: int | None = None,
-        max_degree: int | None = None,
+        min_degree: Annotated[int, Field(ge=0)] | None = None,
+        max_degree: Annotated[int, Field(ge=0)] | None = None,
         sort_by: str = "id",
         include_parent: bool = True,
-        limit: int = 25,
+        limit: Annotated[int, Field(ge=1, le=200)] = 25,
     ) -> dict[str, Any]:
         """Search nodes by text and structural predicates, returning compact summaries with parent_id and total_degree.
 
@@ -205,7 +227,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         (only the returned description preview is truncated to 120 chars). include_parent=True
         (default) returns each match's outgoing part_of parent_id directly. When count == total_matches,
         all matching nodes are already returned—no query=None full scan or follow-up kg_get_node needed.
-        sort_by: 'id' (default) or 'degree'.
+        sort_by: one of 'id' (default), 'degree'.
         """
         results = ctx.graph.search_nodes(
             query=query,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T16:51:03.435950+00:00",
+  "saved_at": "2026-12-06T17:07:56.135509+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -304,6 +304,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/models.py:ResponseTooLargeError",
+      "type": "class",
+      "description": "Raised when a tool response cannot be brought within the configured size budget.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/models.py:TopologicalDirection",
       "type": "class",
       "description": "Ordering convention for Kahn's topological sort on an acyclic relation.",
@@ -400,6 +408,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/tools/_budget.py",
+      "type": "file",
+      "description": "Response-size budget for MCP tool payloads (compact-JSON characters).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/analysis_tools.py",
       "type": "file",
       "description": "Topological sort, ancestry, blast radius, and stats MCP tools",
@@ -475,6 +491,14 @@
       "id": "tests/test_engine.py",
       "type": "file",
       "description": "Unit tests for cycle prevention, batch upserts, normalization, and queries",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_governance.py",
+      "type": "file",
+      "description": "Regression tests for v0.3.1-e: input bounds, output budgets, and Markdown export safety.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -679,6 +703,14 @@
     },
     {
       "source": "src/kg_mcp/engine.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
@@ -791,6 +823,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
@@ -878,6 +918,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/telemetry.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
@@ -912,6 +960,30 @@
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/tools/_budget.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/_budget.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -935,6 +1007,14 @@
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
@@ -944,6 +1024,14 @@
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1104,6 +1192,46 @@
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_governance.py",
+      "target": "src/kg_mcp/tools/_budget.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1168,6 +1296,14 @@
     {
       "source": "tests/test_layers.py",
       "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
+      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1478,6 +1614,14 @@
     {
       "source": "src/kg_mcp/models.py:RelationNotFoundError",
       "target": "src/kg_mcp/models.py:GraphValidationError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:ResponseTooLargeError",
+      "target": "src/kg_mcp/models.py:KGError",
       "relation": "inherits_from",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1772,6 +1916,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:ResponseTooLargeError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/models.py:TopologicalDirection",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
@@ -1868,6 +2020,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/_budget.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
@@ -1940,6 +2100,14 @@
       }
     },
     {
+      "source": "tests/test_governance.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_hardening.py",
       "target": "tests",
       "relation": "part_of",
@@ -1985,6 +2153,16 @@
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/_budget.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "related_to",
+      "metadata": {
+        "managed_by": "ast_sync",
+        "reason": "cycle_fallback",
+        "original_relation": "depends_on"
       }
     },
     {

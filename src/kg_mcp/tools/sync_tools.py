@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from kg_mcp.ast_sync import apply_sync_scan, scan_python_project
+from kg_mcp.limits import MAX_ROOT_DIR_CHARS, MAX_SYNC_WARNINGS_RETURNED
 from kg_mcp.models import WorkspaceViolationError
 from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
 
@@ -34,7 +38,7 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx, hold_lock=False)
     def kg_sync_python_ast(
-        root_dir: str = ".",
+        root_dir: Annotated[str, Field(min_length=1, max_length=MAX_ROOT_DIR_CHARS)] = ".",
         prune: bool = False,
         dry_run: bool = False,
         include_type_checking: bool = False,
@@ -53,7 +57,7 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             root_dir=resolved_root,
             include_type_checking=include_type_checking,
         )
-        return apply_sync_scan(
+        result = apply_sync_scan(
             ctx.graph,
             ctx.storage,
             scan,
@@ -62,3 +66,10 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             record_cycle_fallbacks=record_cycle_fallbacks,
             commit=ctx.commit_staged,
         )
+        warnings = result.get("warnings", [])
+        result["warnings_total"] = len(warnings)
+        result["warnings_by_kind"] = dict(
+            sorted(Counter(str(w.get("kind")) for w in warnings).items())
+        )
+        result["warnings"] = warnings[:MAX_SYNC_WARNINGS_RETURNED]
+        return result

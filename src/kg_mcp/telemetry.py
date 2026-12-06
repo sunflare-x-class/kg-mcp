@@ -14,9 +14,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from kg_mcp.limits import TELEMETRY_MIN_BACKUP_COUNT, TELEMETRY_MIN_MAX_BYTES
+
 DEFAULT_LOG_MAX_BYTES = 5_242_880
 DEFAULT_LOG_BACKUP_COUNT = 3
 MAX_ARGS_PREVIEW_CHARS = 256
+#: Free-text / bulk argument keys whose values are never written to the telemetry log.
+_REDACTED_ARG_KEYS = frozenset({"description", "query", "metadata", "nodes", "edges"})
 
 _STR_ERROR_RE = re.compile(r"^Error \((?P<etype>[A-Za-z0-9_]+)\):")
 _EXPORT_NODES_RE = re.compile(r"^## Nodes \((\d+)\)", re.MULTILINE)
@@ -84,8 +88,15 @@ class TelemetryLogger:
             session_id.strip() if isinstance(session_id, str) and session_id.strip() else uuid.uuid4().hex[:8]
         )
         self.verbose: bool = bool(verbose)
-        self.max_bytes: int = max(0, int(max_bytes))
-        self.backup_count: int = max(0, int(backup_count))
+        self.max_bytes: int = max(TELEMETRY_MIN_MAX_BYTES, int(max_bytes))
+        self.backup_count: int = max(TELEMETRY_MIN_BACKUP_COUNT, int(backup_count))
+        if self.max_bytes != int(max_bytes) or self.backup_count != int(backup_count):
+            logging.getLogger("kg_mcp").warning(
+                "Telemetry rotation raised to its floor (max_bytes=%d, backup_count=%d) so the "
+                "log stays bounded.",
+                self.max_bytes,
+                self.backup_count,
+            )
         self.log_path: Path | None = None
         self.enabled: bool = False
         self._logger: logging.Logger | None = None
@@ -176,9 +187,23 @@ class TelemetryLogger:
         self._logger = None
 
 
+def _redact_arg(value: Any) -> Any:
+    if isinstance(value, str):
+        return f"<redacted:{len(value)} chars>"
+    if isinstance(value, dict):
+        return f"<redacted:{len(value)} keys>"
+    if isinstance(value, list):
+        return f"<list:{len(value)} items>"
+    return value
+
+
 def _truncate_args_preview(args: dict[str, Any]) -> str:
-    """Serialize tool arguments to compact JSON truncated to MAX_ARGS_PREVIEW_CHARS."""
-    raw = json.dumps(args, separators=(",", ":"), ensure_ascii=False, default=str)
+    """Serialize tool arguments (free text redacted) to compact JSON of at most MAX_ARGS_PREVIEW_CHARS."""
+    redacted = {
+        key: (_redact_arg(value) if key in _REDACTED_ARG_KEYS else value)
+        for key, value in args.items()
+    }
+    raw = json.dumps(redacted, separators=(",", ":"), ensure_ascii=False, default=str)
     if len(raw) <= MAX_ARGS_PREVIEW_CHARS:
         return raw
     return raw[: MAX_ARGS_PREVIEW_CHARS - 3] + "..."

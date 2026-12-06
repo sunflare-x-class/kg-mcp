@@ -6,13 +6,16 @@ import copy
 import functools
 import heapq
 import math
+import re
 import threading
 from collections import defaultdict, deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
+from kg_mcp.limits import DESC_PREVIEW_CHARS, EXPORT_DESC_CHARS
 from kg_mcp.models import (
+    CONTROL_CHAR_RE,
     BatchValidationError,
     CycleDetectedError,
     Edge,
@@ -23,6 +26,7 @@ from kg_mcp.models import (
     NodeType,
     RelationNotFoundError,
     RelationSpec,
+    ResponseTooLargeError,
     TopologicalDirection,
     normalize_node_id,
 )
@@ -40,6 +44,38 @@ def _synchronized(method: _M) -> _M:
             return method(self, *a, **kw)
 
     return wrapper  # type: ignore[return-value]
+
+
+def _escape_controls(text: str) -> str:
+    """Render control characters visibly (\\n, \\t, \\uXXXX) so they cannot break lines."""
+    out = []
+    for ch in text:
+        if ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif CONTROL_CHAR_RE.match(ch):
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _md_code_span(text: str) -> str:
+    """Render text as a valid Markdown code span, whatever backticks it contains."""
+    text = _escape_controls(text)
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _md_single_line(text: str, limit: int) -> str:
+    """Collapse text to one whitespace-normalized line of at most ``limit`` characters."""
+    flat = " ".join(CONTROL_CHAR_RE.sub(" ", text).split())
+    return flat if len(flat) <= limit else flat[: limit - 3] + "..."
 
 
 MANAGED_BY_KEY = "managed_by"
@@ -225,10 +261,20 @@ class LayeredKnowledgeGraph:
         node_type: NodeType | str,
         description: str = "",
         metadata: dict[str, Any] | None = None,
+        *,
+        _from_storage: bool = False,
     ) -> Node:
-        """Validate and add a new node to the graph, normalizing FILE node IDs."""
+        """Validate and add a new node to the graph, normalizing FILE node IDs.
+
+        New IDs must not contain control characters; IDs loaded from storage
+        (``_from_storage=True``) are grandfathered and escaped on export instead.
+        """
         if not isinstance(node_id, str) or not node_id.strip():
             raise GraphValidationError("node_id must be a non-empty string.")
+        if not _from_storage and CONTROL_CHAR_RE.search(node_id):
+            raise GraphValidationError(
+                "node_id must not contain control characters (newline, tab, etc.)."
+            )
 
         resolved_type = self._parse_node_type(node_type)
         clean_id = normalize_node_id(node_id, resolved_type)
@@ -625,6 +671,10 @@ class LayeredKnowledgeGraph:
                     raise GraphValidationError("Node entry requires a non-empty 'node_id' (or 'id').")
                 if raw_type is None:
                     raise GraphValidationError("Node entry requires 'node_type' (or 'type').")
+                if CONTROL_CHAR_RE.search(raw_id):
+                    raise GraphValidationError(
+                        "node_id must not contain control characters (newline, tab, etc.)."
+                    )
 
                 resolved_type = staged._parse_node_type(raw_type)
                 canonical_id = normalize_node_id(raw_id, resolved_type)
@@ -1077,6 +1127,7 @@ class LayeredKnowledgeGraph:
                 node_type=raw_type,
                 description=description,
                 metadata=metadata,
+                _from_storage=True,
             )
         except KGError as exc:
             raise GraphValidationError(
@@ -1678,7 +1729,7 @@ class LayeredKnowledgeGraph:
             breakdown.append(
                 {
                     "id": req_id,
-                    "description": node.description,
+                    "description": _md_single_line(node.description, DESC_PREVIEW_CHARS),
                     "sub_requirements": sub_reqs,
                     "implemented_by": direct_impls,
                     "supported_by": direct_supports,
@@ -1769,7 +1820,9 @@ class LayeredKnowledgeGraph:
                 {
                     "id": nid,
                     "type": self._nodes[nid].type.value,
-                    "description": self._nodes[nid].description,
+                    "description": _md_single_line(
+                        self._nodes[nid].description, DESC_PREVIEW_CHARS
+                    ),
                     "hop": distances[nid],
                     "via": sorted(
                         via_edges[nid], key=lambda item: (item["relation"], item["via"])
@@ -1864,9 +1917,20 @@ class LayeredKnowledgeGraph:
         focus: Literal["default", "runtime", "requirements", "impact"] = "default",
         target_dampening_alpha: float = 0.75,
         cycle_fallback_weight: float | None = None,
+        max_chars: int | None = None,
     ) -> str:
-        """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id."""
+        """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id.
+
+        IDs are rendered as escaped code spans and descriptions are collapsed to one line
+        (at most EXPORT_DESC_CHARS), so node text cannot forge Markdown structure. With
+        ``max_chars`` set (>= 1000), the result, footer included, never exceeds it: triples
+        are dropped from the end first, then node lines (the seed is always kept).
+        """
         seed_id = self.get_node(seed_node_id).id
+        if max_chars is not None and (
+            isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars < 1000
+        ):
+            raise GraphValidationError("max_chars must be an integer >= 1000 when specified.")
         if max_hops < 0:
             raise GraphValidationError("max_hops must be >= 0.")
         if direction not in ("both", "outgoing", "incoming"):
@@ -2081,37 +2145,103 @@ class LayeredKnowledgeGraph:
                 for tgt in sorted(targets & visited_set):
                     triples.append((src, rel, tgt))
 
-        lines: list[str] = [
-            f"# Context Subgraph: {seed_id} (max_hops={max_hops})",
-            (
-                f"Relations: {', '.join(selected_relations) if selected_relations else 'none'} "
-                f"| Direction: {direction}"
-            ),
+        relations_line = (
+            f"Relations: {', '.join(selected_relations) if selected_relations else 'none'} "
+            f"| Direction: {direction}"
+        )
+        if not use_plain_bfs:
+            effective = ranking_mode if ranking_mode != "bfs" else f"weighted-sum(focus={focus})"
+            relations_line += f" | Ranking: {effective}"
+        header_lines = [
+            f"# Context Subgraph: {_escape_controls(seed_id)} (max_hops={max_hops})",
+            relations_line,
             "",
-            f"## Nodes ({len(ordered_nodes)})",
         ]
+
+        node_lines: list[str] = []
         for nid in ordered_nodes:
             node = self._nodes[nid]
-            desc = f": {node.description}" if node.description else ""
-            lines.append(f"- `{node.id}` [{node.type.value}, hop={all_distances[nid]}]{desc}")
-
-        lines.append("")
-        lines.append(f"## Triples ({len(triples)})")
-        if triples:
-            for src, rel, tgt in triples:
-                lines.append(f"- {src} --[{rel}]--> {tgt}")
-        else:
-            lines.append("- (none)")
-
+            d = _md_single_line(node.description, EXPORT_DESC_CHARS)
+            desc = f": {d}" if d else ""
+            node_lines.append(
+                f"- {_md_code_span(node.id)} [{node.type.value}, hop={all_distances[nid]}]{desc}"
+            )
+        triple_lines = [
+            f"- {_escape_controls(src)} --[{rel}]--> {_escape_controls(tgt)}"
+            for src, rel, tgt in triples
+        ]
+        max_nodes_footer: str | None = None
         if truncated:
-            top_omitted = ", ".join(omitted_nodes[:5])
-            lines.append("")
-            lines.append(
+            top_omitted = ", ".join(_escape_controls(nid) for nid in omitted_nodes[:5])
+            max_nodes_footer = (
                 f"Truncated at max_nodes={max_nodes} "
                 f"({len(omitted_nodes)} nodes omitted; top omitted: {top_omitted})"
             )
 
-        return "\n".join(lines)
+        def _render(kept_n: int, kept_t: int, char_footer: str | None) -> str:
+            lines = [*header_lines, f"## Nodes ({kept_n})", *node_lines[:kept_n]]
+            lines.append("")
+            lines.append(f"## Triples ({kept_t})")
+            if kept_t:
+                lines.extend(triple_lines[:kept_t])
+            else:
+                lines.append("- (none)")
+            if max_nodes_footer is not None:
+                lines.append("")
+                lines.append(max_nodes_footer)
+            if char_footer is not None:
+                lines.append("")
+                lines.append(char_footer)
+            return "\n".join(lines)
+
+        total_n = len(node_lines)
+        total_t = len(triple_lines)
+        full = _render(total_n, total_t, None)
+        if max_chars is None or len(full) <= max_chars:
+            return full
+
+        node_prefix = [0]
+        for line in node_lines:
+            node_prefix.append(node_prefix[-1] + len(line))
+        triple_prefix = [0]
+        for line in triple_lines:
+            triple_prefix.append(triple_prefix[-1] + len(line))
+        fixed_chars = sum(len(line) for line in header_lines)
+        if max_nodes_footer is not None:
+            fixed_chars += len(max_nodes_footer)
+        fixed_line_count = len(header_lines) + 2 + 2 + (2 if max_nodes_footer is not None else 0)
+
+        def _char_footer(kept_n: int, kept_t: int) -> str:
+            return (
+                f"Output truncated at max_chars={max_chars} "
+                f"({total_t - kept_t} triples, {total_n - kept_n} nodes omitted)"
+            )
+
+        def _rendered_len(kept_n: int, kept_t: int) -> int:
+            chars = (
+                fixed_chars
+                + len(f"## Nodes ({kept_n})")
+                + len(f"## Triples ({kept_t})")
+                + node_prefix[kept_n]
+                + (triple_prefix[kept_t] if kept_t else len("- (none)"))
+                + len(_char_footer(kept_n, kept_t))
+            )
+            line_count = fixed_line_count + kept_n + (kept_t if kept_t else 1) + 1
+            return chars + line_count - 1
+
+        kept_n, kept_t = total_n, total_t
+        while kept_t > 0 and _rendered_len(kept_n, kept_t) > max_chars:
+            kept_t -= 1
+        while kept_n > 1 and _rendered_len(kept_n, kept_t) > max_chars:
+            kept_n -= 1
+        if _rendered_len(kept_n, kept_t) > max_chars:
+            raise ResponseTooLargeError(
+                f"Export cannot fit max_chars={max_chars}: the seed-only rendering needs "
+                f"{_rendered_len(kept_n, kept_t)} chars. Restrict relations or raise the budget."
+            )
+        result = _render(kept_n, kept_t, _char_footer(kept_n, kept_t))
+        assert len(result) <= max_chars
+        return result
 
     @_synchronized
     def graph_stats(self) -> dict[str, Any]:

@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
-from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
+from pydantic import Field
+
+from kg_mcp.limits import MAX_SUBSET_NODES
+from kg_mcp.tools import (
+    MCPServer,
+    NodeIdParam,
+    RelationListParam,
+    ToolContext,
+    guarded_tool,
+    instrument_tool,
+)
 
 
 def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
@@ -15,7 +25,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @guarded_tool(ctx)
     def kg_topological_sort(
         relation: str,
-        subset_nodes: list[str] | None = None,
+        subset_nodes: Annotated[list[str], Field(max_length=MAX_SUBSET_NODES)] | None = None,
     ) -> dict[str, Any]:
         """Return deterministic Kahn's topological order for an active acyclic relation.
 
@@ -36,7 +46,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_get_ancestors(node_id: str, relation: str) -> dict[str, Any]:
+    def kg_get_ancestors(node_id: NodeIdParam, relation: str) -> dict[str, Any]:
         """Return all ancestor nodes with a directed path into node_id within relation.
 
         Includes types_summary ({node_type: count}) across all returned ancestors so you do not
@@ -59,7 +69,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_get_descendants(node_id: str, relation: str) -> dict[str, Any]:
+    def kg_get_descendants(node_id: NodeIdParam, relation: str) -> dict[str, Any]:
         """Return all descendant nodes reachable from node_id within relation."""
         descendants = ctx.graph.get_descendants(node_id=node_id, relation=relation)
         return {
@@ -73,7 +83,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_analyze_blast_radius(node_id: str, compact: bool = True) -> dict[str, Any]:
+    def kg_analyze_blast_radius(node_id: NodeIdParam, compact: bool = True) -> dict[str, Any]:
         """Analyze complete transitive downstream impact if node_id changes across depends_on, calls, and inherits_from.
 
         Directly resolves node_id and computes the full transitive closure across all active impact
@@ -95,18 +105,19 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_find_path(
-        source: str,
-        target: str,
-        relations: list[str] | None = None,
-        exclude_relations: list[str] | None = None,
+        source: NodeIdParam,
+        target: NodeIdParam,
+        relations: RelationListParam = None,
+        exclude_relations: RelationListParam = None,
         direction: str = "outgoing",
-        max_hops: int = 6,
-        max_paths: int = 3,
+        max_hops: Annotated[int, Field(ge=0, le=32)] = 6,
+        max_paths: Annotated[int, Field(ge=1, le=20)] = 3,
     ) -> dict[str, Any]:
         """Find deterministic shortest simple path(s) between source and target in a single call.
 
+        direction: one of 'outgoing' (default), 'incoming', 'both'.
         Directly resolves and validates source/target node IDs (no need to pre-fetch with
-        kg_get_node), respects direction ('outgoing', 'incoming', or 'both'), and returns
+        kg_get_node), respects direction, and returns
         found=False with conclusive diagnostics (visited_count, source_degree, target_degree,
         reverse_reachable, diagnostic). When found=False and exhausted=True, the entire reachable
         subgraph was searched and no path of any length exists (no follow-up kg_get_node needed).
