@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T16:38:58.263347+00:00",
+  "saved_at": "2026-12-06T16:43:22.914260+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -480,6 +480,14 @@
       }
     },
     {
+      "id": "tests/test_startup.py",
+      "type": "file",
+      "description": "Server startup tests for v0.3.1-c: layer-subset startup with dormant edges, and clean failure.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_storage.py",
       "type": "file",
       "description": "Unit tests for atomic persistence and snapshots",
@@ -752,6 +760,14 @@
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1102,6 +1118,22 @@
       }
     },
     {
+      "source": "tests/test_startup.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_startup.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
@@ -1120,6 +1152,14 @@
     {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_storage.py",
+      "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1821,6 +1861,14 @@
     },
     {
       "source": "tests/test_mcp_tools.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_startup.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

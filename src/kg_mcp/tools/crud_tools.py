@@ -85,10 +85,12 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         graph = ctx.graph
 
         def apply() -> tuple[dict[str, Any], Callable[[], None]]:
+            key = (graph._resolve_node_id(source), graph._resolve_node_id(target), relation)
+            violation = graph._strict_violations.get(key)
             edge = graph.remove_edge(source=source, target=target, relation=relation)
             return (
                 {"ok": True, "removed_edge": edge.model_dump(mode="json")},
-                lambda: graph._restore_edge(edge),
+                lambda: graph._restore_edge(edge, violation=violation),
             )
 
         return ctx.commit_in_place(apply)

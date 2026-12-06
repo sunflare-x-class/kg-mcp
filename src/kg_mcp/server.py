@@ -10,6 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from kg_mcp.engine import LayeredKnowledgeGraph
+from kg_mcp.models import KGError
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
@@ -92,6 +93,24 @@ def create_server(
     register_sync_tools(mcp, ctx)
 
     return mcp, ctx
+
+
+def _log_startup_warnings(graph: LayeredKnowledgeGraph) -> None:
+    """Report preserved dormant edges and grandfathered strict-type violations on stderr."""
+    if graph._dormant_edges:
+        relations = sorted({rel for _src, _tgt, rel in graph._dormant_edges})
+        logger.warning(
+            "Preserved %d dormant edge(s) from inactive/unknown relations %s; they are written "
+            "back on save. Enable the pack(s) to use them.",
+            len(graph._dormant_edges),
+            relations,
+        )
+    if graph._strict_violations:
+        logger.warning(
+            "%d pre-existing edge(s) violate strict endpoint types and were grandfathered; "
+            "inspect kg_graph_stats.strict_type_violations. New edges are still validated.",
+            len(graph._strict_violations),
+        )
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -189,15 +208,20 @@ def main(argv: list[str] | None = None) -> None:
     else:
         resolved_log_verbose = _parse_bool_env(os.environ.get("KG_MCP_LOG_VERBOSE"))
 
-    mcp, ctx = create_server(
-        db_path=resolved_db_path,
-        layers=enabled_layers,
-        strict_types=strict_types,
-        log_path=resolved_log_path,
-        log_max_bytes=resolved_log_max_bytes,
-        log_backup_count=resolved_log_backup_count,
-        log_verbose=resolved_log_verbose,
-    )
+    try:
+        mcp, ctx = create_server(
+            db_path=resolved_db_path,
+            layers=enabled_layers,
+            strict_types=strict_types,
+            log_path=resolved_log_path,
+            log_max_bytes=resolved_log_max_bytes,
+            log_backup_count=resolved_log_backup_count,
+            log_verbose=resolved_log_verbose,
+        )
+    except KGError as exc:
+        logger.error("kg-mcp failed to start: %s", exc)
+        sys.exit(2)
+    _log_startup_warnings(ctx.graph)
     try:
         mcp.run(transport="stdio")
     finally:

@@ -48,6 +48,8 @@ class NodeSnapshot:
 
     node: Node
     edges: tuple[Edge, ...]
+    dormant: tuple[Edge, ...] = ()
+    violations: tuple[tuple[tuple[str, str, str], str], ...] = ()
 
 
 class LayeredKnowledgeGraph:
@@ -113,11 +115,23 @@ class LayeredKnowledgeGraph:
         self._edges: dict[tuple[str, str, str], Edge] = {}
         self._outgoing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._incoming: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        # Edges whose relation is inactive (disabled pack) or unknown: preserved verbatim
+        # and written back on save, never traversed.
+        self._dormant_edges: dict[tuple[str, str, str], Edge] = {}
+        # Pre-existing live edges that violate strict endpoint types (grandfathered on load).
+        self._strict_violations: dict[tuple[str, str, str], str] = {}
         self._lock = threading.RLock()
         self.revision: int = 0
 
     #: Mutable state swapped atomically by ``commit_staged``.
-    _STATE_FIELDS: tuple[str, ...] = ("_nodes", "_edges", "_outgoing", "_incoming")
+    _STATE_FIELDS: tuple[str, ...] = (
+        "_nodes",
+        "_edges",
+        "_outgoing",
+        "_incoming",
+        "_dormant_edges",
+        "_strict_violations",
+    )
 
     @property
     def lock(self) -> threading.RLock:
@@ -182,6 +196,10 @@ class LayeredKnowledgeGraph:
         for rel, adj in self._incoming.items():
             for tgt, sources in adj.items():
                 cloned._incoming[rel][tgt] = set(sources)
+        cloned._dormant_edges = {
+            key: edge.model_copy(deep=True) for key, edge in self._dormant_edges.items()
+        }
+        cloned._strict_violations = dict(self._strict_violations)
         return cloned
 
     @_synchronized
@@ -482,9 +500,21 @@ class LayeredKnowledgeGraph:
         for source, target, relation in incident_keys:
             self._unlink_edge(source, target, relation)
 
+        dormant_keys = [
+            key
+            for key in self._dormant_edges
+            if key[0] == target_id or key[1] == target_id
+        ]
+        for key in dormant_keys:
+            del self._dormant_edges[key]
+
         del self._nodes[target_id]
         self.revision += 1
-        return {"removed_node": target_id, "removed_edges_count": len(incident_keys)}
+        return {
+            "removed_node": target_id,
+            "removed_edges_count": len(incident_keys),
+            "removed_dormant_edges_count": len(dormant_keys),
+        }
 
     @_synchronized
     def add_edge(
@@ -615,12 +645,17 @@ class LayeredKnowledgeGraph:
                     )
                     staged._nodes[canonical_id] = updated_node
                     if staged.strict_types and existing.type != resolved_type:
+                        revalidated: list[tuple[str, str, str]] = []
                         for edge_key in staged._edges:
                             if edge_key[0] == canonical_id or edge_key[1] == canonical_id:
                                 src_n = staged._nodes[edge_key[0]]
                                 tgt_n = staged._nodes[edge_key[1]]
                                 spec = staged.registry.get_relation(edge_key[2])
                                 staged._validate_endpoint_types(src_n, tgt_n, spec)
+                                revalidated.append(edge_key)
+                        # The retyped node may have resolved grandfathered violations.
+                        for edge_key in revalidated:
+                            staged._strict_violations.pop(edge_key, None)
                     nodes_updated += 1
                 else:
                     desc = item.get("description")
@@ -773,6 +808,7 @@ class LayeredKnowledgeGraph:
 
     def _unlink_edge(self, source: str, target: str, relation: str) -> None:
         del self._edges[(source, target, relation)]
+        self._strict_violations.pop((source, target, relation), None)
         out_map = self._outgoing.get(relation)
         if out_map is not None and source in out_map:
             out_map[source].discard(target)
@@ -797,11 +833,14 @@ class LayeredKnowledgeGraph:
         """Delete a node that has no incident edges (undo of add_node)."""
         del self._nodes[node_id]
 
-    def _restore_edge(self, edge: Edge) -> None:
-        """Reinsert a previously removed edge object without validation."""
-        self._edges[(edge.source, edge.target, edge.relation)] = edge
+    def _restore_edge(self, edge: Edge, violation: str | None = None) -> None:
+        """Reinsert a previously removed edge object (and its strict violation) without validation."""
+        key = (edge.source, edge.target, edge.relation)
+        self._edges[key] = edge
         self._outgoing[edge.relation][edge.source].add(edge.target)
         self._incoming[edge.relation][edge.target].add(edge.source)
+        if violation is not None:
+            self._strict_violations[key] = violation
 
     def _replace_node(self, node: Node) -> None:
         """Put a previous Node object back in place (undo of update_node)."""
@@ -816,13 +855,163 @@ class LayeredKnowledgeGraph:
                 for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))
                 if key[0] == node.id or key[1] == node.id
             )
-            return NodeSnapshot(node=node, edges=edges)
+            dormant = tuple(
+                self._dormant_edges[key]
+                for key in sorted(self._dormant_edges, key=lambda k: (k[2], k[0], k[1]))
+                if key[0] == node.id or key[1] == node.id
+            )
+            violations = tuple(
+                ((e.source, e.target, e.relation), self._strict_violations[(e.source, e.target, e.relation)])
+                for e in edges
+                if (e.source, e.target, e.relation) in self._strict_violations
+            )
+            return NodeSnapshot(node=node, edges=edges, dormant=dormant, violations=violations)
 
     def _restore_node(self, snapshot: NodeSnapshot) -> None:
-        """Restore a node and its incident edges exactly as captured."""
+        """Restore a node, its incident live/dormant edges, and their violations exactly."""
         self._nodes[snapshot.node.id] = snapshot.node
         for edge in snapshot.edges:
             self._restore_edge(edge)
+        for key, message in snapshot.violations:
+            self._strict_violations[key] = message
+        for edge in snapshot.dormant:
+            self._dormant_edges[(edge.source, edge.target, edge.relation)] = edge
+
+    # ------------------------------------------------------------------
+    # Storage loading (validated, dormant-aware)
+    # ------------------------------------------------------------------
+
+    def _load_node(self, entry_index: int, raw: Any) -> Node:
+        """Validate a raw JSON node entry and add it to the graph."""
+        if not isinstance(raw, dict):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: expected a JSON object."
+            )
+        raw_id = raw.get("id")
+        raw_type = raw.get("type")
+        if not isinstance(raw_id, str) or not isinstance(raw_type, str):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'id' and 'type' must be strings."
+            )
+        description = raw.get("description", "")
+        metadata = raw.get("metadata", {})
+        if description is None:
+            description = ""
+        if not isinstance(description, str):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'description' must be a string."
+            )
+        if metadata is None:
+            metadata = {}
+        if not isinstance(metadata, dict):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'metadata' must be an object."
+            )
+        try:
+            return self.add_node(
+                node_id=raw_id,
+                node_type=raw_type,
+                description=description,
+                metadata=metadata,
+            )
+        except KGError as exc:
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: {exc}"
+            ) from exc
+        except (ValueError, TypeError) as exc:
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: {exc}"
+            ) from exc
+
+    def _load_edge(self, entry_index: int, raw: Any) -> str:
+        """Validate a raw JSON edge entry and insert it live, or preserve it as dormant.
+
+        Returns ``"live"``, ``"dormant"`` (inactive pack), or ``"unknown"`` (relation not
+        defined in any pack; also preserved as dormant). Cycles in active acyclic layers still
+        raise CycleDetectedError. Under strict_types, endpoint-type violations are
+        grandfathered: the edge is inserted and the violation recorded.
+        """
+        if not isinstance(raw, dict):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: expected a JSON object."
+            )
+        raw_source = raw.get("source")
+        raw_target = raw.get("target")
+        relation = raw.get("relation")
+        if (
+            not isinstance(raw_source, str)
+            or not isinstance(raw_target, str)
+            or not isinstance(relation, str)
+            or not relation.strip()
+        ):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: 'source', 'target' and "
+                "'relation' must be non-empty strings."
+            )
+        metadata = raw.get("metadata", {})
+        if metadata is None:
+            metadata = {}
+        if not isinstance(metadata, dict):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: 'metadata' must be an object."
+            )
+        relation = relation.strip()
+
+        endpoints: list[Node] = []
+        for raw_id in (raw_source, raw_target):
+            node = self._nodes.get(self._resolve_node_id(raw_id))
+            if node is None:
+                raise GraphValidationError(
+                    f"Edge at index {entry_index} references missing node '{raw_id}'"
+                )
+            endpoints.append(node)
+        source_node, target_node = endpoints
+        key = (source_node.id, target_node.id, relation)
+        if key in self._edges or key in self._dormant_edges:
+            raise GraphValidationError(
+                f"Edge at index {entry_index} '{source_node.id} --[{relation}]--> "
+                f"{target_node.id}' is duplicated."
+            )
+
+        if not self.registry.is_relation_active(relation):
+            self._dormant_edges[key] = Edge(
+                source=source_node.id,
+                target=target_node.id,
+                relation=relation,
+                metadata=copy.deepcopy(metadata),
+            )
+            return "dormant" if self.registry.is_known_relation(relation) else "unknown"
+
+        spec = self.registry.get_relation(relation)
+        violation: str | None = None
+        if self.strict_types:
+            try:
+                self._validate_endpoint_types(source_node, target_node, spec)
+            except GraphValidationError as exc:
+                violation = str(exc)
+        if spec.acyclic:
+            self._check_acyclic_constraint(source_node.id, target_node.id, spec.name)
+
+        edge = Edge(
+            source=source_node.id,
+            target=target_node.id,
+            relation=spec.name,
+            metadata=copy.deepcopy(metadata),
+        )
+        self._edges[key] = edge
+        self._outgoing[spec.name][source_node.id].add(target_node.id)
+        self._incoming[spec.name][target_node.id].add(source_node.id)
+        if violation is not None:
+            self._strict_violations[key] = violation
+        return "live"
+
+    @_synchronized
+    def list_dormant_edges(self) -> list[Edge]:
+        """Return preserved dormant edges sorted by (relation, source, target)."""
+        return [
+            self._dormant_edges[key]
+            for key in sorted(self._dormant_edges, key=lambda k: (k[2], k[0], k[1]))
+        ]
 
     def _bfs_layer(self, start: str, adjacency: dict[str, set[str]]) -> list[str]:
         """Traverse a single-layer adjacency map deterministically without revisiting nodes."""
@@ -1746,7 +1935,7 @@ class LayeredKnowledgeGraph:
 
         orphan_nodes = sorted(nid for nid in self._nodes if nid not in connected_nodes)
 
-        return {
+        stats: dict[str, Any] = {
             "total_nodes": len(self._nodes),
             "total_edges": len(self._edges),
             "nodes_by_type": nodes_by_type,
@@ -1755,3 +1944,18 @@ class LayeredKnowledgeGraph:
             "active_packs": self.registry.active_pack_names(),
             "active_relations": [spec.name for spec in self.registry.active_relations()],
         }
+        if self._dormant_edges:
+            dormant_by_relation: dict[str, int] = {}
+            for _src, _tgt, rel in self._dormant_edges:
+                dormant_by_relation[rel] = dormant_by_relation.get(rel, 0) + 1
+            stats["dormant_edges_by_relation"] = dict(sorted(dormant_by_relation.items()))
+        if self._strict_violations:
+            examples = [
+                {"source": src, "target": tgt, "relation": rel, "error": message}
+                for (src, tgt, rel), message in sorted(self._strict_violations.items())[:20]
+            ]
+            stats["strict_type_violations"] = {
+                "count": len(self._strict_violations),
+                "examples": examples,
+            }
+        return stats
