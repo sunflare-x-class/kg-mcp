@@ -42,7 +42,7 @@
 
 | Version | Scope | Exact-Match | Mean F1 | Total Calls | Mean Calls | Total Tokens | Mean Tokens | Errors | Non-MCP Leaks |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `v0.2.3` (Baseline) | 18 Tasks (`v023_tier2.json`) | `1.000` (18/18) | `1.000` | `42` | `2.33` | `38,091` | `2,116.2` | `0` (`0.0%`) | `0` |
+| `v0.2.3` (Baseline) | 18 Tasks (`v023_tier2.json`) | `1.000` (18/18) | `1.000` | `99` | `5.50` | `29,177` | `1,620.9` | `0` (`0.0%`) | `0` |
 | `v0.2.7` (`kg_find_path`) | 3 T3 Tasks (`v027.json`) | `1.000` (3/3) | `1.000` | `5` (`1.67`/task) | `1.67` | `2,681` | `893.7` | `0` (`0.0%`) | `0` |
 | `v0.2.8` (`compact` defaults) | 16 Targeted Tasks (`v028.json`) | `1.000` (16/16) | `1.000` | `30` | `1.88` | `7,561` | `472.6` | `0` (`0.0%`) | `0` |
 | **`v0.3.0` (Full Release)** | **18 Tasks (`v030_tier2.json`)** | **`1.000` (18/18)** | **`1.000`** | **`30`** | **`1.67`** | **`8,129`** | **`451.6`** | **`0` (`0.0%`)** | **`0`** |
@@ -92,7 +92,7 @@
 | **Tier 1 (`no_part_of_k15`)** | Recall@15 / Precision@15 | `> 0.616` / `> 0.147` | **`0.6222` / `0.1478`** (`v029` `bfs`); **`0.6281` / `0.1490`** (`affinity` `a=1.0`) | **PASS** |
 | **Tier 1 (`no_part_of_k15`)** | Mean Tokens | `<= 1,016` | `1,044.9` (frozen `bfs`, `+28.5` from `v0.2.5` truncation footer) / `1,017.9` (`affinity` `a=1.0`) | **Near-target** (`+28.5` tokens from actionable truncation footer) |
 | **Tier 2 (18 tasks)** | Exact-Match / Errors / Leaks | `1.000` / `0.00%` / `0` | **`1.000` (18/18) / `0.00%` / `0`** | **PASS** |
-| **Tier 2 (18 tasks)** | Mean Calls / Total Tokens | `<= 3.00` / `<= 15,000` | **`1.67` (`30` calls) / `8,129` tokens (`-78.7%` vs `v0.2.3` `38,091`)** | **PASS** |
+| **Tier 2 (18 tasks)** | Mean Calls / Total Tokens | `<= 3.00` / `<= 15,000` | **`1.67` (`30` calls, `-69.7%`) / `8,129` tokens (`-72.1%` vs `v0.2.3` `29,177`)** | **PASS** |
 | **Tier 2 (T3, 3 tasks)** | T3 Mean Calls / Mean Tokens | `<= 2.00` / `<= 850` | **`1.00` / `168.7` tokens (`-93.3%` vs `v0.2.3` `2,523.0`)** | **PASS** |
 | **AST Sync** | Cold Sync (`rich`, `pytest`) | `>= 40%` faster, `warm_changed == False` | **`-90.8%` (`rich`), `-91.4%` (`pytest`)**, `warm_changed == False`, `0` warm clones/saves | **PASS** |
 | **Self-Audit** | `Req_KG_MCP` (`require_tests=True`) | `100.0%`, `0` orphans, `warm_changed == False` | **`100.0%` (`8` leaves), `0` orphans, `warm_changed == False`** | **PASS** |

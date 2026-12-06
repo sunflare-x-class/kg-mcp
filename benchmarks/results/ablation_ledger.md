@@ -44,20 +44,20 @@ Scope: 16 targeted tasks (`fastapi_T1..T6` excluding `fastapi_T3`, `rich_T1..T6`
 
 | Version | Scope | Exact-Match | Mean F1 | Total Calls | Mean Calls | Total Tokens | Mean Tokens | Errors | Non-MCP Leaks | Gate Status |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `v0.2.3` (Baseline) | Full 18 Tasks (`v023_tier2.json`) | `1.000` (18/18) | `1.000` | `42` | `2.33` | `38,091` | `2,116.2` | `0` (`0.00%`) | `0` | **BASELINE** |
+| `v0.2.3` (Baseline) | Full 18 Tasks (`v023_tier2.json`) | `1.000` (18/18) | `1.000` | `99` | `5.50` | `29,177` | `1,620.9` | `0` (`0.00%`) | `0` | **BASELINE** |
 | `v0.2.8` (`compact` defaults) | Targeted 16 Tasks (`v028.json`) | `1.000` (16/16) | `1.000` | `30` | `1.88` | `7,561` | `472.6` | `0` (`0.00%`) | `0` | **KEPT (all `v0.2.8` compact defaults)** |
-| `v0.2.8` + `v0.2.7` T3 (Combined Projection) | 18 Tasks (`v028` 16 + `v027` `fastapi_T3`/`rich_T3`) | `1.000` (18/18) | `1.000` | `32` | `1.78` | `7,872` | `437.3` | `0` (`0.00%`) | `0` | **-79.3% Tokens**, **-23.8% Calls** vs `v0.2.3` |
+| `v0.2.8` + `v0.2.7` T3 (Combined Projection) | 18 Tasks (`v028` 16 + `v027` `fastapi_T3`/`rich_T3`) | `1.000` (18/18) | `1.000` | `32` | `1.78` | `7,872` | `437.3` | `0` (`0.00%`) | `0` | **-73.0% Tokens**, **-67.7% Calls** vs `v0.2.3` |
 
 #### `v0.2.8` Per-Archetype Breakdown (`benchmarks/results/v028.json`)
 
 | Archetype | Tasks | Exact-Match | Mean Calls | Total Tokens | Mean Tokens | Gate Target | Result |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
-| `T1` (`kg_search_nodes` + `kg_get_node`) | `3` | `1.000` | `2.00` | `1,872` | `624.0` | `T1 <= 1,100` mean tok | **PASS (`624.0 <= 1,100`)** |
-| `T2` (`kg_get_ancestors` / `descendants`) | `3` | `1.000` | `2.00` | `987` | `329.0` | Preserve `1.000 EM` | **PASS (`1.000 EM`)** |
-| `T3` (`pytest_T3` via `kg_find_path`) | `1` | `1.000` | `2.00` | `314` | `314.0` | `<= 2` calls, `<= 850` tok | **PASS (`2` calls, `314` tok vs `2,370` in `v0.2.7`)** |
-| `T4` (`kg_get_node` direct inspection) | `3` | `1.000` | `1.00` | `1,394` | `464.7` | `T4 <= 600` mean tok | **PASS (`464.7 <= 600`)** |
-| `T5` (`kg_topological_sort` scoped) | `3` | `1.000` | `2.67` | `1,405` | `468.3` | Preserve `1.000 EM` | **PASS (`1.000 EM`)** |
-| `T6` (`kg_analyze_blast_radius` compact) | `3` | `1.000` | `1.67` | `1,589` | `529.7` | `T6 <= 3.00` calls | **PASS (`1.67 <= 3.00` calls)** |
+| `T1` (Blast Radius) | `3` | `1.000` | `2.00` | `1,872` | `624.0` | `T1 <= 1,100` mean tok | **PASS (`624.0 <= 1,100`)** |
+| `T2` (Inheritance Tree) | `3` | `1.000` | `2.00` | `987` | `329.0` | Preserve `1.000 EM` | **PASS (`1.000 EM`)** |
+| `T3` (Dependency Chain, `pytest_T3`) | `1` | `1.000` | `2.00` | `314` | `314.0` | `<= 2` calls, `<= 850` tok | **PASS (`2` calls, `314` tok vs `2,370` in `v0.2.7`)** |
+| `T4` (Hub Identification) | `3` | `1.000` | `1.00` | `1,394` | `464.7` | `T4 <= 600` mean tok | **PASS (`464.7 <= 600`)** |
+| `T5` (Topological Order) | `3` | `1.000` | `2.67` | `1,405` | `468.3` | Preserve `1.000 EM` | **PASS (`1.000 EM`)** |
+| `T6` (Cross-Cutting Search) | `3` | `1.000` | `1.67` | `1,589` | `529.7` | `T6 <= 3.00` calls | **PASS (`1.67 <= 3.00` calls)** |
 
 ---
 
@@ -103,5 +103,5 @@ Eliminated per-edge `staged.clone()` inside `_apply_edges_with_cycle_resilience`
 - **Tier 1 (359 Queries, default `bfs`):**
   - Frozen `v0.2.3` graphs (`v030_tier1.json`): `k25` R=`0.756`, P=`0.113`, HubPoll=`0.110`, P95=`0.35 ms` (`-37.4%` vs `v0.2.3` `0.559 ms`); `k15` R=`0.616`, P=`0.147`, Tok=`1,044.9`.
   - `graphs_v029` (`v030_tier1_v029graphs.json`, with `cycle_fallback` edges): `k25` R=`0.770` (`+0.014`), P=`0.114`, HubPoll=`0.098` (`-10.9%`), P95=`0.39 ms`; `k15` R=`0.622`, P=`0.148`, HubPoll=`0.055`.
-- **Tier 2 (Full 18 Tasks, `v030_tier2.json`):** Exact-Match **`1.000` (18/18)**, Mean F1 **`1.000`**, Total Calls **`30`** (`1.67` mean, `-28.6%` vs `v0.2.3` `42` calls / `2.33` mean), `0` errors (`0.0%`), `0` non-MCP leaks, Total Tokens **`8,129`** (`451.6` mean, **`-78.7%`** vs `v0.2.3` `38,091` / `2,116.2`); T3 (3 tasks) **`1.00` mean calls**, **`506` total / `168.7` mean tokens** (`-93.3%` vs `v0.2.3` `2,523.0`).
+- **Tier 2 (Full 18 Tasks, `v030_tier2.json`):** Exact-Match **`1.000` (18/18)**, Mean F1 **`1.000`**, Total Calls **`30`** (`1.67` mean, **`-69.7%`** vs `v0.2.3` `99` calls / `5.50` mean), `0` errors (`0.0%`), `0` non-MCP leaks, Total Tokens **`8,129`** (`451.6` mean, **`-72.1%`** vs `v0.2.3` `29,177` / `1,620.9`); T3 (3 tasks) **`1.00` mean calls**, **`506` total / `168.7` mean tokens** (`-93.3%` vs `v0.2.3` `2,523.0`).
 - **Self-Audit (`self_audit_graph.json`):** `57` nodes, `174` edges, `0` orphans, `Req_KG_MCP` (`require_tests=True`) **`100.0%` coverage** (`8` leaf requirements including `Req_SmartContextRanking` and `Req_InspectionEfficiency`), warm sync `changed == False`.
