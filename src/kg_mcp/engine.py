@@ -665,6 +665,212 @@ class LayeredKnowledgeGraph:
         spec = self.registry.get_relation(relation)
         return self._bfs_layer(resolved_id, self._outgoing.get(spec.name, {}))
 
+    def _resolve_selected_relations(
+        self,
+        relations: list[str] | None,
+        exclude_relations: list[str] | None,
+        *,
+        strict_exclude: bool = False,
+    ) -> list[str]:
+        if relations is None:
+            selected = [spec.name for spec in self.registry.active_relations()]
+        else:
+            selected = [self.registry.get_relation(rel).name for rel in relations]
+
+        if exclude_relations:
+            excluded_set: set[str] = set()
+            for rel in exclude_relations:
+                if strict_exclude:
+                    excluded_set.add(self.registry.get_relation(rel).name)
+                else:
+                    if not self.registry.is_known_relation(rel):
+                        active = ", ".join(spec.name for spec in self.registry.active_relations())
+                        raise RelationNotFoundError(
+                            f"Unknown relation '{rel}' in exclude_relations. Active relations: [{active}]."
+                        )
+                    excluded_set.add(rel)
+            selected = [rel for rel in selected if rel not in excluded_set]
+
+        return list(dict.fromkeys(selected))
+
+    def find_path(
+        self,
+        source: str,
+        target: str,
+        relations: list[str] | None = None,
+        exclude_relations: list[str] | None = None,
+        direction: Literal["outgoing", "incoming", "both"] = "outgoing",
+        max_hops: int = 6,
+        max_paths: int = 3,
+    ) -> dict[str, Any]:
+        """Find deterministic shortest simple path(s) between source and target up to max_hops."""
+        src_id = self.get_node(source).id
+        tgt_id = self.get_node(target).id
+        if direction not in ("outgoing", "incoming", "both"):
+            raise GraphValidationError(
+                f"Invalid direction '{direction}'. Must be one of: outgoing, incoming, both."
+            )
+        if max_hops < 0:
+            raise GraphValidationError("max_hops must be >= 0.")
+        if max_paths < 1:
+            raise GraphValidationError("max_paths must be >= 1.")
+
+        selected_relations = self._resolve_selected_relations(
+            relations=relations,
+            exclude_relations=exclude_relations,
+            strict_exclude=True,
+        )
+
+        if src_id == tgt_id:
+            return {
+                "found": True,
+                "source": src_id,
+                "target": tgt_id,
+                "direction": direction,
+                "shortest_hops": 0,
+                "paths": [{"length": 0, "nodes": [src_id], "edges": []}],
+                "searched_max_hops": max_hops,
+                "exhausted": False,
+            }
+
+        def _transitions(u: str) -> dict[str, list[tuple[str, str, str]]]:
+            by_neighbor: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
+            for rel in selected_relations:
+                if direction in ("outgoing", "both"):
+                    for v in self._outgoing.get(rel, {}).get(u, ()):
+                        by_neighbor[v].add((rel, u, v))
+                if direction in ("incoming", "both"):
+                    for v in self._incoming.get(rel, {}).get(u, ()):
+                        by_neighbor[v].add((rel, v, u))
+            return {v: sorted(edges) for v, edges in by_neighbor.items()}
+
+        if not selected_relations:
+            return {
+                "found": False,
+                "source": src_id,
+                "target": tgt_id,
+                "direction": direction,
+                "shortest_hops": None,
+                "paths": [],
+                "searched_max_hops": max_hops,
+                "exhausted": True,
+            }
+
+        if max_hops == 0:
+            has_unvisited = any(v != src_id for v in _transitions(src_id))
+            return {
+                "found": False,
+                "source": src_id,
+                "target": tgt_id,
+                "direction": direction,
+                "shortest_hops": None,
+                "paths": [],
+                "searched_max_hops": max_hops,
+                "exhausted": not has_unvisited,
+            }
+
+        dist: dict[str, int] = {src_id: 0}
+        adj_cache: dict[str, dict[str, list[tuple[str, str, str]]]] = {}
+        nodes_by_depth: dict[int, list[str]] = defaultdict(list)
+        nodes_by_depth[0].append(src_id)
+        queue: deque[str] = deque([src_id])
+        shortest_hops: int | None = None
+
+        while queue:
+            u = queue.popleft()
+            d = dist[u]
+            if d >= max_hops or (shortest_hops is not None and d >= shortest_hops):
+                continue
+
+            trans = _transitions(u)
+            adj_cache[u] = trans
+            for v in sorted(trans):
+                if v not in dist:
+                    nd = d + 1
+                    dist[v] = nd
+                    nodes_by_depth[nd].append(v)
+                    if v == tgt_id:
+                        shortest_hops = nd
+                    elif nd < max_hops and (shortest_hops is None or nd < shortest_hops):
+                        queue.append(v)
+
+        if shortest_hops is None:
+            hit_boundary = any(
+                any(v not in dist for v in _transitions(u))
+                for u in nodes_by_depth.get(max_hops, ())
+            )
+            return {
+                "found": False,
+                "source": src_id,
+                "target": tgt_id,
+                "direction": direction,
+                "shortest_hops": None,
+                "paths": [],
+                "searched_max_hops": max_hops,
+                "exhausted": not hit_boundary,
+            }
+
+        # Prune backward from target so every DAG branch reaches tgt_id in shortest_hops.
+        valid_nodes: set[str] = {tgt_id}
+        dag_next: dict[str, list[str]] = {}
+        for d in range(shortest_hops - 1, -1, -1):
+            for u in nodes_by_depth[d]:
+                trans = adj_cache.get(u)
+                if trans is None:
+                    continue
+                nexts = sorted(
+                    v for v in trans if dist.get(v) == d + 1 and v in valid_nodes
+                )
+                if nexts:
+                    valid_nodes.add(u)
+                    dag_next[u] = nexts
+
+        collected: list[dict[str, Any]] = []
+        node_stack: list[str] = [src_id]
+        edge_stack: list[tuple[str, str, str]] = []
+
+        def _dfs(u: str, depth: int) -> None:
+            if len(collected) >= max_paths:
+                return
+            if depth == shortest_hops:
+                collected.append(
+                    {
+                        "length": shortest_hops,
+                        "nodes": list(node_stack),
+                        "edges": [
+                            {"source": e_src, "relation": e_rel, "target": e_tgt}
+                            for e_rel, e_src, e_tgt in edge_stack
+                        ],
+                    }
+                )
+                return
+
+            trans = adj_cache[u]
+            for v in dag_next.get(u, ()):
+                node_stack.append(v)
+                for edge_tuple in trans[v]:
+                    if len(collected) >= max_paths:
+                        break
+                    edge_stack.append(edge_tuple)
+                    _dfs(v, depth + 1)
+                    edge_stack.pop()
+                node_stack.pop()
+                if len(collected) >= max_paths:
+                    break
+
+        _dfs(src_id, 0)
+
+        return {
+            "found": True,
+            "source": src_id,
+            "target": tgt_id,
+            "direction": direction,
+            "shortest_hops": shortest_hops,
+            "paths": collected,
+            "searched_max_hops": max_hops,
+            "exhausted": False,
+        }
+
     def trace_requirement_coverage(
         self,
         requirement_id: str,

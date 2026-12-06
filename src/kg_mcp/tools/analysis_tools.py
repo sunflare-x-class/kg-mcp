@@ -76,3 +76,36 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         """Return node counts by type, edge counts by relation, and orphan node IDs."""
         stats = ctx.graph.graph_stats()
         return {"ok": True, **stats}
+
+    @mcp.tool()
+    @instrument_tool(ctx)
+    def kg_find_path(
+        source: str,
+        target: str,
+        relations: list[str] | None = None,
+        exclude_relations: list[str] | None = None,
+        direction: str = "outgoing",
+        max_hops: int = 6,
+        max_paths: int = 3,
+    ) -> dict[str, Any]:
+        """Find deterministic shortest simple path(s) between source and target in a single call.
+
+        Directly resolves and validates source/target node IDs (no need to pre-fetch with
+        kg_get_node), respects direction ('outgoing', 'incoming', or 'both'), and returns
+        found=False with paths=[] when unreachable. When found=False and exhausted=True, the
+        entire reachable subgraph was searched and no path of any length exists (no follow-up
+        kg_get_node or kg_get_descendants verification is needed).
+        """
+        try:
+            result = ctx.graph.find_path(
+                source=source,
+                target=target,
+                relations=relations,
+                exclude_relations=exclude_relations,
+                direction=direction,  # type: ignore[arg-type]
+                max_hops=max_hops,
+                max_paths=max_paths,
+            )
+            return {"ok": True, **result}
+        except KGError as exc:
+            return format_error(exc)

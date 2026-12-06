@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -164,10 +165,30 @@ def _grade_task(
     raise ValueError(f"Unknown archetype: {arch}")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Grade Tier 2 benchmark raw results.")
+    parser.add_argument(
+        "--raw-input",
+        default=str(RAW_RESULTS_PATH),
+        help="Path to raw Tier 2 JSON results (default: benchmarks/results/v023_tier2_raw.json).",
+    )
+    parser.add_argument(
+        "--output",
+        default=str(TIER2_RESULTS_PATH),
+        help="Path to write graded Tier 2 JSON results (default: benchmarks/results/v023_tier2.json).",
+    )
+    parser.add_argument(
+        "--version",
+        default="0.2.3",
+        help="kg-mcp version label recorded in output JSON (default: 0.2.3).",
+    )
+    args = parser.parse_args(argv)
+    raw_input_path = Path(args.raw_input)
+    output_path = Path(args.output)
+
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     tasks_doc = json.loads(TIER2_TASKS_PATH.read_text(encoding="utf-8"))
-    raw_doc = json.loads(RAW_RESULTS_PATH.read_text(encoding="utf-8"))
+    raw_doc = json.loads(raw_input_path.read_text(encoding="utf-8"))
 
     tasks_by_id = {t["task_id"]: t for t in tasks_doc["tasks"]}
     graphs: dict[str, LayeredKnowledgeGraph] = {}
@@ -261,7 +282,7 @@ def main() -> int:
     }
 
     output = {
-        "kg_mcp_version": "0.2.3",
+        "kg_mcp_version": args.version,
         "model": raw_doc["model"],
         "overall": overall,
         "by_repo": by_repo,
@@ -269,7 +290,8 @@ def main() -> int:
         "per_tool_aggregate": per_tool_summary,
         "tasks": graded_tasks,
     }
-    TIER2_RESULTS_PATH.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
 
     print("=== Tier 2 Overall ===")
     print(json.dumps(overall, indent=2))

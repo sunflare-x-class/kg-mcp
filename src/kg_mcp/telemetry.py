@@ -44,6 +44,9 @@ _SCALAR_SUMMARY_KEYS = (
     "edges_removed",
     "batch_item_kind",
     "batch_item_index",
+    "found",
+    "shortest_hops",
+    "exhausted",
 )
 
 
@@ -240,6 +243,7 @@ def extract_tool_summary(tool_name: str, args: dict[str, Any], result: Any) -> d
             ("orphan_nodes", "orphan_count"),
             ("unimplemented_gaps", "unimplemented_gaps_count"),
             ("untested_gaps", "untested_gaps_count"),
+            ("paths", "paths_count"),
         )
         for src_key, dst_key in list_counts:
             val = result.get(src_key)

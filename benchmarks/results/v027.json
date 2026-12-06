@@ -1,0 +1,243 @@
+{
+  "kg_mcp_version": "0.2.7",
+  "model": "gemini-4-hydrogen-medium",
+  "overall": {
+    "tasks": 3,
+    "exact_match_accuracy": 1.0,
+    "mean_f1": 1.0,
+    "total_calls": 5,
+    "mean_tool_calls": 1.67,
+    "total_errors": 0,
+    "error_rate_percent": 0.0,
+    "total_payload_tokens": 2681,
+    "mean_payload_tokens": 893.7
+  },
+  "by_repo": {
+    "fastapi": {
+      "tasks": 1,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 1,
+      "mean_tool_calls": 1.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 162,
+      "mean_payload_tokens": 162.0
+    },
+    "rich": {
+      "tasks": 1,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 1,
+      "mean_tool_calls": 1.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 149,
+      "mean_payload_tokens": 149.0
+    },
+    "pytest": {
+      "tasks": 1,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 3,
+      "mean_tool_calls": 3.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 2370,
+      "mean_payload_tokens": 2370.0
+    }
+  },
+  "by_archetype": {
+    "T1": {
+      "tasks": 0,
+      "exact_match_accuracy": 0.0,
+      "mean_f1": 0.0,
+      "total_calls": 0,
+      "mean_tool_calls": 0.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 0,
+      "mean_payload_tokens": 0.0
+    },
+    "T2": {
+      "tasks": 0,
+      "exact_match_accuracy": 0.0,
+      "mean_f1": 0.0,
+      "total_calls": 0,
+      "mean_tool_calls": 0.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 0,
+      "mean_payload_tokens": 0.0
+    },
+    "T3": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 5,
+      "mean_tool_calls": 1.67,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 2681,
+      "mean_payload_tokens": 893.7
+    },
+    "T4": {
+      "tasks": 0,
+      "exact_match_accuracy": 0.0,
+      "mean_f1": 0.0,
+      "total_calls": 0,
+      "mean_tool_calls": 0.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 0,
+      "mean_payload_tokens": 0.0
+    },
+    "T5": {
+      "tasks": 0,
+      "exact_match_accuracy": 0.0,
+      "mean_f1": 0.0,
+      "total_calls": 0,
+      "mean_tool_calls": 0.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 0,
+      "mean_payload_tokens": 0.0
+    },
+    "T6": {
+      "tasks": 0,
+      "exact_match_accuracy": 0.0,
+      "mean_f1": 0.0,
+      "total_calls": 0,
+      "mean_tool_calls": 0.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 0,
+      "mean_payload_tokens": 0.0
+    }
+  },
+  "per_tool_aggregate": {
+    "kg_find_path": {
+      "calls": 3,
+      "errors": 0,
+      "avg_ms": 0.47,
+      "total_tokens_char4": 364,
+      "avg_tokens_char4": 121.4
+    },
+    "kg_get_node": {
+      "calls": 2,
+      "errors": 0,
+      "avg_ms": 1.1,
+      "total_tokens_char4": 2317,
+      "avg_tokens_char4": 1158.4
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "fastapi_T3",
+      "repo": "fastapi",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 1,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 162,
+      "per_tool": {
+        "kg_find_path": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.65,
+          "p95_ms": 0.65,
+          "avg_response_chars": 647.0
+        }
+      },
+      "duration_seconds": 23.794592055,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": [
+          "fastapi/__init__.py",
+          "fastapi/datastructures.py",
+          "fastapi/_compat/v2.py",
+          "fastapi/_compat/shared.py"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T3",
+      "repo": "rich",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 1,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 149,
+      "per_tool": {
+        "kg_find_path": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.46,
+          "p95_ms": 0.46,
+          "avg_response_chars": 596.0
+        }
+      },
+      "duration_seconds": 34.989485852,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": [
+          "rich/__init__.py",
+          "rich/console.py",
+          "rich/_emoji_replace.py",
+          "rich/_emoji_codes.py"
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T3",
+      "repo": "pytest",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 3,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2370,
+      "per_tool": {
+        "kg_find_path": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.31,
+          "p95_ms": 0.31,
+          "avg_response_chars": 214.0
+        },
+        "kg_get_node": {
+          "calls": 2,
+          "errors": 0,
+          "avg_ms": 1.1,
+          "p95_ms": 1.12,
+          "avg_response_chars": 4633.5
+        }
+      },
+      "duration_seconds": 38.228440961,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": null
+      }
+    }
+  ]
+}

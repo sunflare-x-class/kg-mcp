@@ -212,11 +212,13 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_get_descendants",
                     "kg_analyze_blast_radius",
                     "kg_graph_stats",
+                    "kg_find_path",
                     "kg_trace_requirement_coverage",
                     "kg_export_context",
                     "kg_sync_python_ast",
                 }
                 assert tool_names == expected_tools
+                assert len(tool_names) == 18
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]
@@ -252,6 +254,46 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     )
                 )
                 assert allowed["ok"] is True
+
+                # kg_find_path success, unreachable, and validation errors over live stdio
+                found = _extract_tool_payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "Frontend", "target": "Backend", "relations": ["calls"]},
+                    )
+                )
+                assert found["ok"] is True
+                assert found["found"] is True
+                assert found["shortest_hops"] == 1
+                assert found["paths"][0]["nodes"] == ["Frontend", "Backend"]
+
+                unreach = _extract_tool_payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "Backend", "target": "Frontend", "relations": ["calls"]},
+                    )
+                )
+                assert unreach["ok"] is True
+                assert unreach["found"] is False
+                assert unreach["paths"] == []
+
+                bad_dir = _extract_tool_payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "Frontend", "target": "Backend", "direction": "invalid"},
+                    )
+                )
+                assert bad_dir["ok"] is False
+                assert bad_dir["error_type"] == "GraphValidationError"
+
+                bad_node = _extract_tool_payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "Missing", "target": "Backend"},
+                    )
+                )
+                assert bad_node["ok"] is False
+                assert bad_node["error_type"] == "NodeNotFoundError"
 
         assert db_path.exists()
         persisted = json.loads(db_path.read_text(encoding="utf-8"))

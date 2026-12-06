@@ -1,0 +1,167 @@
+{
+  "kg_mcp_version": "0.2.7",
+  "model": "gemini-4-hydrogen-medium",
+  "total_tasks": 3,
+  "results": [
+    {
+      "task_id": "fastapi_T3",
+      "repo": "fastapi",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "a523475d-9f2b-4d88-8dc3-1341394e169c",
+      "duration_seconds": 23.794592055,
+      "wall_seconds": 28.9,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 24849,
+        "output_tokens": 1684,
+        "thinking_tokens": 1277,
+        "cache_read_tokens": 54820,
+        "total_tokens": 26533
+      },
+      "structured_output": null,
+      "response": "{\"path\": [\"fastapi/__init__.py\", \"fastapi/datastructures.py\", \"fastapi/_compat/v2.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/datastructures.py\", \"fastapi/_compat/v2.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/datastructures.py\", \"fastapi/_compat/v2.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/datastructures.py\", \"fastapi/_compat/v2.py\", \"fastapi/_compat/shared.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/v027/tier2_fastapi_fastapi_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/v027/tier2_fastapi_fastapi_T3.jsonl",
+        "total_calls": 1,
+        "sessions_count": 1,
+        "ok_calls": 1,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 647,
+        "total_response_tokens_char4": 162,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_find_path": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.65,
+            "p95_ms": 0.65,
+            "avg_response_chars": 647.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 4,
+        "allowed": 4,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T3",
+      "repo": "rich",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "4d969bc8-1cfc-4b2f-81b8-1d050306159a",
+      "duration_seconds": 34.989485852,
+      "wall_seconds": 39.72,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 24665,
+        "output_tokens": 1532,
+        "thinking_tokens": 1133,
+        "cache_read_tokens": 54833,
+        "total_tokens": 26197
+      },
+      "structured_output": null,
+      "response": "{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/v027/tier2_rich_rich_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/v027/tier2_rich_rich_T3.jsonl",
+        "total_calls": 1,
+        "sessions_count": 1,
+        "ok_calls": 1,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 596,
+        "total_response_tokens_char4": 149,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_find_path": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.46,
+            "p95_ms": 0.46,
+            "avg_response_chars": 596.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 4,
+        "allowed": 4,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T3",
+      "repo": "pytest",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "b656c9e8-e467-4121-8877-58174aeb9334",
+      "duration_seconds": 38.228440961,
+      "wall_seconds": 43.46,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 29169,
+        "output_tokens": 1461,
+        "thinking_tokens": 1117,
+        "cache_read_tokens": 76196,
+        "total_tokens": 30630
+      },
+      "structured_output": null,
+      "response": "{\"path\": null}\n{\"path\": null}\n{\"path\": null}\n{\"path\": null}\n",
+      "telemetry_log_path": "benchmarks/telemetry/v027/tier2_pytest_pytest_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/v027/tier2_pytest_pytest_T3.jsonl",
+        "total_calls": 3,
+        "sessions_count": 1,
+        "ok_calls": 3,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 9481,
+        "total_response_tokens_char4": 2370,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_find_path": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.31,
+            "p95_ms": 0.31,
+            "avg_response_chars": 214.0
+          },
+          "kg_get_node": {
+            "calls": 2,
+            "errors": 0,
+            "avg_ms": 1.1,
+            "p95_ms": 1.12,
+            "avg_response_chars": 4633.5
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 5,
+        "allowed": 5,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    }
+  ]
+}

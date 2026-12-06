@@ -680,3 +680,132 @@ def test_export_llm_context_self_audit_requirements_focus_readonly() -> None:
 
     after_sha = hashlib.sha256(self_audit_path.read_bytes()).hexdigest()
     assert after_sha == before_sha
+
+
+def test_find_path_shortest_top_k_directions_and_validation() -> None:
+    graph = _make_graph(
+        ("A", "file"),
+        ("B1", "file"),
+        ("B2", "file"),
+        ("C", "file"),
+        ("D", "file"),
+        ("ISO", "file"),
+    )
+    # Two 2-hop paths A -> B1 -> C and A -> B2 -> C, plus parallel edge A --calls--> B1
+    graph.add_edge("A", "B1", "depends_on")
+    graph.add_edge("A", "B1", "calls")
+    graph.add_edge("A", "B2", "depends_on")
+    graph.add_edge("B1", "C", "depends_on")
+    graph.add_edge("B2", "C", "depends_on")
+    # Longer 3-hop path A -> B2 -> D -> C should not appear when shortest is 2
+    graph.add_edge("B2", "D", "depends_on")
+    graph.add_edge("D", "C", "depends_on")
+
+    # Direct 1-hop path
+    one_hop = graph.find_path("A", "B2", relations=["depends_on"])
+    assert one_hop == {
+        "found": True,
+        "source": "A",
+        "target": "B2",
+        "direction": "outgoing",
+        "shortest_hops": 1,
+        "paths": [
+            {
+                "length": 1,
+                "nodes": ["A", "B2"],
+                "edges": [{"source": "A", "relation": "depends_on", "target": "B2"}],
+            }
+        ],
+        "searched_max_hops": 6,
+        "exhausted": False,
+    }
+
+    # Same-node 0-hop case
+    zero_hop = graph.find_path("A", "A")
+    assert zero_hop["found"] is True
+    assert zero_hop["shortest_hops"] == 0
+    assert zero_hop["paths"] == [{"length": 0, "nodes": ["A"], "edges": []}]
+
+    # Multi-hop deterministic tie-breaking: node sequence first, then relation sequence
+    multi = graph.find_path("A", "C", direction="outgoing", max_hops=6, max_paths=3)
+    assert multi["found"] is True
+    assert multi["shortest_hops"] == 2
+    assert len(multi["paths"]) == 3
+    assert [p["nodes"] for p in multi["paths"]] == [
+        ["A", "B1", "C"],
+        ["A", "B1", "C"],
+        ["A", "B2", "C"],
+    ]
+    assert [e["relation"] for e in multi["paths"][0]["edges"]] == ["calls", "depends_on"]
+    assert [e["relation"] for e in multi["paths"][1]["edges"]] == ["depends_on", "depends_on"]
+
+    # exclude_relations filtering
+    filtered = graph.find_path(
+        "A", "C", exclude_relations=["calls"], direction="outgoing", max_paths=3
+    )
+    assert [p["nodes"] for p in filtered["paths"]] == [
+        ["A", "B1", "C"],
+        ["A", "B2", "C"],
+    ]
+
+    # Incoming direction preserves actual directed edge orientation
+    rev = graph.find_path("C", "A", relations=["depends_on"], direction="incoming", max_paths=1)
+    assert rev["found"] is True
+    assert rev["shortest_hops"] == 2
+    assert rev["paths"] == [
+        {
+            "length": 2,
+            "nodes": ["C", "B1", "A"],
+            "edges": [
+                {"source": "B1", "relation": "depends_on", "target": "C"},
+                {"source": "A", "relation": "depends_on", "target": "B1"},
+            ],
+        }
+    ]
+
+    # Both direction traverses mixed edge orientations while preserving true edge orientation
+    graph.add_node("E", "file")
+    graph.add_edge("E", "D", "calls")  # C <- D <- E
+    both = graph.find_path("B2", "E", direction="both", max_paths=1)
+    assert both["found"] is True
+    assert both["shortest_hops"] == 2
+    assert both["paths"][0] == {
+        "length": 2,
+        "nodes": ["B2", "D", "E"],
+        "edges": [
+            {"source": "B2", "relation": "depends_on", "target": "D"},
+            {"source": "E", "relation": "calls", "target": "D"},
+        ],
+    }
+
+    # Unreachable returns found=False without exception
+    unreach = graph.find_path("A", "ISO")
+    assert unreach == {
+        "found": False,
+        "source": "A",
+        "target": "ISO",
+        "direction": "outgoing",
+        "shortest_hops": None,
+        "paths": [],
+        "searched_max_hops": 6,
+        "exhausted": True,
+    }
+    # max_hops limit makes 2-hop unreachable when max_hops=1 (boundary not exhausted)
+    too_short = graph.find_path("A", "C", max_hops=1)
+    assert too_short["found"] is False
+    assert too_short["paths"] == []
+    assert too_short["exhausted"] is False
+
+    # Validation errors
+    with pytest.raises(NodeNotFoundError):
+        graph.find_path("MISSING", "A")
+    with pytest.raises(RelationNotFoundError):
+        graph.find_path("A", "C", relations=["nonexistent_rel"])
+    with pytest.raises(RelationNotFoundError):
+        graph.find_path("A", "C", exclude_relations=["nonexistent_rel"])
+    with pytest.raises(GraphValidationError, match="direction"):
+        graph.find_path("A", "C", direction="sideways")  # type: ignore[arg-type]
+    with pytest.raises(GraphValidationError, match="max_hops"):
+        graph.find_path("A", "C", max_hops=-1)
+    with pytest.raises(GraphValidationError, match="max_paths"):
+        graph.find_path("A", "C", max_paths=0)

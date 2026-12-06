@@ -16,3 +16,20 @@
 | `v0.2.5` (`multipath`, opt-in) | `0.7712` | `0.1163` | `0.9437` | `0.1622` | `2,086.97` | `0.966` | `0.6353` | `0.1516` | `0.1954` | `1,101.39` | `k25` R `+0.0150`, P `+0.0031`, Hub `+0.0522`; `k15` R `+0.0193`, Tok `+85.00` | `k25` R `+0.0064`, P `+0.0017`, Hub `+0.0312`; `k15` R `+0.0027`, Tok `+66.86` | **GUARDED (opt-in)**: Highest Recall & Precision across `k25` (`0.7712`) and `k15` (`0.6353`), but HubPoll (`0.1622 > 0.066`) and `k15` Tokens (`1,101.39 > 1,016`) regressed due to multi-bridge hub reinforcement; default kept as `"bfs"`, actionable truncation footer enabled for all modes. |
 | `v0.2.6` (`multipath`, `focus="default"`) | `0.7712` | `0.1163` | `0.9437` | `0.1622` | `2,086.97` | `2.613` | `0.6353` | `0.1516` | `0.1954` | `1,101.39` | `k25` R `+0.0150`, P `+0.0031`, Hub `+0.0522`; `unfiltered_k15` R `+0.0824` (`0.6060` vs `0.5236`) | `k25`/`k15` R/P/Hub/Tok `0.0000` vs `v0.2.5`; `unfiltered_k15` R `+0.0506` | **KEPT (weights active; `focus` default `"default"`, `ranking_mode` guarded `"bfs"`)**: Zero `k15`/`k25` regression vs `v0.2.5` (no `DEFAULT_RELATION_WEIGHTS` equalization needed); `unfiltered_k15` Recall jumped `+0.0506` (`0.5554 -> 0.6060`) by downweighting `part_of` (`0.4`). |
 | `v0.2.6` (`multipath`, `focus="impact"`) | `0.7712` | `0.1163` | `0.9437` | `0.1622` | `2,086.97` | `2.147` | `0.6353` | `0.1516` | `0.1954` | `1,101.39` | `k25` R `+0.0150`, P `+0.0031`, Hub `+0.0522`; `unfiltered_k15` R `+0.0880` (`0.6116` vs `0.5236`) | `k25`/`k15` `0.0000` vs `v0.2.6(default)`; `unfiltered_k15` R `+0.0056` vs `default` | **KEPT (opt-in preset)**: Further lifts `unfiltered_k15` Recall to `0.6116` by boosting `depends_on` & `inherits_from` to `1.0`; explicit `focus` presets work out of the box even with default `ranking_mode`. |
+
+---
+
+## Tier 2 T3 Smoke Ablation (`Dependency Chain` — 3 Tasks: `fastapi_T3`, `rich_T3`, `pytest_T3`)
+
+| Version | Exact-Match | Mean F1 | Total Calls | Mean Calls | Total Tokens | Mean Tokens | Errors | Non-MCP Leaks | Delta vs `v0.2.3` | Gate Status |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+| `v0.2.3` (Baseline) | `1.000` (3/3) | `1.000` | `18` | `6.00` | `7,569` | `2,523.0` | `0` (`0.00%`) | `0` | — | **BASELINE** |
+| `v0.2.7` (`kg_find_path`) | `1.000` (3/3) | `1.000` | `5` | `1.67` | `2,681` | `893.7` | `0` (`0.00%`) | `0` | Calls `-4.33` (`-72.2%`), Tokens `-1,629.3` (`-64.6%`) | **KEPT (18th MCP tool)**: Exact-Match `1.000`, `0` errors, `0` leaks, Mean Calls `1.67 <= 2.00`. `kg_find_path` alone used `3` calls / `364` tokens (`121.3` tok/call); `2,317` of `2,681` tokens came from 2 `kg_get_node` hub inspections on `pytest_T3` (compact `kg_get_node` is scoped to Stage 2 `v0.2.8`). |
+
+### `v0.2.7` Per-Task T3 Breakdown (`benchmarks/results/v027.json`)
+
+| Task | `v0.2.3` Calls | `v0.2.7` Calls | `v0.2.3` Tokens | `v0.2.7` Tokens | Delta Calls | Delta Tokens | Tools Used (`v0.2.7`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `fastapi_T3` | `7` | `1` | `2,324` | `162` | `-6` (`-85.7%`) | `-2,162` (`-93.0%`) | `kg_find_path` (1) |
+| `rich_T3` | `7` | `1` | `2,561` | `149` | `-6` (`-85.7%`) | `-2,412` (`-94.2%`) | `kg_find_path` (1) |
+| `pytest_T3` | `4` | `3` | `2,684` | `2,370` | `-1` (`-25.0%`) | `-314` (`-11.7%`) | `kg_find_path` (1, `54` tok, `exhausted=true`), `kg_get_node` (2, `2,317` tok) |

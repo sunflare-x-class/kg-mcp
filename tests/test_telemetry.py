@@ -369,24 +369,37 @@ def test_live_stdio_framing_safety(tmp_path: Path) -> None:
                         {"source": "src/b.py", "target": "src/a.py", "relation": "depends_on"},
                     )
                 )
+                r5 = _extract_tool_payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "src/a.py", "target": "src/b.py", "relations": ["depends_on"]},
+                    )
+                )
 
                 assert r1["ok"] is True
                 assert r2["ok"] is True
                 assert r3["ok"] is True
                 assert r4["ok"] is False
                 assert r4["error_type"] == "CycleDetectedError"
+                assert r5["ok"] is True
+                assert r5["found"] is True
 
         events = _read_jsonl(log_path)
-        assert len(events) == 4
+        assert len(events) == 5
         assert {e["session_id"] for e in events} == {events[0]["session_id"]}
         assert [e["tool"] for e in events] == [
             "kg_add_node",
             "kg_add_node",
             "kg_add_edge",
             "kg_add_edge",
+            "kg_find_path",
         ]
-        assert [e["ok"] for e in events] == [True, True, True, False]
+        assert [e["ok"] for e in events] == [True, True, True, False, True]
         assert events[3]["error_type"] == "CycleDetectedError"
+        assert events[4]["summary"]["found"] is True
+        assert events[4]["summary"]["shortest_hops"] == 1
+        assert events[4]["summary"]["paths_count"] == 1
+        assert "paths" not in events[4]["summary"]
 
     asyncio.run(_run())
 

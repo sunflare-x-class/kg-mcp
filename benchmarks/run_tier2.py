@@ -174,7 +174,7 @@ commandExecutionPolicy: off
 # System Prompt
 You are an isolated benchmark agent evaluating `kg-mcp`.
 You have access ONLY to the `kg-mcp` MCP server.
-You MUST answer the user's question strictly by querying `kg-mcp` tools (`kg_get_node`, `kg_search_nodes`, `kg_analyze_blast_radius`, `kg_get_ancestors`, `kg_get_descendants`, `kg_export_context`, `kg_graph_stats`, `kg_topological_sort`, `kg_list_schema`).
+You MUST answer the user's question strictly by querying `kg-mcp` tools (`kg_get_node`, `kg_search_nodes`, `kg_analyze_blast_radius`, `kg_get_ancestors`, `kg_get_descendants`, `kg_find_path`, `kg_export_context`, `kg_graph_stats`, `kg_topological_sort`, `kg_list_schema`).
 Do NOT mutate the graph (never call add/remove/update/sync tools).
 Do NOT attempt to read source files or run shell commands.
 Return ONLY valid JSON matching the requested schema.
@@ -217,12 +217,13 @@ def _run_single_task(
     manifest: dict[str, Any],
     *,
     inherit_mcp: bool = False,
+    telemetry_dir: Path = TELEMETRY_DIR,
     telemetry_override: Path | None = None,
 ) -> dict[str, Any]:
     task_id = task["task_id"]
     repo = task["repo"]
     graph_src = ROOT_DIR / manifest["repos"][repo]["graph_path"]
-    telemetry_log = telemetry_override or (TELEMETRY_DIR / f"tier2_{repo}_{task_id}.jsonl")
+    telemetry_log = (telemetry_override or (telemetry_dir / f"tier2_{repo}_{task_id}.jsonl")).resolve()
     sandbox_dir = SANDBOX_BASE / task_id
 
     schema_path = _prepare_sandbox(
@@ -305,7 +306,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--inherit-mcp", action="store_true", default=True, help="Set inheritMcp: true in agent.md.")
     parser.add_argument("--workers", type=int, default=1, help="Parallel task workers (default: 1).")
     parser.add_argument("--only", nargs="*", help="Run only specific task_ids (e.g. fastapi_T1).")
+    parser.add_argument(
+        "--output",
+        default=str(RAW_RESULTS_PATH),
+        help="Path to write raw Tier 2 JSON results (default: benchmarks/results/v023_tier2_raw.json).",
+    )
+    parser.add_argument(
+        "--telemetry-dir",
+        default=str(TELEMETRY_DIR),
+        help="Directory for per-task telemetry JSONL logs (default: benchmarks/telemetry).",
+    )
+    parser.add_argument(
+        "--version",
+        default="0.2.3",
+        help="kg-mcp version label recorded in output JSON (default: 0.2.3).",
+    )
     args = parser.parse_args(argv)
+    output_path = Path(args.output).resolve()
+    telemetry_dir = Path(args.telemetry_dir).resolve()
+    telemetry_dir.mkdir(parents=True, exist_ok=True)
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
@@ -346,17 +365,27 @@ def main(argv: list[str] | None = None) -> int:
         tasks = [t for t in tasks if t["task_id"] in only_set]
 
     results_by_id: dict[str, dict[str, Any]] = {}
-    if RAW_RESULTS_PATH.exists() and args.only:
-        existing = json.loads(RAW_RESULTS_PATH.read_text(encoding="utf-8"))
+    if output_path.exists() and args.only:
+        existing = json.loads(output_path.read_text(encoding="utf-8"))
         for r in existing.get("results", []):
             results_by_id[r["task_id"]] = r
 
     def _run_with_retry(task: dict[str, Any]) -> dict[str, Any]:
-        res = _run_single_task(task, manifest, inherit_mcp=args.inherit_mcp)
+        res = _run_single_task(
+            task,
+            manifest,
+            inherit_mcp=args.inherit_mcp,
+            telemetry_dir=telemetry_dir,
+        )
         calls = (res.get("telemetry_summary") or {}).get("total_calls", 0)
         if res["status"] != "SUCCESS" or calls == 0:
             print(f"[{task['task_id']}] Retry once (status={res['status']}, calls={calls})...")
-            res = _run_single_task(task, manifest, inherit_mcp=args.inherit_mcp)
+            res = _run_single_task(
+                task,
+                manifest,
+                inherit_mcp=args.inherit_mcp,
+                telemetry_dir=telemetry_dir,
+            )
         return res
 
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
@@ -378,11 +407,11 @@ def main(argv: list[str] | None = None) -> int:
         assert actual_sha == info["graph_sha256"], f"Frozen graph mutated for {repo}!"
 
     ordered_results = [results_by_id[t["task_id"]] for t in tasks_doc["tasks"] if t["task_id"] in results_by_id]
-    RAW_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RAW_RESULTS_PATH.write_text(
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
         json.dumps(
             {
-                "kg_mcp_version": "0.2.3",
+                "kg_mcp_version": args.version,
                 "model": MODEL_ID,
                 "total_tasks": len(ordered_results),
                 "results": ordered_results,
@@ -392,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
         + "\n",
         encoding="utf-8",
     )
-    print(f"\nSaved raw Tier 2 results to {RAW_RESULTS_PATH}")
+    print(f"\nSaved raw Tier 2 results to {output_path}")
     return 0
 
 
