@@ -376,4 +376,29 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         assert bad_rank.startswith("Error (GraphValidationError):")
         assert "Traceback" not in bad_rank
 
+        req_focus = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "max_hops": 1,
+                "focus": "requirements",
+            },
+        )
+        assert req_focus.index("`Req_Top` [requirement, hop=1]") < req_focus.index(
+            "`src/b.py` [file, hop=1]"
+        )
+
+        bad_focus = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "focus": "invalid_focus",
+            },
+        )
+        assert isinstance(bad_focus, str)
+        assert bad_focus.startswith("Error (GraphValidationError):")
+        assert "Traceback" not in bad_focus
+
     asyncio.run(_run())

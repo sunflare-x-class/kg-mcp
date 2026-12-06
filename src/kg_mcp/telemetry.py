@@ -266,6 +266,10 @@ def extract_tool_summary(tool_name: str, args: dict[str, Any], result: Any) -> d
                 summary["direction"] = args["direction"]
             if isinstance(args.get("max_hops"), int):
                 summary["max_hops"] = args["max_hops"]
+            if isinstance(args.get("ranking_mode"), str):
+                summary["ranking_mode"] = args["ranking_mode"]
+            if isinstance(args.get("focus"), str):
+                summary["focus"] = args["focus"]
         return summary
 
     return summary

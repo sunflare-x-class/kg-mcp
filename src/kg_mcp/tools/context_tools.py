@@ -37,8 +37,9 @@ def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         direction: Literal["both", "outgoing", "incoming"] = "both",
         max_nodes: int | None = 25,
         ranking_mode: str = "bfs",
+        focus: str = "default",
     ) -> str:
-        """Export a compact, hub-safe k-hop Markdown subgraph around seed_node_id (ranking_mode: 'bfs', 'dampened', or 'multipath')."""
+        """Export a compact, hub-safe k-hop Markdown subgraph around seed_node_id (ranking_mode: 'bfs', 'dampened', 'multipath'; focus: 'default', 'runtime', 'requirements', 'impact')."""
         try:
             return ctx.graph.export_llm_context(
                 seed_node_id=seed_node_id,
@@ -48,6 +49,7 @@ def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
                 direction=direction,
                 max_nodes=max_nodes,
                 ranking_mode=ranking_mode,  # type: ignore[arg-type]
+                focus=focus,  # type: ignore[arg-type]
             )
         except KGError as exc:
             return f"Error ({type(exc).__name__}): {exc}"

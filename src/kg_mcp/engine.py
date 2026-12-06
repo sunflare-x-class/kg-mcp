@@ -31,6 +31,53 @@ class LayeredKnowledgeGraph:
 
     IMPACT_RELATIONS: tuple[str, ...] = ("depends_on", "calls", "inherits_from")
 
+    DEFAULT_RELATION_WEIGHTS: dict[str, float] = {
+        "calls": 1.0,
+        "implements": 1.0,
+        "blocks": 1.0,
+        "causes": 0.9,
+        "conflicts_with": 0.9,
+        "inherits_from": 0.8,
+        "supports": 0.8,
+        "supersedes": 0.7,
+        "depends_on": 0.5,
+        "notifies": 0.5,
+        "part_of": 0.4,
+        "related_to": 0.3,
+    }
+
+    FOCUS_RELATION_WEIGHTS: dict[str, dict[str, float]] = {
+        "default": dict(DEFAULT_RELATION_WEIGHTS),
+        "runtime": {
+            **DEFAULT_RELATION_WEIGHTS,
+            "calls": 1.0,
+            "notifies": 0.9,
+            "causes": 0.9,
+            "depends_on": 0.6,
+            "blocks": 0.6,
+            "part_of": 0.2,
+            "implements": 0.3,
+            "supports": 0.3,
+        },
+        "requirements": {
+            **DEFAULT_RELATION_WEIGHTS,
+            "implements": 1.0,
+            "supports": 1.0,
+            "part_of": 0.85,
+            "supersedes": 0.8,
+            "conflicts_with": 0.8,
+            "depends_on": 0.3,
+            "calls": 0.3,
+        },
+        "impact": {
+            **DEFAULT_RELATION_WEIGHTS,
+            "depends_on": 1.0,
+            "calls": 1.0,
+            "inherits_from": 1.0,
+            "blocks": 1.0,
+        },
+    }
+
     def __init__(
         self,
         registry: LayerRegistry | None = None,
@@ -810,6 +857,26 @@ class LayeredKnowledgeGraph:
             degree += len(self._incoming.get(rel, {}).get(node_id, ()))
         return degree
 
+    def _max_active_edge_weight(
+        self,
+        u: str,
+        v: str,
+        selected_relations: list[str],
+        direction: Literal["both", "outgoing", "incoming"],
+        weights: dict[str, float],
+    ) -> float:
+        """Return highest active relation weight across parallel edges between u and v."""
+        best = 0.0
+        for rel in selected_relations:
+            matched = False
+            if direction in ("both", "outgoing") and v in self._outgoing.get(rel, {}).get(u, ()):
+                matched = True
+            if not matched and direction in ("both", "incoming") and v in self._incoming.get(rel, {}).get(u, ()):
+                matched = True
+            if matched:
+                best = max(best, weights.get(rel, 0.5))
+        return best
+
     def export_llm_context(
         self,
         seed_node_id: str,
@@ -819,6 +886,7 @@ class LayeredKnowledgeGraph:
         direction: Literal["both", "outgoing", "incoming"] = "both",
         max_nodes: int | None = 25,
         ranking_mode: Literal["bfs", "dampened", "multipath"] = "bfs",
+        focus: Literal["default", "runtime", "requirements", "impact"] = "default",
     ) -> str:
         """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id."""
         seed_id = self.get_node(seed_node_id).id
@@ -833,6 +901,11 @@ class LayeredKnowledgeGraph:
         if ranking_mode not in ("bfs", "dampened", "multipath"):
             raise GraphValidationError(
                 f"Invalid ranking_mode '{ranking_mode}'. Must be one of: bfs, dampened, multipath."
+            )
+        if focus not in self.FOCUS_RELATION_WEIGHTS:
+            valid_focus = ", ".join(self.FOCUS_RELATION_WEIGHTS)
+            raise GraphValidationError(
+                f"Invalid focus '{focus}'. Must be one of: {valid_focus}."
             )
 
         if relations is None:
@@ -853,8 +926,9 @@ class LayeredKnowledgeGraph:
         selected_relations = list(dict.fromkeys(selected_relations))
         all_distances: dict[str, int] = {seed_id: 0}
         all_ranked: list[str] = [seed_id]
+        use_plain_bfs = ranking_mode == "bfs" and focus == "default"
 
-        if ranking_mode == "bfs":
+        if use_plain_bfs:
             queue: deque[str] = deque([seed_id])
             while queue:
                 current = queue.popleft()
@@ -869,12 +943,22 @@ class LayeredKnowledgeGraph:
                         all_ranked.append(nxt)
                         queue.append(nxt)
         else:
+            weights = self.FOCUS_RELATION_WEIGHTS[focus]
             hop1_nodes: list[str] = []
+            hop1_weights: dict[str, float] = {}
             if max_hops >= 1:
-                hop1_candidates = sorted(
+                raw_hop1 = [
                     nid
                     for nid in self._directed_neighbors(seed_id, selected_relations, direction)
                     if nid not in all_distances
+                ]
+                for nid in raw_hop1:
+                    hop1_weights[nid] = self._max_active_edge_weight(
+                        seed_id, nid, selected_relations, direction, weights
+                    )
+                hop1_candidates = sorted(
+                    raw_hop1,
+                    key=lambda nid: (-round(hop1_weights[nid], 12), nid),
                 )
                 for nxt in hop1_candidates:
                     all_distances[nxt] = 1
@@ -884,18 +968,24 @@ class LayeredKnowledgeGraph:
             hop2_nodes: list[str] = []
             if max_hops >= 2 and hop1_nodes:
                 hop2_scores: dict[str, float] = {}
+                use_max = ranking_mode == "dampened"
                 for u in hop1_nodes:
                     d_u = self._active_layer_degree(u, selected_relations)
-                    contrib = 1.0 / math.log2(d_u + 2)
+                    denom = math.log2(d_u + 2)
+                    w1 = hop1_weights[u]
                     for v in self._directed_neighbors(u, selected_relations, direction):
                         if v in all_distances:
                             continue
-                        if ranking_mode == "multipath":
-                            hop2_scores[v] = hop2_scores.get(v, 0.0) + contrib
-                        else:
+                        w2 = self._max_active_edge_weight(
+                            u, v, selected_relations, direction, weights
+                        )
+                        contrib = (w1 * w2) / denom
+                        if use_max:
                             prev = hop2_scores.get(v)
                             if prev is None or contrib > prev:
                                 hop2_scores[v] = contrib
+                        else:
+                            hop2_scores[v] = hop2_scores.get(v, 0.0) + contrib
 
                 hop2_candidates = sorted(
                     hop2_scores,
@@ -935,7 +1025,7 @@ class LayeredKnowledgeGraph:
             omitted_nodes = []
 
         visited_set = set(selected)
-        if ranking_mode == "bfs":
+        if use_plain_bfs:
             ordered_nodes = sorted(visited_set, key=lambda nid: (all_distances[nid], nid))
         else:
             ordered_nodes = selected

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 import pytest
 
 from kg_mcp.engine import LayeredKnowledgeGraph
@@ -15,6 +18,7 @@ from kg_mcp.models import (
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry
+from kg_mcp.storage import GraphStorage
 
 
 def _make_graph(*nodes: tuple[str, str], strict_types: bool = False) -> LayeredKnowledgeGraph:
@@ -579,3 +583,100 @@ def test_export_llm_context_multipath_and_actionable_footer() -> None:
     old_footer = "Truncated at max_nodes=3 (additional nodes omitted)"
     overhead_tokens = (len(footer_line) - len(old_footer)) / 4.0
     assert overhead_tokens <= 25.0
+
+
+def test_export_llm_context_focus_presets_and_parallel_weights() -> None:
+    graph = _make_graph(
+        ("seed.py", "file"),
+        ("a_dep.py", "file"),
+        ("b_call.py", "file"),
+        ("c_req", "requirement"),
+        ("d_part", "module"),
+        ("e_inherit", "file"),
+        ("z_hop2_req", "requirement"),
+        ("y_hop2_run.py", "file"),
+    )
+    graph.add_edge("seed.py", "a_dep.py", "depends_on")
+    graph.add_edge("seed.py", "b_call.py", "calls")
+    graph.add_edge("seed.py", "c_req", "implements")
+    graph.add_edge("seed.py", "d_part", "part_of")
+    graph.add_edge("seed.py", "e_inherit", "inherits_from")
+    # Parallel edge on a_dep.py: depends_on + calls (max-weight edge wins)
+    graph.add_edge("a_dep.py", "y_hop2_run.py", "depends_on")
+    graph.add_edge("b_call.py", "y_hop2_run.py", "calls")
+    graph.add_edge("c_req", "z_hop2_req", "supports")
+
+    # default: calls (1.0) & implements (1.0) > inherits_from (0.8) > depends_on (0.5) > part_of (0.4)
+    default_md = graph.export_llm_context(
+        "seed.py", max_hops=2, max_nodes=20, ranking_mode="multipath", focus="default"
+    )
+    assert default_md.index("`b_call.py` [file, hop=1]") < default_md.index("`e_inherit` [file, hop=1]")
+    assert default_md.index("`e_inherit` [file, hop=1]") < default_md.index("`a_dep.py` [file, hop=1]")
+    assert default_md.index("`a_dep.py` [file, hop=1]") < default_md.index("`d_part` [module, hop=1]")
+
+    # runtime: calls (1.0) & depends_on (0.6) outrank implements (0.3) & part_of (0.2)
+    runtime_md = graph.export_llm_context(
+        "seed.py", max_hops=2, max_nodes=20, ranking_mode="multipath", focus="runtime"
+    )
+    assert runtime_md.index("`b_call.py` [file, hop=1]") < runtime_md.index("`a_dep.py` [file, hop=1]")
+    assert runtime_md.index("`a_dep.py` [file, hop=1]") < runtime_md.index("`c_req` [requirement, hop=1]")
+    assert runtime_md.index("`y_hop2_run.py` [file, hop=2]") < runtime_md.index(
+        "`z_hop2_req` [requirement, hop=2]"
+    )
+
+    # requirements: implements (1.0) & part_of (0.85) outrank calls (0.3) & depends_on (0.3)
+    req_md = graph.export_llm_context(
+        "seed.py", max_hops=2, max_nodes=20, ranking_mode="multipath", focus="requirements"
+    )
+    assert req_md.index("`c_req` [requirement, hop=1]") < req_md.index("`d_part` [module, hop=1]")
+    assert req_md.index("`d_part` [module, hop=1]") < req_md.index("`b_call.py` [file, hop=1]")
+    assert req_md.index("`z_hop2_req` [requirement, hop=2]") < req_md.index(
+        "`y_hop2_run.py` [file, hop=2]"
+    )
+
+    # impact: depends_on, calls, inherits_from equalized at 1.0 (lexicographical tie-break a_dep < b_call < e_inherit)
+    impact_md = graph.export_llm_context(
+        "seed.py", max_hops=2, max_nodes=20, ranking_mode="multipath", focus="impact"
+    )
+    assert impact_md.index("`a_dep.py` [file, hop=1]") < impact_md.index("`b_call.py` [file, hop=1]")
+    assert impact_md.index("`b_call.py` [file, hop=1]") < impact_md.index("`e_inherit` [file, hop=1]")
+
+    # Parallel edge max-weight selection: adding calls between seed.py -> a_dep.py raises its default weight to 1.0
+    graph.add_edge("seed.py", "a_dep.py", "calls")
+    parallel_md = graph.export_llm_context(
+        "seed.py", max_hops=1, max_nodes=10, ranking_mode="multipath", focus="default"
+    )
+    assert parallel_md.index("`a_dep.py` [file, hop=1]") < parallel_md.index("`e_inherit` [file, hop=1]")
+
+    with pytest.raises(GraphValidationError, match="focus"):
+        graph.export_llm_context("seed.py", focus="nonexistent_preset")  # type: ignore[arg-type]
+
+
+def test_export_llm_context_self_audit_requirements_focus_readonly() -> None:
+    self_audit_path = Path(__file__).resolve().parent.parent / "self_audit_graph.json"
+    before_sha = hashlib.sha256(self_audit_path.read_bytes()).hexdigest()
+
+    graph = LayeredKnowledgeGraph()
+    assert GraphStorage(self_audit_path).load(graph) is True
+
+    md_engine = graph.export_llm_context(
+        "src/kg_mcp/engine.py",
+        max_hops=1,
+        max_nodes=25,
+        focus="requirements",
+    )
+    assert md_engine.index("`Req_PerLayerAcyclicity` [requirement, hop=1]") < md_engine.index(
+        "`src/kg_mcp/models.py` [file, hop=1]"
+    )
+
+    md_req = graph.export_llm_context(
+        "Req_PerLayerAcyclicity",
+        max_hops=1,
+        max_nodes=25,
+        focus="requirements",
+    )
+    assert "`src/kg_mcp/engine.py` [file, hop=1]" in md_req
+    assert "`tests/test_engine.py` [file, hop=1]" in md_req
+
+    after_sha = hashlib.sha256(self_audit_path.read_bytes()).hexdigest()
+    assert after_sha == before_sha
