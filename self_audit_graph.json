@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T14:18:59.905024+00:00",
+  "saved_at": "2026-12-06T16:34:30.798293+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -176,6 +176,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/limits.py",
+      "type": "file",
+      "description": "Global input, output, and resource limits for kg-mcp (single source of truth).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/models.py",
       "type": "file",
       "description": "Pydantic Node/Edge/RelationSpec/LayerPack models, path normalizer, and exceptions",
@@ -211,6 +219,14 @@
       "id": "src/kg_mcp/models.py:GraphValidationError",
       "type": "class",
       "description": "Raised when a graph mutation or query violates schema or integrity rules.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:InternalToolError",
+      "type": "class",
+      "description": "Typing marker for unexpected (non-KGError) tool failures.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -416,6 +432,14 @@
       }
     },
     {
+      "id": "tests/test_hardening.py",
+      "type": "file",
+      "description": "Regression tests for v0.3.1-a: error contract and algorithmic hardening.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_layers.py",
       "type": "file",
       "description": "Unit tests for LayerRegistry and built-in packs",
@@ -560,6 +584,14 @@
     {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -791,6 +823,14 @@
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
@@ -815,14 +855,6 @@
     },
     {
       "source": "src/kg_mcp/tools/analysis_tools.py",
-      "target": "src/kg_mcp/models.py",
-      "relation": "depends_on",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
@@ -831,23 +863,7 @@
     },
     {
       "source": "src/kg_mcp/tools/context_tools.py",
-      "target": "src/kg_mcp/models.py",
-      "relation": "depends_on",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "src/kg_mcp/tools/context_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
-      "relation": "depends_on",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "src/kg_mcp/tools/crud_tools.py",
-      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -864,14 +880,6 @@
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "src/kg_mcp/ast_sync.py",
-      "relation": "depends_on",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "src/kg_mcp/tools/sync_tools.py",
-      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -952,6 +960,54 @@
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
+      "target": "src/kg_mcp/telemetry.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1228,6 +1284,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:InternalToolError",
+      "target": "src/kg_mcp/models.py:KGError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/models.py:NodeNotFoundError",
       "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
@@ -1396,6 +1460,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/limits.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/models.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -1429,6 +1501,14 @@
     },
     {
       "source": "src/kg_mcp/models.py:GraphValidationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:InternalToolError",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
       "metadata": {
@@ -1621,6 +1701,14 @@
     },
     {
       "source": "tests/test_engine.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_hardening.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

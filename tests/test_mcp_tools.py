@@ -152,7 +152,8 @@ def test_all_twelve_tools_and_auto_persistence(tmp_path: Path) -> None:
         bad_md = await _call_tool_in_process(mcp, "kg_export_context", {
             "seed_node_id": "missing_node", "max_hops": 1
         })
-        assert bad_md.startswith("Error (NodeNotFoundError):")
+        assert bad_md["ok"] is False
+        assert bad_md["error_type"] == "NodeNotFoundError"
 
         stats = await _call_tool_in_process(mcp, "kg_graph_stats")
         assert stats["total_nodes"] == 4
@@ -448,9 +449,9 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
                 "ranking_mode": "invalid_rank",
             },
         )
-        assert isinstance(bad_rank, str)
-        assert bad_rank.startswith("Error (GraphValidationError):")
-        assert "Traceback" not in bad_rank
+        assert isinstance(bad_rank, dict)
+        assert bad_rank["error_type"] == "GraphValidationError"
+        assert "Traceback" not in bad_rank["error"]
 
         req_focus = await _call_tool_in_process(
             mcp,
@@ -473,9 +474,9 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
                 "focus": "invalid_focus",
             },
         )
-        assert isinstance(bad_focus, str)
-        assert bad_focus.startswith("Error (GraphValidationError):")
-        assert "Traceback" not in bad_focus
+        assert isinstance(bad_focus, dict)
+        assert bad_focus["error_type"] == "GraphValidationError"
+        assert "Traceback" not in bad_focus["error"]
 
         affinity_export = await _call_tool_in_process(
             mcp,
@@ -498,7 +499,7 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
                 "target_dampening_alpha": -1.0,
             },
         )
-        assert isinstance(bad_alpha, str)
-        assert bad_alpha.startswith("Error (GraphValidationError):")
+        assert isinstance(bad_alpha, dict)
+        assert bad_alpha["error_type"] == "GraphValidationError"
 
     asyncio.run(_run())

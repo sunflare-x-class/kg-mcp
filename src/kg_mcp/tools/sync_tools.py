@@ -5,8 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from kg_mcp.ast_sync import sync_python_project
-from kg_mcp.models import KGError
-from kg_mcp.tools import MCPServer, ToolContext, format_error, instrument_tool
+from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
 
 
 def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
@@ -14,6 +13,7 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
+    @guarded_tool(ctx)
     def kg_sync_python_ast(
         root_dir: str = ".",
         prune: bool = False,
@@ -22,15 +22,12 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         record_cycle_fallbacks: bool = True,
     ) -> dict[str, Any]:
         """Scan a Python codebase via stdlib AST and sync code skeleton without clobbering semantic nodes."""
-        try:
-            return sync_python_project(
-                graph=ctx.graph,
-                storage=ctx.storage,
-                root_dir=root_dir,
-                prune=prune,
-                dry_run=dry_run,
-                include_type_checking=include_type_checking,
-                record_cycle_fallbacks=record_cycle_fallbacks,
-            )
-        except KGError as exc:
-            return format_error(exc)
+        return sync_python_project(
+            graph=ctx.graph,
+            storage=ctx.storage,
+            root_dir=root_dir,
+            prune=prune,
+            dry_run=dry_run,
+            include_type_checking=include_type_checking,
+            record_cycle_fallbacks=record_cycle_fallbacks,
+        )

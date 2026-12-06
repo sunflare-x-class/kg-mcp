@@ -204,6 +204,14 @@ def classify_tool_outcome(result: Any) -> tuple[bool, str | None]:
         return False, str(raw_type) if raw_type else "ToolError"
 
     if isinstance(result, str):
+        if result.lstrip().startswith("{"):
+            try:
+                parsed = json.loads(result)
+            except (ValueError, TypeError):
+                parsed = None
+            if isinstance(parsed, dict) and parsed.get("ok") is False:
+                raw_type = parsed.get("error_type")
+                return False, str(raw_type) if raw_type else "ToolError"
         match = _STR_ERROR_RE.match(result)
         if match is not None:
             return False, match.group("etype")

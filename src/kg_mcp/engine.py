@@ -1028,10 +1028,28 @@ class LayeredKnowledgeGraph:
         node_stack: list[str] = [src_id]
         edge_stack: list[tuple[str, str, str]] = []
 
-        def _dfs(u: str, depth: int) -> None:
-            if len(collected) >= max_paths:
-                return
-            if depth == shortest_hops:
+        def _flat_pairs(u: str) -> list[tuple[str, tuple[str, str, str]]]:
+            trans_u = adj_cache.get(u, {})
+            return [(v, e) for v in dag_next.get(u, ()) for e in trans_u[v]]
+
+        # Iterative DFS over the shortest-path DAG; emits paths in exactly the order of
+        # the former recursive implementation (dag_next order, then sorted edge tuples).
+        frames: list[tuple[str, int, list[tuple[str, tuple[str, str, str]]], int]] = [
+            (src_id, 0, _flat_pairs(src_id), 0)
+        ]
+        while frames and len(collected) < max_paths:
+            u, depth, pairs, i = frames[-1]
+            if i >= len(pairs):
+                frames.pop()
+                if frames:
+                    node_stack.pop()
+                    edge_stack.pop()
+                continue
+            frames[-1] = (u, depth, pairs, i + 1)
+            v, edge_tuple = pairs[i]
+            node_stack.append(v)
+            edge_stack.append(edge_tuple)
+            if depth + 1 == shortest_hops:
                 collected.append(
                     {
                         "length": shortest_hops,
@@ -1042,22 +1060,10 @@ class LayeredKnowledgeGraph:
                         ],
                     }
                 )
-                return
-
-            trans = adj_cache[u]
-            for v in dag_next.get(u, ()):
-                node_stack.append(v)
-                for edge_tuple in trans[v]:
-                    if len(collected) >= max_paths:
-                        break
-                    edge_stack.append(edge_tuple)
-                    _dfs(v, depth + 1)
-                    edge_stack.pop()
                 node_stack.pop()
-                if len(collected) >= max_paths:
-                    break
-
-        _dfs(src_id, 0)
+                edge_stack.pop()
+            else:
+                frames.append((v, depth + 1, _flat_pairs(v), 0))
 
         return {
             "found": True,
@@ -1116,13 +1122,42 @@ class LayeredKnowledgeGraph:
             has_tests = bool(supports_in.get(req_id, set()))
             return has_impl and has_tests
 
-        def _is_covered(req_id: str) -> bool:
-            if _is_directly_covered(req_id):
-                return True
-            sub_reqs = children_map.get(req_id, [])
-            if sub_reqs:
-                return all(_is_covered(sub_id) for sub_id in sub_reqs)
-            return False
+        def _compute_coverage(
+            tree_ids: list[str],
+            children_map: dict[str, list[str]],
+            is_direct: Any,
+        ) -> dict[str, bool]:
+            """Iterative post-order coverage over the requirement DAG in O(V + E)."""
+            covered: dict[str, bool] = {}
+            state: dict[str, int] = {}  # 0/absent=new, 1=on stack, 2=done
+            for start in tree_ids:
+                if state.get(start) == 2:
+                    continue
+                stack: list[tuple[str, int]] = [(start, 0)]  # (node, next-child-index)
+                state[start] = 1
+                while stack:
+                    node, idx = stack[-1]
+                    kids = children_map.get(node, [])
+                    if idx < len(kids):
+                        stack[-1] = (node, idx + 1)
+                        child = kids[idx]
+                        st = state.get(child, 0)
+                        if st == 0:
+                            state[child] = 1
+                            stack.append((child, 0))
+                        # st == 1 (cycle; impossible while part_of is acyclic) -> uncovered below
+                        continue
+                    stack.pop()
+                    if is_direct(node):
+                        covered[node] = True
+                    elif kids:
+                        covered[node] = all(covered.get(k, False) for k in kids)
+                    else:
+                        covered[node] = False
+                    state[node] = 2
+            return covered
+
+        coverage = _compute_coverage(tree_ids, children_map, _is_directly_covered)
 
         breakdown: list[dict[str, Any]] = []
         leaf_ids: list[str] = []
@@ -1138,7 +1173,7 @@ class LayeredKnowledgeGraph:
             direct_supports = sorted(supports_in.get(req_id, ()))
             has_impl = len(direct_impls) > 0
             has_tests = len(direct_supports) > 0
-            covered = _is_covered(req_id)
+            covered = coverage[req_id]
 
             is_leaf = len(sub_reqs) == 0
             if is_leaf:
@@ -1487,9 +1522,13 @@ class LayeredKnowledgeGraph:
 
                 if ranking_mode == "affinity":
                     alpha = target_dampening_alpha
-                    hop2_scores = {
-                        v: raw / ((get_degree(v) + 1) ** alpha) for v, raw in hop2_raw.items()
-                    }
+                    hop2_scores = {}
+                    for v, raw in hop2_raw.items():
+                        try:
+                            denom = (get_degree(v) + 1) ** alpha
+                        except OverflowError:
+                            denom = math.inf
+                        hop2_scores[v] = 0.0 if math.isinf(denom) else raw / denom
                 else:
                     hop2_scores = hop2_raw
 

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import functools
 import inspect
+import json
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 try:
     from mcp.server.mcpserver import MCPServer
@@ -16,7 +18,8 @@ except ImportError:  # pragma: no cover - compatibility with mcp<2
     from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
 
 from kg_mcp.engine import LayeredKnowledgeGraph
-from kg_mcp.models import BatchValidationError, CycleDetectedError, KGError
+from kg_mcp.limits import INTERNAL_ERROR_MESSAGE_CHARS
+from kg_mcp.models import BatchValidationError, CycleDetectedError, InternalToolError, KGError
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
     TelemetryLogger,
@@ -26,6 +29,8 @@ from kg_mcp.telemetry import (
 )
 
 _F = TypeVar("_F", bound=Callable[..., Any])
+
+logger = logging.getLogger("kg_mcp")
 
 
 @dataclass
@@ -124,6 +129,46 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
     return decorator
 
 
+def guarded_tool(
+    ctx: ToolContext,
+    *,
+    output: Literal["json", "markdown"] = "json",
+    hold_lock: bool = True,
+) -> Callable[[_F], _F]:
+    """Single JSON error contract for every MCP tool body.
+
+    ``KGError`` subclasses become ``format_error`` payloads; any other ``Exception``
+    (including ``MemoryError``, ``RecursionError``, ``OverflowError`` and ``OSError``)
+    becomes a structured ``InternalError`` payload, logged to stderr only.
+    ``BaseException`` subclasses that are not ``Exception`` propagate unchanged.
+    For ``output="markdown"`` tools the error payload is returned as a compact JSON string.
+    """
+    del hold_lock  # Wired up together with the graph lock.
+
+    def decorator(fn: _F) -> _F:
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return fn(*args, **kwargs)
+            except KGError as exc:
+                payload = format_error(exc)
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("kg-mcp tool %s raised an unexpected exception", fn.__name__)
+                payload = {
+                    "ok": False,
+                    "error_type": "InternalError",
+                    "exception_type": type(exc).__name__,
+                    "error": f"{type(exc).__name__}: {str(exc)[:INTERNAL_ERROR_MESSAGE_CHARS]}",
+                }
+            if output == "json":
+                return payload
+            return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+        return wrapper  # type: ignore[return-value]
+
+    return decorator
+
+
 def format_error(exc: Exception) -> dict[str, Any]:
     """Convert an exception into a structured, actionable error payload without tracebacks."""
     payload: dict[str, Any] = {
@@ -131,7 +176,9 @@ def format_error(exc: Exception) -> dict[str, Any]:
         "error_type": type(exc).__name__,
         "error": str(exc),
     }
-    if isinstance(exc, BatchValidationError):
+    if isinstance(exc, InternalToolError):
+        payload["error_type"] = "InternalError"
+    elif isinstance(exc, BatchValidationError):
         payload["batch_item_kind"] = exc.item_kind
         payload["batch_item_index"] = exc.item_index
         if exc.cause is not None:
@@ -148,4 +195,11 @@ def format_error(exc: Exception) -> dict[str, Any]:
     return payload
 
 
-__all__ = ["KGError", "MCPServer", "ToolContext", "format_error", "instrument_tool"]
+__all__ = [
+    "KGError",
+    "MCPServer",
+    "ToolContext",
+    "format_error",
+    "guarded_tool",
+    "instrument_tool",
+]

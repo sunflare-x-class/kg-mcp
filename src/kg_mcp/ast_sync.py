@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from kg_mcp.engine import LayeredKnowledgeGraph
+from kg_mcp.limits import MAX_SOURCE_FILE_BYTES
 from kg_mcp.models import (
     CycleDetectedError,
     Edge,
@@ -51,6 +52,7 @@ class ScanResult:
     nodes: list[dict[str, Any]] = field(default_factory=list)
     edges: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[dict[str, Any]] = field(default_factory=list)
+    failed_files: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -287,32 +289,63 @@ def scan_python_project(
 
     warnings: list[dict[str, Any]] = []
     parsed_files: list[_ParsedFile] = []
+    failed_files: list[str] = []
+
+    def _fail(rel: str, warning: dict[str, Any]) -> None:
+        warnings.append(warning)
+        if rel not in failed_files:
+            failed_files.append(rel)
 
     for abs_path, rel_posix in discovered:
         try:
+            size_bytes = abs_path.stat().st_size
+            if size_bytes > MAX_SOURCE_FILE_BYTES:
+                _fail(
+                    rel_posix,
+                    {
+                        "kind": "file_too_large",
+                        "file": rel_posix,
+                        "size_bytes": size_bytes,
+                        "message": (
+                            f"File is {size_bytes} bytes, larger than the "
+                            f"{MAX_SOURCE_FILE_BYTES}-byte scan limit; skipped."
+                        ),
+                    },
+                )
+                continue
             source_text = abs_path.read_text(encoding="utf-8")
             tree = ast.parse(source_text, filename=rel_posix)
-        except SyntaxError as exc:
-            warnings.append(
+            desc = _first_docstring_line(tree, fallback=f"Python module {rel_posix}")
+        except (SyntaxError, ValueError) as exc:
+            # ValueError covers source containing null bytes on older Pythons.
+            # UnicodeDecodeError is a ValueError subclass: report it as a read error.
+            if isinstance(exc, UnicodeDecodeError):
+                _fail(rel_posix, {"kind": "read_error", "file": rel_posix, "message": str(exc)})
+                continue
+            _fail(
+                rel_posix,
                 {
                     "kind": "syntax_error",
                     "file": rel_posix,
-                    "line": exc.lineno,
+                    "line": getattr(exc, "lineno", None),
                     "message": str(exc),
-                }
+                },
             )
             continue
-        except (OSError, UnicodeDecodeError) as exc:
-            warnings.append(
+        except OSError as exc:
+            _fail(rel_posix, {"kind": "read_error", "file": rel_posix, "message": str(exc)})
+            continue
+        except (MemoryError, RecursionError) as exc:
+            _fail(
+                rel_posix,
                 {
-                    "kind": "read_error",
+                    "kind": "parse_resource_error",
                     "file": rel_posix,
-                    "message": str(exc),
-                }
+                    "message": f"{type(exc).__name__}: {exc}",
+                },
             )
             continue
 
-        desc = _first_docstring_line(tree, fallback=f"Python module {rel_posix}")
         parsed_files.append(
             _ParsedFile(
                 rel_posix=rel_posix,
@@ -385,7 +418,20 @@ def scan_python_project(
                 }
             )
 
-        for imp in _collect_import_nodes(pf.tree.body, include_type_checking):
+        try:
+            file_imports = _collect_import_nodes(pf.tree.body, include_type_checking)
+        except RecursionError as exc:
+            _fail(
+                pf.rel_posix,
+                {
+                    "kind": "analysis_error",
+                    "file": pf.rel_posix,
+                    "message": f"Import extraction failed ({type(exc).__name__}: {exc}); file edges skipped.",
+                },
+            )
+            continue
+
+        for imp in file_imports:
             if isinstance(imp, ast.Import):
                 for alias in imp.names:
                     target_file = module_to_file.get(alias.name)
@@ -460,10 +506,26 @@ def scan_python_project(
     inherits_pairs: set[tuple[str, str]] = set()
     for pf, cls_node in raw_class_defs:
         child_id = local_classes[pf.rel_posix][cls_node.name]
-        for base_expr in cls_node.bases:
-            base_id = _resolve_base_expr(pf.rel_posix, base_expr)
-            if base_id is not None and base_id != child_id:
-                inherits_pairs.add((child_id, base_id))
+        try:
+            cls_pairs: set[tuple[str, str]] = set()
+            for base_expr in cls_node.bases:
+                base_id = _resolve_base_expr(pf.rel_posix, base_expr)
+                if base_id is not None and base_id != child_id:
+                    cls_pairs.add((child_id, base_id))
+        except RecursionError as exc:
+            _fail(
+                pf.rel_posix,
+                {
+                    "kind": "analysis_error",
+                    "file": pf.rel_posix,
+                    "message": (
+                        f"Class base resolution failed for {cls_node.name} "
+                        f"({type(exc).__name__}: {exc}); inheritance edges skipped."
+                    ),
+                },
+            )
+            continue
+        inherits_pairs.update(cls_pairs)
 
     depends_on_edges = [
         {
@@ -498,6 +560,7 @@ def scan_python_project(
         nodes=all_nodes,
         edges=all_edges,
         warnings=warnings,
+        failed_files=sorted(failed_files),
     )
 
 

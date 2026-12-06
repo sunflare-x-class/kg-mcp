@@ -144,6 +144,14 @@ class KGError(Exception):
     """Base exception for all knowledge graph errors."""
 
 
+class InternalToolError(KGError):
+    """Typing marker for unexpected (non-KGError) tool failures.
+
+    Clients see these as ``error_type == "InternalError"``; the original exception
+    class name is reported separately as ``exception_type``.
+    """
+
+
 class GraphValidationError(KGError):
     """Raised when a graph mutation or query violates schema or integrity rules."""
 

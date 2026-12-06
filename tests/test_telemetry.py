@@ -139,8 +139,9 @@ def test_valid_jsonl_schema_and_metrics(tmp_path: Path) -> None:
                 "kg_export_context",
                 {"seed_node_id": "missing.py"},
             )
-            assert isinstance(missing_export, str)
-            assert missing_export.startswith("Error (NodeNotFoundError):")
+            assert isinstance(missing_export, dict)
+            assert missing_export["ok"] is False
+            assert missing_export["error_type"] == "NodeNotFoundError"
         finally:
             ctx.telemetry.close()
 
