@@ -19,6 +19,7 @@ from kg_mcp.models import (
     RelationNotFoundError,
     RelationSpec,
     TopologicalDirection,
+    WorkspaceViolationError,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
@@ -46,6 +47,7 @@ __all__ = [
     "ScanResult",
     "TelemetryLogger",
     "TopologicalDirection",
+    "WorkspaceViolationError",
     "__version__",
     "normalize_node_id",
     "parse_layers_spec",

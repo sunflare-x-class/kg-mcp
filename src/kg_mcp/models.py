@@ -164,6 +164,10 @@ class PersistenceError(KGError):
         self.cause_type = type(cause).__name__
 
 
+class WorkspaceViolationError(KGError):
+    """Raised when a filesystem path argument resolves outside the server's workspace root."""
+
+
 class GraphValidationError(KGError):
     """Raised when a graph mutation or query violates schema or integrity rules."""
 

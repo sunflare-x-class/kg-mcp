@@ -218,9 +218,10 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_trace_requirement_coverage",
                     "kg_export_context",
                     "kg_sync_python_ast",
+                    "kg_relink_node",
                 }
                 assert tool_names == expected_tools
-                assert len(tool_names) == 18
+                assert len(tool_names) == 19
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]

@@ -181,8 +181,8 @@ def test_clone_under_concurrent_mutation_no_runtime_error() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _seed_server(db_path: Path) -> tuple[Any, Any]:
-    mcp, ctx = create_server(db_path=db_path)
+def _seed_server(db_path: Path, workspace_root: Path | None = None) -> tuple[Any, Any]:
+    mcp, ctx = create_server(db_path=db_path, workspace_root=workspace_root)
     ctx.graph.upsert_batch(
         nodes=[
             {"node_id": "a", "node_type": "component", "description": "A"},
@@ -308,7 +308,7 @@ def test_persist_failure_sync_leaves_graph_untouched(
     (repo / "pkg" / "a.py").write_text("class Foo:\n    pass\n", encoding="utf-8")
 
     db_path = tmp_path / "g.json"
-    _mcp, ctx = _seed_server(db_path)
+    mcp, ctx = _seed_server(db_path, workspace_root=tmp_path)
     graph = ctx.graph
     stats_before = graph.graph_stats()
     revision_before = graph.revision
@@ -317,22 +317,35 @@ def test_persist_failure_sync_leaves_graph_untouched(
     def failing_save(_graph: Any) -> Path:
         raise OSError("disk full")
 
-    monkeypatch.setattr(ctx.storage, "save", failing_save)
+    async def _run() -> None:
+        monkeypatch.setattr(ctx.storage, "save", failing_save)
+        result = await _call(mcp, "kg_sync_python_ast", {"root_dir": "repo"})
+        assert result["ok"] is False
+        assert result["error_type"] == "PersistenceError"
+        assert result["rolled_back"] is True
+        assert graph.graph_stats() == stats_before
+        assert graph.revision == revision_before
+        assert db_path.read_text(encoding="utf-8") == disk_before
+
+        monkeypatch.undo()
+        retry = await _call(mcp, "kg_sync_python_ast", {"root_dir": "repo"})
+        assert retry["ok"] is True
+        assert retry["changed"] is True
+        assert "pkg/a.py:Foo" in _disk_node_ids(db_path)
+
+    asyncio.run(_run())
+
+    # The library-level entry point behaves the same with a failing commit callback.
+    before = graph.graph_stats()
+
+    def failing_commit(_staged: LayeredKnowledgeGraph) -> None:
+        raise PersistenceError(str(db_path), OSError("disk full"))
+
+    (repo / "pkg" / "b.py").write_text("class Bar:\n    pass\n", encoding="utf-8")
     scan = scan_python_project(repo)
     with pytest.raises(PersistenceError):
-        apply_sync_scan(
-            graph, ctx.storage, scan, prune=False, dry_run=False, commit=ctx.commit_staged
-        )
-    assert graph.graph_stats() == stats_before
-    assert graph.revision == revision_before
-    assert db_path.read_text(encoding="utf-8") == disk_before
-
-    monkeypatch.undo()
-    result = apply_sync_scan(
-        graph, ctx.storage, scan, prune=False, dry_run=False, commit=ctx.commit_staged
-    )
-    assert result["changed"] is True
-    assert "pkg/a.py:Foo" in _disk_node_ids(db_path)
+        apply_sync_scan(graph, ctx.storage, scan, prune=False, dry_run=False, commit=failing_commit)
+    assert graph.graph_stats() == before
 
 
 @pytest.mark.skipif(

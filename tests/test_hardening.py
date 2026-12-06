@@ -357,6 +357,7 @@ def test_coverage_output_unchanged_on_existing_shapes() -> None:
         "uncovered_gaps": ["Req_Storage"],
         "unimplemented_gaps": ["Req_Storage"],
         "untested_gaps": ["Req_Storage"],
+        "tombstoned_gaps": [],
         "coverage_percent": 50.0,
         "is_fully_covered": False,
         "requirements": [
@@ -370,6 +371,8 @@ def test_coverage_output_unchanged_on_existing_shapes() -> None:
                 "has_tests": False,
                 "is_leaf": False,
                 "covered": False,
+                "tombstoned_implementers": [],
+                "tombstoned_supporters": [],
             },
             {
                 "id": "Req_Auth",
@@ -381,6 +384,8 @@ def test_coverage_output_unchanged_on_existing_shapes() -> None:
                 "has_tests": False,
                 "is_leaf": False,
                 "covered": True,
+                "tombstoned_implementers": [],
+                "tombstoned_supporters": [],
             },
             {
                 "id": "Req_Storage",
@@ -392,6 +397,8 @@ def test_coverage_output_unchanged_on_existing_shapes() -> None:
                 "has_tests": False,
                 "is_leaf": True,
                 "covered": False,
+                "tombstoned_implementers": [],
+                "tombstoned_supporters": [],
             },
             {
                 "id": "Req_Auth_JWT",
@@ -403,6 +410,8 @@ def test_coverage_output_unchanged_on_existing_shapes() -> None:
                 "has_tests": True,
                 "is_leaf": True,
                 "covered": True,
+                "tombstoned_implementers": [],
+                "tombstoned_supporters": [],
             },
         ],
     }

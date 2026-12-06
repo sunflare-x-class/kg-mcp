@@ -42,6 +42,22 @@ def _synchronized(method: _M) -> _M:
     return wrapper  # type: ignore[return-value]
 
 
+MANAGED_BY_KEY = "managed_by"
+MANAGED_BY_AST = "ast_sync"
+STATUS_KEY = "status"
+STATUS_MISSING_ON_DISK = "missing_on_disk"
+
+
+def is_ast_managed(metadata: dict[str, Any]) -> bool:
+    """Return whether an entity's metadata marks it as created/owned by AST sync."""
+    return metadata.get(MANAGED_BY_KEY) == MANAGED_BY_AST
+
+
+def is_tombstone(node: Node) -> bool:
+    """Return whether node is an AST-managed tombstone (missing on disk, kept for manual edges)."""
+    return is_ast_managed(node.metadata) and node.metadata.get(STATUS_KEY) == STATUS_MISSING_ON_DISK
+
+
 @dataclass(frozen=True)
 class NodeSnapshot:
     """Exact pre-removal state of a node and its incident edges, used for undo."""
@@ -878,6 +894,154 @@ class LayeredKnowledgeGraph:
             self._dormant_edges[(edge.source, edge.target, edge.relation)] = edge
 
     # ------------------------------------------------------------------
+    # Semantic edges, tombstones & relinking
+    # ------------------------------------------------------------------
+
+    def _semantic_incident_edges(self, node_id: str) -> list[Edge]:
+        """Return live and dormant non-AST (manual) edges incident to node_id, sorted."""
+        found = [
+            edge
+            for key, edge in self._edges.items()
+            if (key[0] == node_id or key[1] == node_id) and not is_ast_managed(edge.metadata)
+        ]
+        found.extend(
+            edge
+            for key, edge in self._dormant_edges.items()
+            if (key[0] == node_id or key[1] == node_id) and not is_ast_managed(edge.metadata)
+        )
+        found.sort(key=lambda e: (e.relation, e.source, e.target))
+        return found
+
+    @_synchronized
+    def stage_relink_node(
+        self,
+        old_node_id: str,
+        new_node_id: str,
+        remove_old: bool = True,
+    ) -> tuple[LayeredKnowledgeGraph, dict[str, Any]]:
+        """Move old's semantic (manual) edges onto new in a staged clone; live graph untouched.
+
+        Live semantic edges are re-added through add_edge (acyclicity and strict types apply);
+        dormant semantic edges are moved directly. Edges that would become self-loops stay on
+        old and are reported in ``edges_skipped``. Any KGError aborts the whole operation.
+        """
+        old_id = self.get_node(old_node_id).id
+        new_id = self.get_node(new_node_id).id
+        if old_id == new_id:
+            raise GraphValidationError(
+                "old_node_id and new_node_id resolve to the same node; nothing to relink."
+            )
+
+        def _semantic(edges: dict[tuple[str, str, str], Edge]) -> list[Edge]:
+            return sorted(
+                (
+                    edge
+                    for key, edge in edges.items()
+                    if (key[0] == old_id or key[1] == old_id) and not is_ast_managed(edge.metadata)
+                ),
+                key=lambda e: (e.relation, e.source, e.target),
+            )
+
+        live_sem = _semantic(self._edges)
+        dormant_sem = _semantic(self._dormant_edges)
+        staged = self.clone()
+
+        edges_moved = 0
+        edges_merged = 0
+        dormant_moved = 0
+        edges_skipped: list[dict[str, str]] = []
+
+        def _rewrite(edge: Edge) -> tuple[str, str]:
+            new_src = new_id if edge.source == old_id else edge.source
+            new_tgt = new_id if edge.target == old_id else edge.target
+            return new_src, new_tgt
+
+        for edge in live_sem:
+            new_src, new_tgt = _rewrite(edge)
+            if new_src == new_tgt:
+                edges_skipped.append(
+                    {
+                        "source": edge.source,
+                        "relation": edge.relation,
+                        "target": edge.target,
+                        "reason": "self_loop",
+                    }
+                )
+                continue
+            staged._unlink_edge(edge.source, edge.target, edge.relation)
+            new_key = (new_src, new_tgt, edge.relation)
+            existing = staged._edges.get(new_key)
+            if existing is not None:
+                staged._edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata={**copy.deepcopy(edge.metadata), **copy.deepcopy(existing.metadata)},
+                )
+                edges_merged += 1
+            else:
+                staged.add_edge(new_src, new_tgt, edge.relation, metadata=edge.metadata)
+                edges_moved += 1
+
+        for edge in dormant_sem:
+            new_src, new_tgt = _rewrite(edge)
+            if new_src == new_tgt:
+                edges_skipped.append(
+                    {
+                        "source": edge.source,
+                        "relation": edge.relation,
+                        "target": edge.target,
+                        "reason": "self_loop",
+                    }
+                )
+                continue
+            del staged._dormant_edges[(edge.source, edge.target, edge.relation)]
+            new_key = (new_src, new_tgt, edge.relation)
+            existing = staged._dormant_edges.get(new_key)
+            if existing is not None:
+                staged._dormant_edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata={**copy.deepcopy(edge.metadata), **copy.deepcopy(existing.metadata)},
+                )
+                edges_merged += 1
+            else:
+                staged._dormant_edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata=copy.deepcopy(edge.metadata),
+                )
+                edges_moved += 1
+                dormant_moved += 1
+
+        if remove_old:
+            staged.remove_node(old_id)
+
+        return staged, {
+            "old_node_id": old_id,
+            "new_node_id": new_id,
+            "edges_moved": edges_moved,
+            "edges_merged": edges_merged,
+            "dormant_edges_moved": dormant_moved,
+            "edges_skipped": edges_skipped,
+            "old_removed": bool(remove_old),
+        }
+
+    @_synchronized
+    def relink_node(
+        self,
+        old_node_id: str,
+        new_node_id: str,
+        remove_old: bool = True,
+    ) -> dict[str, Any]:
+        """Atomically move old's semantic edges onto new (see stage_relink_node)."""
+        staged, summary = self.stage_relink_node(old_node_id, new_node_id, remove_old)
+        self.commit_staged(staged)
+        return summary
+
+    # ------------------------------------------------------------------
     # Storage loading (validated, dormant-aware)
     # ------------------------------------------------------------------
 
@@ -1410,12 +1574,38 @@ class LayeredKnowledgeGraph:
                     tree_ids.append(child_id)
                     queue.append(child_id)
 
+        def _split_sources(sources: Any) -> tuple[list[str], list[str]]:
+            live: list[str] = []
+            tombstoned: list[str] = []
+            for src in sorted(sources):
+                if is_tombstone(self._nodes[src]):
+                    tombstoned.append(src)
+                else:
+                    live.append(src)
+            return live, tombstoned
+
+        impl_split: dict[str, tuple[list[str], list[str]]] = {
+            req_id: _split_sources(implements_in.get(req_id, ())) for req_id in tree_ids
+        }
+        supp_split: dict[str, tuple[list[str], list[str]]] = {
+            req_id: _split_sources(supports_in.get(req_id, ())) for req_id in tree_ids
+        }
+
         def _is_directly_covered(req_id: str) -> bool:
-            has_impl = bool(implements_in.get(req_id, set()))
+            # Tombstoned (missing-on-disk) sources never count as coverage.
+            has_impl = bool(impl_split[req_id][0])
             if not require_tests:
                 return has_impl
-            has_tests = bool(supports_in.get(req_id, set()))
+            has_tests = bool(supp_split[req_id][0])
             return has_impl and has_tests
+
+        def _would_be_covered_with_tombstones(req_id: str) -> bool:
+            live_impl, tomb_impl = impl_split[req_id]
+            has_impl = bool(live_impl or tomb_impl)
+            if not require_tests:
+                return has_impl
+            live_supp, tomb_supp = supp_split[req_id]
+            return has_impl and bool(live_supp or tomb_supp)
 
         def _compute_coverage(
             tree_ids: list[str],
@@ -1460,12 +1650,13 @@ class LayeredKnowledgeGraph:
         uncovered_gaps: list[str] = []
         unimplemented_gaps: list[str] = []
         untested_gaps: list[str] = []
+        tombstoned_gaps: list[str] = []
 
         for req_id in tree_ids:
             node = self._nodes[req_id]
             sub_reqs = children_map.get(req_id, [])
-            direct_impls = sorted(implements_in.get(req_id, ()))
-            direct_supports = sorted(supports_in.get(req_id, ()))
+            direct_impls, tombstoned_impls = impl_split[req_id]
+            direct_supports, tombstoned_supports = supp_split[req_id]
             has_impl = len(direct_impls) > 0
             has_tests = len(direct_supports) > 0
             covered = coverage[req_id]
@@ -1481,6 +1672,8 @@ class LayeredKnowledgeGraph:
                     covered_leaves.append(req_id)
                 else:
                     uncovered_gaps.append(req_id)
+                    if _would_be_covered_with_tombstones(req_id):
+                        tombstoned_gaps.append(req_id)
 
             breakdown.append(
                 {
@@ -1493,6 +1686,8 @@ class LayeredKnowledgeGraph:
                     "has_tests": has_tests,
                     "is_leaf": is_leaf,
                     "covered": covered,
+                    "tombstoned_implementers": tombstoned_impls,
+                    "tombstoned_supporters": tombstoned_supports,
                 }
             )
 
@@ -1508,6 +1703,7 @@ class LayeredKnowledgeGraph:
             "uncovered_gaps": uncovered_gaps,
             "unimplemented_gaps": unimplemented_gaps,
             "untested_gaps": untested_gaps,
+            "tombstoned_gaps": tombstoned_gaps,
             "coverage_percent": coverage_pct,
             "is_fully_covered": len(uncovered_gaps) == 0 and total_leaves > 0,
             "requirements": breakdown,
@@ -1944,6 +2140,9 @@ class LayeredKnowledgeGraph:
             "active_packs": self.registry.active_pack_names(),
             "active_relations": [spec.name for spec in self.registry.active_relations()],
         }
+        tombstoned_nodes = sorted(nid for nid, node in self._nodes.items() if is_tombstone(node))
+        if tombstoned_nodes:
+            stats["tombstoned_nodes"] = tombstoned_nodes
         if self._dormant_edges:
             dormant_by_relation: dict[str, int] = {}
             for _src, _tgt, rel in self._dormant_edges:

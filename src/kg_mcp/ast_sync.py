@@ -14,7 +14,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from kg_mcp.engine import LayeredKnowledgeGraph
+from kg_mcp.engine import (
+    STATUS_KEY,
+    STATUS_MISSING_ON_DISK,
+    LayeredKnowledgeGraph,
+    is_ast_managed,
+    is_tombstone,
+)
 from kg_mcp.limits import MAX_SOURCE_FILE_BYTES
 from kg_mcp.models import (
     CycleDetectedError,
@@ -31,19 +37,31 @@ MANAGED_BY_KEY = "managed_by"
 MANAGED_BY_VALUE = "ast_sync"
 AST_METADATA: dict[str, Any] = {MANAGED_BY_KEY: MANAGED_BY_VALUE}
 
+#: Directory names/patterns excluded at any depth.
 DEFAULT_EXCLUDE_DIRS: frozenset[str] = frozenset(
     {
         ".git",
+        ".hg",
+        ".svn",
         ".venv",
         "venv",
         "__pycache__",
         ".pytest_cache",
-        "build",
-        "dist",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".tox",
+        ".nox",
+        ".hypothesis",
+        ".eggs",
         "*.egg-info",
         "node_modules",
+        "site-packages",
     }
 )
+
+#: Directory names excluded only directly under the scan root (build artefacts), so a real
+#: source package named ``build`` deeper in the tree is still scanned.
+DEFAULT_TOP_LEVEL_EXCLUDE_DIRS: frozenset[str] = frozenset({"build", "dist"})
 
 
 @dataclass
@@ -84,9 +102,14 @@ def _discover_python_files(
     root_path: Path, exclude_patterns: set[str]
 ) -> list[tuple[Path, str]]:
     discovered: list[tuple[Path, str]] = []
-    for dirpath, dirnames, filenames in os.walk(root_path):
+    top_level_patterns = set(DEFAULT_TOP_LEVEL_EXCLUDE_DIRS)
+    for dirpath, dirnames, filenames in os.walk(root_path, followlinks=False):
+        at_root = Path(dirpath) == root_path
         dirnames[:] = sorted(
-            d for d in dirnames if not _is_excluded_dir(d, exclude_patterns)
+            d
+            for d in dirnames
+            if not _is_excluded_dir(d, exclude_patterns)
+            and not (at_root and _is_excluded_dir(d, top_level_patterns))
         )
         for filename in sorted(filenames):
             if not filename.endswith(".py"):
@@ -279,7 +302,24 @@ def scan_python_project(
     if exclude_dirs:
         exclude_patterns.update(exclude_dirs)
 
-    discovered = _discover_python_files(root_path, exclude_patterns)
+    discovered_all = _discover_python_files(root_path, exclude_patterns)
+    symlink_warnings: list[dict[str, Any]] = []
+    discovered: list[tuple[Path, str]] = []
+    for abs_path, rel_posix in discovered_all:
+        try:
+            real = abs_path.resolve()
+        except (OSError, RuntimeError):
+            real = None
+        if real is None or not real.is_relative_to(root_path):
+            symlink_warnings.append(
+                {
+                    "kind": "symlink_outside_root",
+                    "file": rel_posix,
+                    "message": "File resolves outside the scan root (symlink); skipped.",
+                }
+            )
+            continue
+        discovered.append((abs_path, rel_posix))
     (
         _dir_to_module,
         file_to_parent_module,
@@ -289,7 +329,7 @@ def scan_python_project(
         module_edges,
     ) = _build_package_hierarchy(discovered)
 
-    warnings: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = list(symlink_warnings)
     parsed_files: list[_ParsedFile] = []
     failed_files: list[str] = []
 
@@ -566,13 +606,29 @@ def scan_python_project(
     )
 
 
+def _tombstone_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Metadata of an AST-managed node that went missing on disk but keeps manual edges."""
+    return {**metadata, STATUS_KEY: STATUS_MISSING_ON_DISK}
+
+
+def _revive_metadata(existing: dict[str, Any], item_meta: dict[str, Any]) -> dict[str, Any]:
+    """Metadata of a tombstone whose source reappeared: drop status, merge fresh AST keys."""
+    return {k: v for k, v in existing.items() if k != STATUS_KEY} | item_meta
+
+
 def _apply_nodes_in_place(
     staged: LayeredKnowledgeGraph,
     nodes: list[dict[str, Any]],
-) -> tuple[int, int]:
-    """Upsert nodes directly into an already-cloned staged graph without extra cloning."""
+) -> tuple[int, int, int]:
+    """Upsert nodes directly into an already-cloned staged graph without extra cloning.
+
+    Returns ``(created, updated, revived)``. Items flagged ``_revive`` revive tombstones;
+    items flagged ``_manual_fill`` only fill a blank description on a manual node (no
+    AST metadata is merged into nodes AST sync does not own).
+    """
     nodes_created = 0
     nodes_updated = 0
+    nodes_revived = 0
     for item in nodes:
         raw_id = item.get("node_id", item.get("id"))
         raw_type = item.get("node_type", item.get("type"))
@@ -580,6 +636,20 @@ def _apply_nodes_in_place(
         canonical_id = normalize_node_id(raw_id, resolved_type)
         meta = item.get("metadata")
         desc = item.get("description")
+        if item.get("_manual_fill"):
+            staged.update_node(canonical_id, description=desc)
+            nodes_updated += 1
+            continue
+        if item.get("_revive"):
+            existing = staged._nodes[canonical_id]
+            staged.update_node(
+                canonical_id,
+                description=desc,
+                metadata=_revive_metadata(existing.metadata, meta or {}),
+                merge_metadata=False,
+            )
+            nodes_revived += 1
+            continue
         if canonical_id in staged._nodes:
             staged.update_node(
                 canonical_id,
@@ -596,7 +666,7 @@ def _apply_nodes_in_place(
                 metadata=meta,
             )
             nodes_created += 1
-    return nodes_created, nodes_updated
+    return nodes_created, nodes_updated, nodes_revived
 
 
 def _upsert_edge_in_place(
@@ -714,12 +784,25 @@ def _compute_sync_diff(
     legacy_migrations: dict[str, str],
     prune: bool,
     record_cycle_fallbacks: bool = True,
+    failed_files: list[str] | tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """Compute minimal node/edge delta in memory prior to cloning the graph."""
+    """Compute minimal node/edge delta in memory prior to cloning the graph.
+
+    Ownership rules:
+    - AST sync never adopts or retypes a node it did not create. An existing node with a
+      different type is an ID/type collision (skipped with a warning, never pruned); a
+      same-type manual node only gets a blank description filled.
+    - Files that failed to parse in this scan are protected: their nodes and existing AST
+      edges are neither pruned nor tombstoned.
+    - With ``prune=True``, a missing AST node that still has manual (semantic) edges is
+      tombstoned instead of deleted; an existing tombstone is reported as still missing.
+    """
     migrating_to_legacy = {canon: legacy for legacy, canon in legacy_migrations.items()}
     nodes_to_create: list[dict[str, Any]] = []
     nodes_to_update: list[dict[str, Any]] = []
     desired_node_ids: set[str] = set()
+    collided_ids: set[str] = set()
+    collision_warnings: list[dict[str, Any]] = []
 
     for item in scan_nodes:
         ntype = NodeType(item["node_type"])
@@ -737,22 +820,72 @@ def _compute_sync_diff(
                     node_copy["description"] = legacy_node.description
                 node_copy["metadata"] = {**legacy_node.metadata, **item_meta}
             nodes_to_create.append(node_copy)
-        else:
-            effective_desc = (
-                existing.description
-                if existing.description.strip()
-                else item.get("description", "")
+            continue
+
+        if existing.type != ntype:
+            collided_ids.add(cid)
+            managed_value = existing.metadata.get(MANAGED_BY_KEY)
+            collision_warnings.append(
+                {
+                    "kind": "id_type_collision",
+                    "node_id": cid,
+                    "existing_type": existing.type.value,
+                    "ast_type": ntype.value,
+                    "managed_by": managed_value,
+                    "message": (
+                        "AST sync skipped this node and its AST edges. Rename the manual node, "
+                        "or retype it with kg_upsert_batch(allow_type_change=True)."
+                    ),
+                }
             )
-            merged_meta = {**existing.metadata, **item_meta}
-            if (
-                existing.type != ntype
-                or existing.description != effective_desc
-                or existing.metadata != merged_meta
-            ):
-                node_copy = dict(item)
-                if existing.description.strip():
-                    node_copy.pop("description", None)
-                nodes_to_update.append(node_copy)
+            continue
+
+        if not is_ast_managed(existing.metadata):
+            # Manual node of the same type: never adopt it; only fill a blank description.
+            if not existing.description.strip():
+                ast_desc = item.get("description", "")
+                if ast_desc != existing.description:
+                    nodes_to_update.append(
+                        {
+                            "node_id": cid,
+                            "node_type": ntype.value,
+                            "description": ast_desc,
+                            "_manual_fill": True,
+                        }
+                    )
+            continue
+
+        if is_tombstone(existing):
+            node_copy = dict(item)
+            node_copy["_revive"] = True
+            if existing.description.strip():
+                node_copy.pop("description", None)
+            nodes_to_update.append(node_copy)
+            continue
+
+        effective_desc = (
+            existing.description
+            if existing.description.strip()
+            else item.get("description", "")
+        )
+        merged_meta = {**existing.metadata, **item_meta}
+        if existing.description != effective_desc or existing.metadata != merged_meta:
+            node_copy = dict(item)
+            if existing.description.strip():
+                node_copy.pop("description", None)
+            nodes_to_update.append(node_copy)
+
+    # Files that failed to parse keep their existing nodes and AST edges this round.
+    protected_ids: set[str] = set()
+    for file_id in failed_files:
+        if file_id in graph._nodes:
+            protected_ids.add(file_id)
+        prefix = f"{file_id}:"
+        protected_ids.update(nid for nid in graph._nodes if nid.startswith(prefix))
+
+    known_ids = set(graph._nodes)
+    for item in nodes_to_create:
+        known_ids.add(normalize_node_id(item["node_id"], NodeType(item["node_type"])))
 
     edges_to_create: list[dict[str, Any]] = []
     edges_to_update: list[dict[str, Any]] = []
@@ -762,6 +895,13 @@ def _compute_sync_diff(
     for item in active_edges:
         key = (item["source"], item["target"], item["relation"])
         desired_edge_keys.add(key)
+        if key[0] in collided_ids or key[1] in collided_ids:
+            # Never attach AST edges to a node AST sync does not own under that type;
+            # pre-existing ones stay (the key is desired, so it is not pruned).
+            continue
+        if key[0] not in known_ids or key[1] not in known_ids:
+            # Endpoint was never synced (e.g. a file that failed to parse on first sync).
+            continue
         item_meta = item.get("metadata") or {}
         existing_edge = graph._edges.get(key)
 
@@ -788,8 +928,16 @@ def _compute_sync_diff(
             if existing_edge.metadata != merged_meta:
                 edges_to_update.append(dict(item))
 
+    if protected_ids:
+        for key in graph._edges:
+            if key[0] in protected_ids or key[1] in protected_ids:
+                desired_edge_keys.add(key)
+
     edges_to_prune: list[tuple[str, str, str]] = []
     nodes_to_prune: list[str] = []
+    nodes_to_tombstone: list[str] = []
+    tombstones_still_missing: list[str] = []
+    semantic_edges: dict[str, list[Edge]] = {}
     if prune:
         for key, edge in graph._edges.items():
             if (
@@ -801,10 +949,20 @@ def _compute_sync_diff(
                 edges_to_prune.append(key)
         for nid, node in graph._nodes.items():
             if (
-                node.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
-                and nid not in desired_node_ids
-                and nid not in legacy_migrations
+                not is_ast_managed(node.metadata)
+                or nid in desired_node_ids
+                or nid in legacy_migrations
+                or nid in protected_ids
             ):
+                continue
+            manual_edges = graph._semantic_incident_edges(nid)
+            if manual_edges:
+                semantic_edges[nid] = manual_edges
+                if is_tombstone(node):
+                    tombstones_still_missing.append(nid)
+                else:
+                    nodes_to_tombstone.append(nid)
+            else:
                 nodes_to_prune.append(nid)
 
     return {
@@ -814,6 +972,10 @@ def _compute_sync_diff(
         "edges_to_update": edges_to_update,
         "edges_to_prune": edges_to_prune,
         "nodes_to_prune": nodes_to_prune,
+        "nodes_to_tombstone": sorted(nodes_to_tombstone),
+        "tombstones_still_missing": sorted(tombstones_still_missing),
+        "semantic_edges": semantic_edges,
+        "collision_warnings": collision_warnings,
     }
 
 
@@ -897,20 +1059,26 @@ def apply_sync_scan(
             legacy_migrations=legacy_migrations,
             prune=prune,
             record_cycle_fallbacks=record_cycle_fallbacks,
+            failed_files=scan.failed_files,
         )
+        warnings.extend(diff["collision_warnings"])
 
         nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
         edges_to_upsert = [*diff["edges_to_create"], *diff["edges_to_update"]]
         edges_to_prune: list[tuple[str, str, str]] = diff["edges_to_prune"]
         nodes_to_prune: list[str] = diff["nodes_to_prune"]
+        nodes_to_tombstone: list[str] = diff["nodes_to_tombstone"]
+        at_risk = _semantic_edges_at_risk(graph, diff, dry_run=dry_run)
 
-        # Zero-clone fast path when nothing needs to be created, updated, migrated, or pruned
+        # Zero-clone fast path when nothing needs to be created, updated, migrated, pruned,
+        # or tombstoned (tombstones that are still missing are a no-op).
         if (
             not nodes_to_upsert
             and not edges_to_upsert
             and not legacy_migrations
             and not edges_to_prune
             and not nodes_to_prune
+            and not nodes_to_tombstone
         ):
             if not dry_run:
                 _save_initial_file(graph, storage)
@@ -925,11 +1093,16 @@ def apply_sync_scan(
                 "edges_updated": 0,
                 "nodes_pruned": 0,
                 "edges_pruned": 0,
+                "nodes_tombstoned": 0,
+                "nodes_revived": 0,
+                "semantic_edges_at_risk": at_risk,
                 "warnings": warnings,
             }
 
         staged = graph.clone()
-        nodes_created, nodes_updated = _apply_nodes_in_place(staged, nodes_to_upsert)
+        nodes_created, nodes_updated, nodes_revived = _apply_nodes_in_place(
+            staged, nodes_to_upsert
+        )
         edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
             staged,
             edges_to_upsert,
@@ -970,6 +1143,28 @@ def apply_sync_scan(
                     nodes_pruned += 1
                     edges_pruned += rem["removed_edges_count"]
 
+        nodes_tombstoned = 0
+        for nid in sorted(nodes_to_tombstone):
+            node = staged._nodes.get(nid)
+            if node is None:
+                continue
+            staged.update_node(
+                nid, metadata=_tombstone_metadata(node.metadata), merge_metadata=False
+            )
+            nodes_tombstoned += 1
+            warnings.append(
+                {
+                    "kind": "tombstoned_missing_on_disk",
+                    "node_id": nid,
+                    "semantic_edge_count": len(diff["semantic_edges"][nid]),
+                    "message": (
+                        f"File/class is missing on disk but has "
+                        f"{len(diff['semantic_edges'][nid])} manual edge(s); kept as tombstone. "
+                        "Re-link with kg_relink_node or retire with kg_remove_node."
+                    ),
+                }
+            )
+
         changed = (
             nodes_created > 0
             or nodes_updated > 0
@@ -977,6 +1172,8 @@ def apply_sync_scan(
             or edges_updated > 0
             or nodes_pruned > 0
             or edges_pruned > 0
+            or nodes_tombstoned > 0
+            or nodes_revived > 0
             or bool(legacy_migrations)
         )
 
@@ -1003,8 +1200,36 @@ def apply_sync_scan(
             "edges_updated": edges_updated,
             "nodes_pruned": nodes_pruned,
             "edges_pruned": edges_pruned,
+            "nodes_tombstoned": nodes_tombstoned,
+            "nodes_revived": nodes_revived,
+            "semantic_edges_at_risk": at_risk,
             "warnings": warnings,
         }
+
+
+def _semantic_edges_at_risk(
+    graph: LayeredKnowledgeGraph, diff: dict[str, Any], *, dry_run: bool
+) -> list[dict[str, Any]]:
+    """Describe manual edges attached to AST nodes that are missing on disk."""
+    entries: list[dict[str, Any]] = []
+    new_action = "would_tombstone" if dry_run else "tombstoned"
+    actions = [(nid, new_action) for nid in diff["nodes_to_tombstone"]]
+    actions.extend((nid, "still_missing") for nid in diff["tombstones_still_missing"])
+    for nid, action in actions:
+        edges = sorted(diff["semantic_edges"][nid], key=lambda e: (e.relation, e.source, e.target))
+        entries.append(
+            {
+                "node_id": nid,
+                "node_type": graph._nodes[nid].type.value,
+                "action": action,
+                "edges": [
+                    {"source": e.source, "relation": e.relation, "target": e.target}
+                    for e in edges
+                ],
+            }
+        )
+    entries.sort(key=lambda entry: entry["node_id"])
+    return entries
 
 
 def _save_initial_file(graph: LayeredKnowledgeGraph, storage: GraphStorage | None) -> None:

@@ -392,7 +392,7 @@ def test_mcp_tool_and_cli_integration(tmp_path: Path) -> None:
     db_path = tmp_path / "tool_sync.json"
 
     async def _run() -> None:
-        mcp, _ctx = create_server(db_path=db_path, strict_types=True)
+        mcp, _ctx = create_server(db_path=db_path, strict_types=True, workspace_root=tmp_path)
         raw = await mcp.call_tool(
             "kg_sync_python_ast",
             {"root_dir": str(tmp_path), "prune": False, "dry_run": False},

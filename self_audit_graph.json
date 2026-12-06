@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T16:43:22.914260+00:00",
+  "saved_at": "2026-12-06T16:51:03.435950+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -312,6 +312,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/models.py:WorkspaceViolationError",
+      "type": "class",
+      "description": "Raised when a filesystem path argument resolves outside the server's workspace root.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/registry.py",
       "type": "file",
       "description": "LayerRegistry for toggling packs and inspecting schema",
@@ -427,6 +435,22 @@
       "id": "tests",
       "type": "module",
       "description": "Pytest unit and live stdio integration test suite",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_ast_ownership.py",
+      "type": "file",
+      "description": "Regression tests for v0.3.1-d: AST-sync ownership, tombstones, relinking, and confinement.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_ast_ownership.py:_Counters",
+      "type": "class",
+      "description": "Class _Counters in tests/test_ast_ownership.py",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -927,7 +951,47 @@
     },
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py",
+      "target": "src/kg_mcp/storage.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1420,6 +1484,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:WorkspaceViolationError",
+      "target": "src/kg_mcp/models.py:KGError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "Req_ASTAutoSync",
       "target": "Req_KG_MCP",
       "relation": "part_of",
@@ -1708,6 +1780,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:WorkspaceViolationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/registry.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -1814,6 +1894,22 @@
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_ownership.py:_Counters",
+      "target": "tests/test_ast_ownership.py",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"

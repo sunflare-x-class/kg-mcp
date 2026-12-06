@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from kg_mcp.engine import LayeredKnowledgeGraph
-from kg_mcp.models import KGError
+from kg_mcp.models import GraphValidationError, KGError
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
@@ -53,8 +53,14 @@ def create_server(
     log_max_bytes: int = DEFAULT_LOG_MAX_BYTES,
     log_backup_count: int = DEFAULT_LOG_BACKUP_COUNT,
     log_verbose: bool = False,
+    workspace_root: str | Path | None = None,
 ) -> tuple[MCPServer, ToolContext]:
-    """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage."""
+    """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
+
+    ``workspace_root`` confines ``kg_sync_python_ast``; it defaults to the current working
+    directory and must be an existing directory.
+    """
+    resolved_workspace = _resolve_workspace_root(workspace_root)
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
     registry = LayerRegistry(enabled_packs=layers)
     graph = LayeredKnowledgeGraph(registry=registry, strict_types=strict_types)
@@ -84,7 +90,12 @@ def create_server(
             telemetry.verbose,
         )
 
-    ctx = ToolContext(graph=graph, storage=storage, telemetry=telemetry)
+    ctx = ToolContext(
+        graph=graph,
+        storage=storage,
+        telemetry=telemetry,
+        workspace_root=resolved_workspace,
+    )
     mcp = MCPServer("kg-mcp")
 
     register_crud_tools(mcp, ctx)
@@ -93,6 +104,26 @@ def create_server(
     register_sync_tools(mcp, ctx)
 
     return mcp, ctx
+
+
+def _resolve_workspace_root(workspace_root: str | Path | None) -> Path:
+    """Resolve the workspace root strictly; it must be an existing directory."""
+    raw = Path(workspace_root) if workspace_root is not None else Path.cwd()
+    try:
+        resolved = raw.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise GraphValidationError(
+            f"Workspace root '{raw}' does not exist or cannot be resolved: {exc}"
+        ) from exc
+    if not resolved.is_dir():
+        raise GraphValidationError(f"Workspace root '{resolved}' is not a directory.")
+    if resolved == Path(resolved.anchor):
+        logger.warning(
+            "Workspace root is the filesystem root '%s'; kg_sync_python_ast confinement is "
+            "ineffective.",
+            resolved,
+        )
+    return resolved
 
 
 def _log_startup_warnings(graph: LayeredKnowledgeGraph) -> None:
@@ -136,6 +167,14 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=None,
         help="Enforce allowed_sources and allowed_targets NodeTypes on edges. Overrides KG_MCP_STRICT_TYPES.",
+    )
+    parser.add_argument(
+        "--workspace-root",
+        default=None,
+        help=(
+            "Directory that kg_sync_python_ast root_dir must resolve inside. Overrides "
+            "KG_MCP_WORKSPACE_ROOT (default: the current working directory)."
+        ),
     )
     parser.add_argument(
         "--log-path",
@@ -208,6 +247,12 @@ def main(argv: list[str] | None = None) -> None:
     else:
         resolved_log_verbose = _parse_bool_env(os.environ.get("KG_MCP_LOG_VERBOSE"))
 
+    resolved_workspace_root = (
+        args.workspace_root
+        if args.workspace_root is not None
+        else (os.environ.get("KG_MCP_WORKSPACE_ROOT") or None)
+    )
+
     try:
         mcp, ctx = create_server(
             db_path=resolved_db_path,
@@ -217,6 +262,7 @@ def main(argv: list[str] | None = None) -> None:
             log_max_bytes=resolved_log_max_bytes,
             log_backup_count=resolved_log_backup_count,
             log_verbose=resolved_log_verbose,
+            workspace_root=resolved_workspace_root,
         )
     except KGError as exc:
         logger.error("kg-mcp failed to start: %s", exc)

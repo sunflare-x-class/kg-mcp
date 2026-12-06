@@ -98,6 +98,25 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
+    def kg_relink_node(
+        old_node_id: str,
+        new_node_id: str,
+        remove_old: bool = True,
+    ) -> dict[str, Any]:
+        """Move a node's manual (non-AST) edges onto another node in one atomic, persisted step.
+
+        Use it to re-attach requirements/tests after a rename, e.g. from a tombstoned
+        (status='missing_on_disk') file to its new path. Live edges are re-validated
+        (acyclicity, strict types); edges that would become self-loops stay on old_node_id and
+        are listed in edges_skipped. remove_old=True (default) then deletes old_node_id.
+        """
+        staged, summary = ctx.graph.stage_relink_node(old_node_id, new_node_id, remove_old)
+        ctx.commit_staged(staged)
+        return {"ok": True, **summary}
+
+    @mcp.tool()
+    @instrument_tool(ctx)
+    @guarded_tool(ctx)
     def kg_list_schema() -> dict[str, Any]:
         """List active layer packs, supported node types, and relation acyclicity rules."""
         schema = ctx.graph.registry.describe_schema()

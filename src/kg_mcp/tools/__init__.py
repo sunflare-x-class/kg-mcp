@@ -47,6 +47,7 @@ class ToolContext:
     graph: LayeredKnowledgeGraph
     storage: GraphStorage
     telemetry: TelemetryLogger = field(default_factory=TelemetryLogger)
+    workspace_root: Path = field(default_factory=lambda: Path.cwd().resolve())
 
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
