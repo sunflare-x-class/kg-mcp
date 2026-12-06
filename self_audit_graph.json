@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T13:17:08.597684+00:00",
+  "saved_at": "2026-12-06T14:18:59.905024+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -19,6 +19,12 @@
       "id": "Req_AtomicPersistence",
       "type": "requirement",
       "description": "Atomic JSON persistence with auto-load and auto-save",
+      "metadata": {}
+    },
+    {
+      "id": "Req_InspectionEfficiency",
+      "type": "requirement",
+      "description": "Shortest-path search (kg_find_path), compact inspection payloads, structural search predicates, and cycle-fallback AST sync",
       "metadata": {}
     },
     {
@@ -43,6 +49,12 @@
       "id": "Req_PerLayerAcyclicity",
       "type": "requirement",
       "description": "Real-time per-layer cycle rejection while allowing cross-layer & cyclic loops",
+      "metadata": {}
+    },
+    {
+      "id": "Req_SmartContextRanking",
+      "type": "requirement",
+      "description": "Target-degree affinity context ranking, relation weights, and task focus presets",
       "metadata": {}
     },
     {
@@ -1024,6 +1036,12 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py:ScanResult",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -1031,7 +1049,19 @@
     },
     {
       "source": "src/kg_mcp/engine.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
       "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "Req_SmartContextRanking",
       "relation": "implements",
       "metadata": {}
     },
@@ -1127,6 +1157,12 @@
     },
     {
       "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "Req_MCPToolSurface",
       "relation": "implements",
       "metadata": {}
@@ -1134,6 +1170,18 @@
     {
       "source": "src/kg_mcp/tools/context_tools.py",
       "target": "Req_MCPToolSurface",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/context_tools.py",
+      "target": "Req_SmartContextRanking",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "Req_InspectionEfficiency",
       "relation": "implements",
       "metadata": {}
     },
@@ -1146,6 +1194,12 @@
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "Req_ASTAutoSync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "Req_InspectionEfficiency",
       "relation": "implements",
       "metadata": {}
     },
@@ -1202,6 +1256,12 @@
       "metadata": {}
     },
     {
+      "source": "Req_InspectionEfficiency",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
       "source": "Req_MCPToolSurface",
       "target": "Req_KG_MCP",
       "relation": "part_of",
@@ -1215,6 +1275,12 @@
     },
     {
       "source": "Req_PerLayerAcyclicity",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_SmartContextRanking",
       "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
@@ -1600,8 +1666,26 @@
       "metadata": {}
     },
     {
+      "source": "tests/test_ast_sync.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
       "source": "tests/test_engine.py",
       "target": "Req_PerLayerAcyclicity",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_engine.py",
+      "target": "Req_SmartContextRanking",
       "relation": "supports",
       "metadata": {}
     },
@@ -1613,7 +1697,19 @@
     },
     {
       "source": "tests/test_mcp_tools.py",
+      "target": "Req_InspectionEfficiency",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
       "target": "Req_MCPToolSurface",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_mcp_tools.py",
+      "target": "Req_SmartContextRanking",
       "relation": "supports",
       "metadata": {}
     },

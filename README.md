@@ -67,16 +67,23 @@ Summarize a recorded telemetry session:
 .venv/bin/python -m kg_mcp.telemetry --log-path ./kg_telemetry.jsonl
 ```
 
-## MCP Tools
+## MCP Tools (18 Tools)
 
-- **CRUD, Batch & Inspection:** `kg_add_node`, `kg_remove_node`, `kg_add_edge`, `kg_remove_edge`, `kg_upsert_batch`, `kg_get_node`, `kg_update_node`, `kg_search_nodes`, `kg_list_schema`
-- **Analysis:** `kg_topological_sort`, `kg_get_ancestors`, `kg_get_descendants`, `kg_analyze_blast_radius`, `kg_graph_stats`
+- **CRUD, Batch & Inspection:**
+  - `kg_add_node`, `kg_remove_node`, `kg_add_edge`, `kg_remove_edge`, `kg_upsert_batch`, `kg_update_node`, `kg_list_schema`
+  - `kg_get_node(node_id, include_edges="limited", edge_limit=20, relations=None)`: compact inspection with `parent_id`, `degree_summary`, `edges_omitted`, and boilerplate metadata omission in `"limited"` mode (`"summary"` / `"limited"` / `"full"`).
+  - `kg_search_nodes(query="", node_type=None, limit=25, has_relation=None, missing_relation=None, min_degree=None, max_degree=None, sort_by="id", include_parent=True)`: text + structural predicate filtering and degree sorting.
+- **Analysis:**
+  - `kg_topological_sort(relation, subset_nodes=None)`: deterministic topological sort with optional transitivity-preserving `subset_nodes` projection.
+  - `kg_get_ancestors(node_id, relation, max_depth=None)` (includes `types_summary`), `kg_get_descendants(node_id, relation, max_depth=None)`, `kg_graph_stats()`
+  - `kg_analyze_blast_radius(node_id, compact=True)`: compact `affected_by_hop` summary by default (`compact=False` for full verbose `affected_nodes`).
+  - `kg_find_path(source_id, target_id, relations=None, exclude_relations=None, direction="outgoing", max_hops=6, top_k=3)`: shortest/top-k path search with compact unreachable diagnostics (`visited_count`, `source_degree`, `target_degree`, `reverse_reachable`, `diagnostic`).
 - **Traceability & Hub-Safe Context:**
   - `kg_trace_requirement_coverage(requirement_id, require_tests=False)`: optionally requires both `implements` and `supports` edges per leaf requirement, reporting `unimplemented_gaps` and `untested_gaps`.
-  - `kg_export_context(seed_node_id, max_hops=2, relations=None, exclude_relations=None, direction="both", max_nodes=25)`: hub-safe neighborhood export with relation exclusion, traversal direction, and node budget cap.
+  - `kg_export_context(seed_node_id, max_hops=2, relations=None, exclude_relations=None, direction="both", max_nodes=25, ranking_mode="bfs", focus="default", target_dampening_alpha=0.75)`: hub-safe neighborhood export supporting `ranking_mode` (`"bfs"`, `"dampened"`, `"multipath"`, `"affinity"`), `target_dampening_alpha`, and `focus` presets (`"default"`, `"runtime"`, `"requirements"`, `"impact"`).
 - **Python AST Auto-Sync:**
-  - `kg_sync_python_ast(root_dir=".", prune=False, dry_run=False, include_type_checking=False)`: deterministically syncs packages, files, classes, imports (`depends_on`), and internal class inheritance (`inherits_from`) while preserving all agent-authored semantic nodes and edges.
-  - CLI / Git-hook mode: `.venv/bin/python -m kg_mcp.ast_sync --root . --db-path ./kg_state.json [--prune] [--dry-run]`
+  - `kg_sync_python_ast(root_dir=".", prune=False, dry_run=False, include_type_checking=False, record_cycle_fallbacks=True)`: deterministically syncs packages, files, classes, imports (`depends_on`, with optional `related_to` `cycle_fallback` edges for circular imports), and internal class inheritance (`inherits_from`) while preserving all agent-authored semantic nodes and edges.
+  - CLI / Git-hook mode: `.venv/bin/python -m kg_mcp.ast_sync --root . --db-path ./kg_state.json [--prune] [--dry-run] [--no-cycle-fallbacks]`
 
 ## Node ID Conventions
 

@@ -94,3 +94,14 @@ Eliminated per-edge `staged.clone()` inside `_apply_edges_with_cycle_resilience`
 | `v0.2.9-stepB` (`affinity`, `alpha=0.75`, `cf_w=0.5`) | `0.7571` | `0.1122` | `0.0860` | `0.589` | `0.6325` | `0.1501` | `0.0316` | `1,099.83` | `0.4677` | Clears `k25` Recall (`0.7571 >= 0.756`) and cuts HubPoll (`0.0860`) |
 | `v0.2.9-stepB` (`affinity`, `alpha=1.00`, `cf_w=0.3`) | `0.7451` | `0.1097` | `0.0583` | `0.593` | `0.6245` | `0.1476` | `0.0219` | `1,065.21` | `0.4718` | `k25` HubPoll `0.0583 <= 0.066` |
 | `v0.2.9-stepB` (`affinity`, `alpha=1.00`, `cf_w=0.5`) | `0.7426` | `0.1095` | `0.0475` | `0.648` | `0.6270` | `0.1482` | `0.0216` | `1,076.00` | `0.4677` | Lowest HubPoll (`0.0475`, `-56.8%` vs `v0.2.3`) |
+
+---
+
+### `v0.3.0` Release Summary (`benchmarks/results/v030_release.json`)
+
+- **Locked Defaults:** `ranking_mode="bfs"` (with `"affinity"`, `"dampened"`, `"multipath"` opt-in; `target_dampening_alpha=0.75`), `focus="default"`, `record_cycle_fallbacks=True`, `include_edges="limited"`, `compact=True`, `limit=25`.
+- **Tier 1 (359 Queries, default `bfs`):**
+  - Frozen `v0.2.3` graphs (`v030_tier1.json`): `k25` R=`0.756`, P=`0.113`, HubPoll=`0.110`, P95=`0.35 ms` (`-37.4%` vs `v0.2.3` `0.559 ms`); `k15` R=`0.616`, P=`0.147`, Tok=`1,044.9`.
+  - `graphs_v029` (`v030_tier1_v029graphs.json`, with `cycle_fallback` edges): `k25` R=`0.770` (`+0.014`), P=`0.114`, HubPoll=`0.098` (`-10.9%`), P95=`0.39 ms`; `k15` R=`0.622`, P=`0.148`, HubPoll=`0.055`.
+- **Tier 2 (Full 18 Tasks, `v030_tier2.json`):** Exact-Match **`1.000` (18/18)**, Mean F1 **`1.000`**, Total Calls **`30`** (`1.67` mean, `-28.6%` vs `v0.2.3` `42` calls / `2.33` mean), `0` errors (`0.0%`), `0` non-MCP leaks, Total Tokens **`8,129`** (`451.6` mean, **`-78.7%`** vs `v0.2.3` `38,091` / `2,116.2`); T3 (3 tasks) **`1.00` mean calls**, **`506` total / `168.7` mean tokens** (`-93.3%` vs `v0.2.3` `2,523.0`).
+- **Self-Audit (`self_audit_graph.json`):** `57` nodes, `174` edges, `0` orphans, `Req_KG_MCP` (`require_tests=True`) **`100.0%` coverage** (`8` leaf requirements including `Req_SmartContextRanking` and `Req_InspectionEfficiency`), warm sync `changed == False`.

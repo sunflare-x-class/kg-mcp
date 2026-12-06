@@ -1,0 +1,2 @@
+{"ts":"2026-12-06T14:20:51.812Z","session_id":"466af0b8","tool":"kg_analyze_blast_radius","duration_ms":0.23,"ok":true,"error_type":null,"response_chars":1828,"summary":{"total_affected":17},"args_preview":"{\"node_id\":\"rich/panel.py\",\"compact\":true}"}
+{"ts":"2026-12-06T14:20:51.881Z","session_id":"466af0b8","tool":"kg_get_node","duration_ms":0.16,"ok":true,"error_type":null,"response_chars":370,"summary":{},"args_preview":"{\"node_id\":\"rich/panel.py\",\"include_edges\":\"summary\",\"edge_limit\":20,\"relations\":null}"}
