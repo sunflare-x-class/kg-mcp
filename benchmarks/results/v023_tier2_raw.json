@@ -1,0 +1,1107 @@
+{
+  "kg_mcp_version": "0.2.3",
+  "model": "gemini-4-hydrogen-medium",
+  "total_tasks": 18,
+  "results": [
+    {
+      "task_id": "fastapi_T1",
+      "repo": "fastapi",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "995e9d13-893a-4b97-aa36-c818f9cc4183",
+      "duration_seconds": 25.75547601,
+      "wall_seconds": 29.25,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 28585,
+        "output_tokens": 2164,
+        "thinking_tokens": 1008,
+        "cache_read_tokens": 79429,
+        "total_tokens": 30749
+      },
+      "structured_output": null,
+      "response": "{\"affected_files\": [\"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/openapi/models.py\", \"fastapi/openapi/utils.py\", \"fastapi/param_functions.py\", \"fastapi/routing.py\", \"fastapi/utils.py\", \"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/exception_handlers.py\", \"fastapi/openapi/docs.py\", \"fastapi/security/api_key.py\", \"fastapi/security/base.py\", \"fastapi/security/http.py\", \"fastapi/security/oauth2.py\", \"fastapi/security/open_id_connect_url.py\", \"fastapi/_body_limit.py\", \"fastapi/security/__init__.py\"]}\n{\"affected_files\": [\"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/openapi/models.py\", \"fastapi/openapi/utils.py\", \"fastapi/param_functions.py\", \"fastapi/routing.py\", \"fastapi/utils.py\", \"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/exception_handlers.py\", \"fastapi/openapi/docs.py\", \"fastapi/security/api_key.py\", \"fastapi/security/base.py\", \"fastapi/security/http.py\", \"fastapi/security/oauth2.py\", \"fastapi/security/open_id_connect_url.py\", \"fastapi/_body_limit.py\", \"fastapi/security/__init__.py\"]}\n{\"affected_files\": [\"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/openapi/models.py\", \"fastapi/openapi/utils.py\", \"fastapi/param_functions.py\", \"fastapi/routing.py\", \"fastapi/utils.py\", \"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/exception_handlers.py\", \"fastapi/openapi/docs.py\", \"fastapi/security/api_key.py\", \"fastapi/security/base.py\", \"fastapi/security/http.py\", \"fastapi/security/oauth2.py\", \"fastapi/security/open_id_connect_url.py\", \"fastapi/_body_limit.py\", \"fastapi/security/__init__.py\"]}\n{\"affected_files\": [\"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/openapi/models.py\", \"fastapi/openapi/utils.py\", \"fastapi/param_functions.py\", \"fastapi/routing.py\", \"fastapi/utils.py\", \"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/exception_handlers.py\", \"fastapi/openapi/docs.py\", \"fastapi/security/api_key.py\", \"fastapi/security/base.py\", \"fastapi/security/http.py\", \"fastapi/security/oauth2.py\", \"fastapi/security/open_id_connect_url.py\", \"fastapi/_body_limit.py\", \"fastapi/security/__init__.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T1.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T1.jsonl",
+        "total_calls": 3,
+        "sessions_count": 1,
+        "ok_calls": 3,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 7892,
+        "total_response_tokens_char4": 1973,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_analyze_blast_radius": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.11,
+            "p95_ms": 0.11,
+            "avg_response_chars": 6573.0
+          },
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.14,
+            "p95_ms": 0.14,
+            "avg_response_chars": 1107.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.18,
+            "p95_ms": 0.18,
+            "avg_response_chars": 212.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 8,
+        "allowed": 8,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "fastapi_T2",
+      "repo": "fastapi",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "22448d87-6404-431f-888f-fc94617fcbba",
+      "duration_seconds": 38.85407052,
+      "wall_seconds": 43.45,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27725,
+        "output_tokens": 2305,
+        "thinking_tokens": 1044,
+        "cache_read_tokens": 68671,
+        "total_tokens": 30030
+      },
+      "structured_output": null,
+      "response": "{\n  \"subclasses\": [\n    \"fastapi/security/api_key.py:APIKeyBase\",\n    \"fastapi/security/http.py:HTTPBase\",\n    \"fastapi/security/oauth2.py:OAuth2\",\n    \"fastapi/security/open_id_connect_url.py:OpenIdConnect\",\n    \"fastapi/security/api_key.py:APIKeyCookie\",\n    \"fastapi/security/api_key.py:APIKeyHeader\",\n    \"fastapi/security/api_key.py:APIKeyQuery\",\n    \"fastapi/security/http.py:HTTPBasic\",\n    \"fastapi/security/http.py:HTTPBearer\",\n    \"fastapi/security/http.py:HTTPDigest\",\n    \"fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer\",\n    \"fastapi/security/oauth2.py:OAuth2PasswordBearer\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"fastapi/security/api_key.py:APIKeyBase\",\n    \"fastapi/security/http.py:HTTPBase\",\n    \"fastapi/security/oauth2.py:OAuth2\",\n    \"fastapi/security/open_id_connect_url.py:OpenIdConnect\",\n    \"fastapi/security/api_key.py:APIKeyCookie\",\n    \"fastapi/security/api_key.py:APIKeyHeader\",\n    \"fastapi/security/api_key.py:APIKeyQuery\",\n    \"fastapi/security/http.py:HTTPBasic\",\n    \"fastapi/security/http.py:HTTPBearer\",\n    \"fastapi/security/http.py:HTTPDigest\",\n    \"fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer\",\n    \"fastapi/security/oauth2.py:OAuth2PasswordBearer\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"fastapi/security/api_key.py:APIKeyBase\",\n    \"fastapi/security/http.py:HTTPBase\",\n    \"fastapi/security/oauth2.py:OAuth2\",\n    \"fastapi/security/open_id_connect_url.py:OpenIdConnect\",\n    \"fastapi/security/api_key.py:APIKeyCookie\",\n    \"fastapi/security/api_key.py:APIKeyHeader\",\n    \"fastapi/security/api_key.py:APIKeyQuery\",\n    \"fastapi/security/http.py:HTTPBasic\",\n    \"fastapi/security/http.py:HTTPBearer\",\n    \"fastapi/security/http.py:HTTPDigest\",\n    \"fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer\",\n    \"fastapi/security/oauth2.py:OAuth2PasswordBearer\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"fastapi/security/api_key.py:APIKeyBase\",\n    \"fastapi/security/http.py:HTTPBase\",\n    \"fastapi/security/oauth2.py:OAuth2\",\n    \"fastapi/security/open_id_connect_url.py:OpenIdConnect\",\n    \"fastapi/security/api_key.py:APIKeyCookie\",\n    \"fastapi/security/api_key.py:APIKeyHeader\",\n    \"fastapi/security/api_key.py:APIKeyQuery\",\n    \"fastapi/security/http.py:HTTPBasic\",\n    \"fastapi/security/http.py:HTTPBearer\",\n    \"fastapi/security/http.py:HTTPDigest\",\n    \"fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer\",\n    \"fastapi/security/oauth2.py:OAuth2PasswordBearer\"\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T2.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T2.jsonl",
+        "total_calls": 3,
+        "sessions_count": 1,
+        "ok_calls": 3,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 1819,
+        "total_response_tokens_char4": 455,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.03,
+            "p95_ms": 0.03,
+            "avg_response_chars": 652.0
+          },
+          "kg_get_node": {
+            "calls": 2,
+            "errors": 0,
+            "avg_ms": 0.15,
+            "p95_ms": 0.16,
+            "avg_response_chars": 583.5
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 7,
+        "allowed": 7,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "fastapi_T3",
+      "repo": "fastapi",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "35069801-4d13-47c1-9e17-2abccf370b77",
+      "duration_seconds": 26.860187303,
+      "wall_seconds": 30.59,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 28551,
+        "output_tokens": 2116,
+        "thinking_tokens": 1357,
+        "cache_read_tokens": 84562,
+        "total_tokens": 30667
+      },
+      "structured_output": null,
+      "response": "{\"path\": [\"fastapi/__init__.py\", \"fastapi/routing.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/routing.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/routing.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_compat/shared.py\"]}\n{\"path\": [\"fastapi/__init__.py\", \"fastapi/routing.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_compat/shared.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T3.jsonl",
+        "total_calls": 7,
+        "sessions_count": 1,
+        "ok_calls": 7,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 9296,
+        "total_response_tokens_char4": 2324,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_descendants": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.04,
+            "p95_ms": 0.04,
+            "avg_response_chars": 1087.0
+          },
+          "kg_get_node": {
+            "calls": 6,
+            "errors": 0,
+            "avg_ms": 0.15,
+            "p95_ms": 0.27,
+            "avg_response_chars": 1368.17
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 11,
+        "allowed": 11,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "fastapi_T4",
+      "repo": "fastapi",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "121087cd-6133-4334-8558-7480b1111ff2",
+      "duration_seconds": 19.267338105,
+      "wall_seconds": 22.92,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 25309,
+        "output_tokens": 2168,
+        "thinking_tokens": 1354,
+        "cache_read_tokens": 59488,
+        "total_tokens": 27477
+      },
+      "structured_output": null,
+      "response": "{\"prerequisites\": [\"fastapi/_body_limit.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_form_limits.py\", \"fastapi/datastructures.py\", \"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/exceptions.py\", \"fastapi/params.py\", \"fastapi/sse.py\", \"fastapi/telemetry/_api.py\", \"fastapi/types.py\", \"fastapi/utils.py\"], \"dependents\": [\"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/openapi/utils.py\"]}\n{\"prerequisites\": [\"fastapi/_body_limit.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_form_limits.py\", \"fastapi/datastructures.py\", \"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/exceptions.py\", \"fastapi/params.py\", \"fastapi/sse.py\", \"fastapi/telemetry/_api.py\", \"fastapi/types.py\", \"fastapi/utils.py\"], \"dependents\": [\"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/openapi/utils.py\"]}\n{\"prerequisites\": [\"fastapi/_body_limit.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_form_limits.py\", \"fastapi/datastructures.py\", \"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/exceptions.py\", \"fastapi/params.py\", \"fastapi/sse.py\", \"fastapi/telemetry/_api.py\", \"fastapi/types.py\", \"fastapi/utils.py\"], \"dependents\": [\"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/openapi/utils.py\"]}\n{\"prerequisites\": [\"fastapi/_body_limit.py\", \"fastapi/_compat/__init__.py\", \"fastapi/_form_limits.py\", \"fastapi/datastructures.py\", \"fastapi/dependencies/models.py\", \"fastapi/dependencies/utils.py\", \"fastapi/encoders.py\", \"fastapi/exceptions.py\", \"fastapi/params.py\", \"fastapi/sse.py\", \"fastapi/telemetry/_api.py\", \"fastapi/types.py\", \"fastapi/utils.py\"], \"dependents\": [\"fastapi/__init__.py\", \"fastapi/applications.py\", \"fastapi/openapi/utils.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T4.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T4.jsonl",
+        "total_calls": 1,
+        "sessions_count": 1,
+        "ok_calls": 1,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 2821,
+        "total_response_tokens_char4": 705,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.15,
+            "p95_ms": 0.15,
+            "avg_response_chars": 2821.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 5,
+        "allowed": 5,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "fastapi_T5",
+      "repo": "fastapi",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "dcd794a4-3e4d-47ac-9c6d-e4a7eda5734a",
+      "duration_seconds": 23.859886081,
+      "wall_seconds": 27.44,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 25121,
+        "output_tokens": 1540,
+        "thinking_tokens": 968,
+        "cache_read_tokens": 66857,
+        "total_tokens": 26661
+      },
+      "structured_output": null,
+      "response": "{\"order\": [\"fastapi/_body_limit.py\", \"fastapi/openapi/utils.py\", \"fastapi/__init__.py\"]}\n{\"order\": [\"fastapi/_body_limit.py\", \"fastapi/openapi/utils.py\", \"fastapi/__init__.py\"]}\n{\"order\": [\"fastapi/_body_limit.py\", \"fastapi/openapi/utils.py\", \"fastapi/__init__.py\"]}\n{\"order\": [\"fastapi/_body_limit.py\", \"fastapi/openapi/utils.py\", \"fastapi/__init__.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T5.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T5.jsonl",
+        "total_calls": 7,
+        "sessions_count": 1,
+        "ok_calls": 7,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 7043,
+        "total_response_tokens_char4": 1761,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_descendants": {
+            "calls": 3,
+            "errors": 0,
+            "avg_ms": 0.04,
+            "p95_ms": 0.05,
+            "avg_response_chars": 794.0
+          },
+          "kg_get_node": {
+            "calls": 3,
+            "errors": 0,
+            "avg_ms": 0.3,
+            "p95_ms": 0.57,
+            "avg_response_chars": 1125.0
+          },
+          "kg_topological_sort": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.12,
+            "p95_ms": 0.12,
+            "avg_response_chars": 1286.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 8,
+        "allowed": 8,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "fastapi_T6",
+      "repo": "fastapi",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "32f98b05-3c74-4c52-b078-5eeed1db8369",
+      "duration_seconds": 33.007243888,
+      "wall_seconds": 36.69,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27674,
+        "output_tokens": 3981,
+        "thinking_tokens": 1747,
+        "cache_read_tokens": 79698,
+        "total_tokens": 31655
+      },
+      "structured_output": null,
+      "response": "{\n  \"matches\": [\n    {\n      \"class_id\": \"fastapi/background.py:BackgroundTasks\",\n      \"file_id\": \"fastapi/background.py\"\n    },\n    {\n      \"class_id\": \"fastapi/exceptions.py:ResponseValidationError\",\n      \"file_id\": \"fastapi/exceptions.py\"\n    },\n    {\n      \"class_id\": \"fastapi/openapi/models.py:Response\",\n      \"file_id\": \"fastapi/openapi/models.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:ORJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:UJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_OrjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_UjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/sse.py:EventSourceResponse\",\n      \"file_id\": \"fastapi/sse.py\"\n    },\n    {\n      \"class_id\": \"fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware\",\n      \"file_id\": \"fastapi/telemetry/_asgi.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"fastapi/background.py:BackgroundTasks\",\n      \"file_id\": \"fastapi/background.py\"\n    },\n    {\n      \"class_id\": \"fastapi/exceptions.py:ResponseValidationError\",\n      \"file_id\": \"fastapi/exceptions.py\"\n    },\n    {\n      \"class_id\": \"fastapi/openapi/models.py:Response\",\n      \"file_id\": \"fastapi/openapi/models.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:ORJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:UJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_OrjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_UjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/sse.py:EventSourceResponse\",\n      \"file_id\": \"fastapi/sse.py\"\n    },\n    {\n      \"class_id\": \"fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware\",\n      \"file_id\": \"fastapi/telemetry/_asgi.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"fastapi/background.py:BackgroundTasks\",\n      \"file_id\": \"fastapi/background.py\"\n    },\n    {\n      \"class_id\": \"fastapi/exceptions.py:ResponseValidationError\",\n      \"file_id\": \"fastapi/exceptions.py\"\n    },\n    {\n      \"class_id\": \"fastapi/openapi/models.py:Response\",\n      \"file_id\": \"fastapi/openapi/models.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:ORJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:UJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_OrjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_UjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/sse.py:EventSourceResponse\",\n      \"file_id\": \"fastapi/sse.py\"\n    },\n    {\n      \"class_id\": \"fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware\",\n      \"file_id\": \"fastapi/telemetry/_asgi.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"fastapi/background.py:BackgroundTasks\",\n      \"file_id\": \"fastapi/background.py\"\n    },\n    {\n      \"class_id\": \"fastapi/exceptions.py:ResponseValidationError\",\n      \"file_id\": \"fastapi/exceptions.py\"\n    },\n    {\n      \"class_id\": \"fastapi/openapi/models.py:Response\",\n      \"file_id\": \"fastapi/openapi/models.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:ORJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:UJSONResponse\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_OrjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/responses.py:_UjsonModule\",\n      \"file_id\": \"fastapi/responses.py\"\n    },\n    {\n      \"class_id\": \"fastapi/sse.py:EventSourceResponse\",\n      \"file_id\": \"fastapi/sse.py\"\n    },\n    {\n      \"class_id\": \"fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware\",\n      \"file_id\": \"fastapi/telemetry/_asgi.py\"\n    }\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_fastapi_fastapi_T6.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_fastapi_fastapi_T6.jsonl",
+        "total_calls": 11,
+        "sessions_count": 1,
+        "ok_calls": 11,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 5260,
+        "total_response_tokens_char4": 1315,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 9,
+            "errors": 0,
+            "avg_ms": 0.11,
+            "p95_ms": 0.14,
+            "avg_response_chars": 344.0
+          },
+          "kg_graph_stats": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.29,
+            "p95_ms": 0.29,
+            "avg_response_chars": 460.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.26,
+            "p95_ms": 0.26,
+            "avg_response_chars": 1704.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 14,
+        "allowed": 14,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T1",
+      "repo": "rich",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "114cf514-9816-4de0-b90c-69e172346d8b",
+      "duration_seconds": 25.156999059,
+      "wall_seconds": 28.24,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27788,
+        "output_tokens": 1949,
+        "thinking_tokens": 944,
+        "cache_read_tokens": 79392,
+        "total_tokens": 29737
+      },
+      "structured_output": null,
+      "response": "{\"affected_files\": [\"rich/__main__.py\", \"rich/_inspect.py\", \"rich/align.py\", \"rich/box.py\", \"rich/diagnose.py\", \"rich/layout.py\", \"rich/live.py\", \"rich/progress.py\", \"rich/tree.py\", \"rich/__init__.py\", \"rich/columns.py\", \"rich/markdown.py\", \"rich/spinner.py\", \"rich/_windows.py\", \"rich/logging.py\", \"rich/padding.py\", \"rich/prompt.py\"]}\n{\"affected_files\": [\"rich/__main__.py\", \"rich/_inspect.py\", \"rich/align.py\", \"rich/box.py\", \"rich/diagnose.py\", \"rich/layout.py\", \"rich/live.py\", \"rich/progress.py\", \"rich/tree.py\", \"rich/__init__.py\", \"rich/columns.py\", \"rich/markdown.py\", \"rich/spinner.py\", \"rich/_windows.py\", \"rich/logging.py\", \"rich/padding.py\", \"rich/prompt.py\"]}\n{\"affected_files\": [\"rich/__main__.py\", \"rich/_inspect.py\", \"rich/align.py\", \"rich/box.py\", \"rich/diagnose.py\", \"rich/layout.py\", \"rich/live.py\", \"rich/progress.py\", \"rich/tree.py\", \"rich/__init__.py\", \"rich/columns.py\", \"rich/markdown.py\", \"rich/spinner.py\", \"rich/_windows.py\", \"rich/logging.py\", \"rich/padding.py\", \"rich/prompt.py\"]}\n{\"affected_files\": [\"rich/__main__.py\", \"rich/_inspect.py\", \"rich/align.py\", \"rich/box.py\", \"rich/diagnose.py\", \"rich/layout.py\", \"rich/live.py\", \"rich/progress.py\", \"rich/tree.py\", \"rich/__init__.py\", \"rich/columns.py\", \"rich/markdown.py\", \"rich/spinner.py\", \"rich/_windows.py\", \"rich/logging.py\", \"rich/padding.py\", \"rich/prompt.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T1.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T1.jsonl",
+        "total_calls": 3,
+        "sessions_count": 1,
+        "ok_calls": 3,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 5722,
+        "total_response_tokens_char4": 1430,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_analyze_blast_radius": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.1,
+            "p95_ms": 0.1,
+            "avg_response_chars": 4055.0
+          },
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.24,
+            "p95_ms": 0.24,
+            "avg_response_chars": 1483.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.21,
+            "p95_ms": 0.21,
+            "avg_response_chars": 184.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 9,
+        "allowed": 9,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T2",
+      "repo": "rich",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "942224a4-b7e2-4962-8a31-dd63730be661",
+      "duration_seconds": 34.805713655,
+      "wall_seconds": 37.74,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 38937,
+        "output_tokens": 2720,
+        "thinking_tokens": 1774,
+        "cache_read_tokens": 60040,
+        "total_tokens": 41657
+      },
+      "structured_output": null,
+      "response": "{\"subclasses\": [\"rich/progress.py:BarColumn\", \"rich/progress.py:DownloadColumn\", \"rich/progress.py:FileSizeColumn\", \"rich/progress.py:MofNCompleteColumn\", \"rich/progress.py:RenderableColumn\", \"rich/progress.py:SpinnerColumn\", \"rich/progress.py:TaskProgressColumn\", \"rich/progress.py:TextColumn\", \"rich/progress.py:TimeElapsedColumn\", \"rich/progress.py:TimeRemainingColumn\", \"rich/progress.py:TotalFileSizeColumn\", \"rich/progress.py:TransferSpeedColumn\"]}\n{\"subclasses\": [\"rich/progress.py:BarColumn\", \"rich/progress.py:DownloadColumn\", \"rich/progress.py:FileSizeColumn\", \"rich/progress.py:MofNCompleteColumn\", \"rich/progress.py:RenderableColumn\", \"rich/progress.py:SpinnerColumn\", \"rich/progress.py:TaskProgressColumn\", \"rich/progress.py:TextColumn\", \"rich/progress.py:TimeElapsedColumn\", \"rich/progress.py:TimeRemainingColumn\", \"rich/progress.py:TotalFileSizeColumn\", \"rich/progress.py:TransferSpeedColumn\"]}\n{\"subclasses\": [\"rich/progress.py:BarColumn\", \"rich/progress.py:DownloadColumn\", \"rich/progress.py:FileSizeColumn\", \"rich/progress.py:MofNCompleteColumn\", \"rich/progress.py:RenderableColumn\", \"rich/progress.py:SpinnerColumn\", \"rich/progress.py:TaskProgressColumn\", \"rich/progress.py:TextColumn\", \"rich/progress.py:TimeElapsedColumn\", \"rich/progress.py:TimeRemainingColumn\", \"rich/progress.py:TotalFileSizeColumn\", \"rich/progress.py:TransferSpeedColumn\"]}\n{\"subclasses\": [\"rich/progress.py:BarColumn\", \"rich/progress.py:DownloadColumn\", \"rich/progress.py:FileSizeColumn\", \"rich/progress.py:MofNCompleteColumn\", \"rich/progress.py:RenderableColumn\", \"rich/progress.py:SpinnerColumn\", \"rich/progress.py:TaskProgressColumn\", \"rich/progress.py:TextColumn\", \"rich/progress.py:TimeElapsedColumn\", \"rich/progress.py:TimeRemainingColumn\", \"rich/progress.py:TotalFileSizeColumn\", \"rich/progress.py:TransferSpeedColumn\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T2.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T2.jsonl",
+        "total_calls": 3,
+        "sessions_count": 1,
+        "ok_calls": 3,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 2231,
+        "total_response_tokens_char4": 558,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.03,
+            "p95_ms": 0.03,
+            "avg_response_chars": 553.0
+          },
+          "kg_get_node": {
+            "calls": 2,
+            "errors": 0,
+            "avg_ms": 0.24,
+            "p95_ms": 0.29,
+            "avg_response_chars": 839.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 7,
+        "allowed": 7,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T3",
+      "repo": "rich",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "48c0c4b2-3348-4791-9aec-0068b98568ec",
+      "duration_seconds": 25.404795235,
+      "wall_seconds": 28.31,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 28698,
+        "output_tokens": 2543,
+        "thinking_tokens": 1776,
+        "cache_read_tokens": 89535,
+        "total_tokens": 31241
+      },
+      "structured_output": null,
+      "response": "{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n{\"path\": [\"rich/__init__.py\", \"rich/console.py\", \"rich/_emoji_replace.py\", \"rich/_emoji_codes.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T3.jsonl",
+        "total_calls": 7,
+        "sessions_count": 1,
+        "ok_calls": 7,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 10245,
+        "total_response_tokens_char4": 2561,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.04,
+            "p95_ms": 0.04,
+            "avg_response_chars": 792.0
+          },
+          "kg_get_descendants": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.05,
+            "p95_ms": 0.05,
+            "avg_response_chars": 1027.0
+          },
+          "kg_get_node": {
+            "calls": 5,
+            "errors": 0,
+            "avg_ms": 0.26,
+            "p95_ms": 0.46,
+            "avg_response_chars": 1685.2
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 11,
+        "allowed": 11,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T4",
+      "repo": "rich",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "c0ecce9b-ac08-4b77-b63b-179bbce25cda",
+      "duration_seconds": 28.30762947,
+      "wall_seconds": 31.36,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 28618,
+        "output_tokens": 4248,
+        "thinking_tokens": 1800,
+        "cache_read_tokens": 71720,
+        "total_tokens": 32866
+      },
+      "structured_output": null,
+      "response": "{\n  \"prerequisites\": [\n    \"rich/_emoji_replace.py\",\n    \"rich/_export_format.py\",\n    \"rich/_fileno.py\",\n    \"rich/_null_file.py\",\n    \"rich/cells.py\",\n    \"rich/control.py\",\n    \"rich/emoji.py\",\n    \"rich/errors.py\",\n    \"rich/highlighter.py\",\n    \"rich/json.py\",\n    \"rich/jupyter.py\",\n    \"rich/markup.py\",\n    \"rich/measure.py\",\n    \"rich/pager.py\",\n    \"rich/pretty.py\",\n    \"rich/protocol.py\",\n    \"rich/region.py\",\n    \"rich/rule.py\",\n    \"rich/scope.py\",\n    \"rich/screen.py\",\n    \"rich/segment.py\",\n    \"rich/status.py\",\n    \"rich/style.py\",\n    \"rich/styled.py\",\n    \"rich/terminal_theme.py\",\n    \"rich/text.py\",\n    \"rich/theme.py\",\n    \"rich/themes.py\",\n    \"rich/traceback.py\"\n  ],\n  \"dependents\": [\n    \"rich/__init__.py\",\n    \"rich/__main__.py\",\n    \"rich/_inspect.py\",\n    \"rich/_log_render.py\",\n    \"rich/_win32_console.py\",\n    \"rich/_wrap.py\",\n    \"rich/align.py\",\n    \"rich/ansi.py\",\n    \"rich/bar.py\",\n    \"rich/box.py\",\n    \"rich/color.py\",\n    \"rich/columns.py\",\n    \"rich/default_styles.py\",\n    \"rich/diagnose.py\",\n    \"rich/layout.py\",\n    \"rich/live.py\",\n    \"rich/live_render.py\",\n    \"rich/markdown.py\",\n    \"rich/palette.py\",\n    \"rich/panel.py\",\n    \"rich/progress.py\",\n    \"rich/progress_bar.py\",\n    \"rich/prompt.py\",\n    \"rich/spinner.py\",\n    \"rich/tree.py\"\n  ]\n}\n{\n  \"prerequisites\": [\n    \"rich/_emoji_replace.py\",\n    \"rich/_export_format.py\",\n    \"rich/_fileno.py\",\n    \"rich/_null_file.py\",\n    \"rich/cells.py\",\n    \"rich/control.py\",\n    \"rich/emoji.py\",\n    \"rich/errors.py\",\n    \"rich/highlighter.py\",\n    \"rich/json.py\",\n    \"rich/jupyter.py\",\n    \"rich/markup.py\",\n    \"rich/measure.py\",\n    \"rich/pager.py\",\n    \"rich/pretty.py\",\n    \"rich/protocol.py\",\n    \"rich/region.py\",\n    \"rich/rule.py\",\n    \"rich/scope.py\",\n    \"rich/screen.py\",\n    \"rich/segment.py\",\n    \"rich/status.py\",\n    \"rich/style.py\",\n    \"rich/styled.py\",\n    \"rich/terminal_theme.py\",\n    \"rich/text.py\",\n    \"rich/theme.py\",\n    \"rich/themes.py\",\n    \"rich/traceback.py\"\n  ],\n  \"dependents\": [\n    \"rich/__init__.py\",\n    \"rich/__main__.py\",\n    \"rich/_inspect.py\",\n    \"rich/_log_render.py\",\n    \"rich/_win32_console.py\",\n    \"rich/_wrap.py\",\n    \"rich/align.py\",\n    \"rich/ansi.py\",\n    \"rich/bar.py\",\n    \"rich/box.py\",\n    \"rich/color.py\",\n    \"rich/columns.py\",\n    \"rich/default_styles.py\",\n    \"rich/diagnose.py\",\n    \"rich/layout.py\",\n    \"rich/live.py\",\n    \"rich/live_render.py\",\n    \"rich/markdown.py\",\n    \"rich/palette.py\",\n    \"rich/panel.py\",\n    \"rich/progress.py\",\n    \"rich/progress_bar.py\",\n    \"rich/prompt.py\",\n    \"rich/spinner.py\",\n    \"rich/tree.py\"\n  ]\n}\n{\n  \"prerequisites\": [\n    \"rich/_emoji_replace.py\",\n    \"rich/_export_format.py\",\n    \"rich/_fileno.py\",\n    \"rich/_null_file.py\",\n    \"rich/cells.py\",\n    \"rich/control.py\",\n    \"rich/emoji.py\",\n    \"rich/errors.py\",\n    \"rich/highlighter.py\",\n    \"rich/json.py\",\n    \"rich/jupyter.py\",\n    \"rich/markup.py\",\n    \"rich/measure.py\",\n    \"rich/pager.py\",\n    \"rich/pretty.py\",\n    \"rich/protocol.py\",\n    \"rich/region.py\",\n    \"rich/rule.py\",\n    \"rich/scope.py\",\n    \"rich/screen.py\",\n    \"rich/segment.py\",\n    \"rich/status.py\",\n    \"rich/style.py\",\n    \"rich/styled.py\",\n    \"rich/terminal_theme.py\",\n    \"rich/text.py\",\n    \"rich/theme.py\",\n    \"rich/themes.py\",\n    \"rich/traceback.py\"\n  ],\n  \"dependents\": [\n    \"rich/__init__.py\",\n    \"rich/__main__.py\",\n    \"rich/_inspect.py\",\n    \"rich/_log_render.py\",\n    \"rich/_win32_console.py\",\n    \"rich/_wrap.py\",\n    \"rich/align.py\",\n    \"rich/ansi.py\",\n    \"rich/bar.py\",\n    \"rich/box.py\",\n    \"rich/color.py\",\n    \"rich/columns.py\",\n    \"rich/default_styles.py\",\n    \"rich/diagnose.py\",\n    \"rich/layout.py\",\n    \"rich/live.py\",\n    \"rich/live_render.py\",\n    \"rich/markdown.py\",\n    \"rich/palette.py\",\n    \"rich/panel.py\",\n    \"rich/progress.py\",\n    \"rich/progress_bar.py\",\n    \"rich/prompt.py\",\n    \"rich/spinner.py\",\n    \"rich/tree.py\"\n  ]\n}\n{\n  \"prerequisites\": [\n    \"rich/_emoji_replace.py\",\n    \"rich/_export_format.py\",\n    \"rich/_fileno.py\",\n    \"rich/_null_file.py\",\n    \"rich/cells.py\",\n    \"rich/control.py\",\n    \"rich/emoji.py\",\n    \"rich/errors.py\",\n    \"rich/highlighter.py\",\n    \"rich/json.py\",\n    \"rich/jupyter.py\",\n    \"rich/markup.py\",\n    \"rich/measure.py\",\n    \"rich/pager.py\",\n    \"rich/pretty.py\",\n    \"rich/protocol.py\",\n    \"rich/region.py\",\n    \"rich/rule.py\",\n    \"rich/scope.py\",\n    \"rich/screen.py\",\n    \"rich/segment.py\",\n    \"rich/status.py\",\n    \"rich/style.py\",\n    \"rich/styled.py\",\n    \"rich/terminal_theme.py\",\n    \"rich/text.py\",\n    \"rich/theme.py\",\n    \"rich/themes.py\",\n    \"rich/traceback.py\"\n  ],\n  \"dependents\": [\n    \"rich/__init__.py\",\n    \"rich/__main__.py\",\n    \"rich/_inspect.py\",\n    \"rich/_log_render.py\",\n    \"rich/_win32_console.py\",\n    \"rich/_wrap.py\",\n    \"rich/align.py\",\n    \"rich/ansi.py\",\n    \"rich/bar.py\",\n    \"rich/box.py\",\n    \"rich/color.py\",\n    \"rich/columns.py\",\n    \"rich/default_styles.py\",\n    \"rich/diagnose.py\",\n    \"rich/layout.py\",\n    \"rich/live.py\",\n    \"rich/live_render.py\",\n    \"rich/markdown.py\",\n    \"rich/palette.py\",\n    \"rich/panel.py\",\n    \"rich/progress.py\",\n    \"rich/progress_bar.py\",\n    \"rich/prompt.py\",\n    \"rich/spinner.py\",\n    \"rich/tree.py\"\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T4.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T4.jsonl",
+        "total_calls": 2,
+        "sessions_count": 1,
+        "ok_calls": 2,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 8943,
+        "total_response_tokens_char4": 2236,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.27,
+            "p95_ms": 0.27,
+            "avg_response_chars": 5466.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.4,
+            "p95_ms": 0.4,
+            "avg_response_chars": 3477.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 6,
+        "allowed": 6,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T5",
+      "repo": "rich",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "7ae9bde1-765f-4502-b9e6-57af728ebbd4",
+      "duration_seconds": 24.102551709,
+      "wall_seconds": 27.6,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 25520,
+        "output_tokens": 2067,
+        "thinking_tokens": 1506,
+        "cache_read_tokens": 65780,
+        "total_tokens": 27587
+      },
+      "structured_output": null,
+      "response": "{\"order\": [\"rich/__init__.py\", \"rich/box.py\", \"rich/layout.py\"]}\n{\"order\": [\"rich/__init__.py\", \"rich/box.py\", \"rich/layout.py\"]}\n{\"order\": [\"rich/__init__.py\", \"rich/box.py\", \"rich/layout.py\"]}\n{\"order\": [\"rich/__init__.py\", \"rich/box.py\", \"rich/layout.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T5.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T5.jsonl",
+        "total_calls": 4,
+        "sessions_count": 1,
+        "ok_calls": 4,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 5766,
+        "total_response_tokens_char4": 1442,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_descendants": {
+            "calls": 3,
+            "errors": 0,
+            "avg_ms": 0.05,
+            "p95_ms": 0.06,
+            "avg_response_chars": 1097.67
+          },
+          "kg_topological_sort": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.21,
+            "p95_ms": 0.21,
+            "avg_response_chars": 2473.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 8,
+        "allowed": 8,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "rich_T6",
+      "repo": "rich",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "43898436-c3cc-4728-a7e2-1ef6e400ba32",
+      "duration_seconds": 32.714786626,
+      "wall_seconds": 36.08,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 28865,
+        "output_tokens": 4236,
+        "thinking_tokens": 1418,
+        "cache_read_tokens": 83364,
+        "total_tokens": 33101
+      },
+      "structured_output": null,
+      "response": "{\n  \"matches\": [\n    {\n      \"class_id\": \"rich/ansi.py:AnsiDecoder\",\n      \"file_id\": \"rich/ansi.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:MissingStyle\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleStackError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleSyntaxError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/segment.py:Segment\",\n      \"file_id\": \"rich/segment.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:Style\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:StyleStack\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:_Bit\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/styled.py:Styled\",\n      \"file_id\": \"rich/styled.py\"\n    },\n    {\n      \"class_id\": \"rich/text.py:Text\",\n      \"file_id\": \"rich/text.py\"\n    },\n    {\n      \"class_id\": \"rich/theme.py:Theme\",\n      \"file_id\": \"rich/theme.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"rich/ansi.py:AnsiDecoder\",\n      \"file_id\": \"rich/ansi.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:MissingStyle\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleStackError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleSyntaxError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/segment.py:Segment\",\n      \"file_id\": \"rich/segment.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:Style\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:StyleStack\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:_Bit\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/styled.py:Styled\",\n      \"file_id\": \"rich/styled.py\"\n    },\n    {\n      \"class_id\": \"rich/text.py:Text\",\n      \"file_id\": \"rich/text.py\"\n    },\n    {\n      \"class_id\": \"rich/theme.py:Theme\",\n      \"file_id\": \"rich/theme.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"rich/ansi.py:AnsiDecoder\",\n      \"file_id\": \"rich/ansi.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:MissingStyle\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleStackError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleSyntaxError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/segment.py:Segment\",\n      \"file_id\": \"rich/segment.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:Style\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:StyleStack\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:_Bit\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/styled.py:Styled\",\n      \"file_id\": \"rich/styled.py\"\n    },\n    {\n      \"class_id\": \"rich/text.py:Text\",\n      \"file_id\": \"rich/text.py\"\n    },\n    {\n      \"class_id\": \"rich/theme.py:Theme\",\n      \"file_id\": \"rich/theme.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"rich/ansi.py:AnsiDecoder\",\n      \"file_id\": \"rich/ansi.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:MissingStyle\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleStackError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/errors.py:StyleSyntaxError\",\n      \"file_id\": \"rich/errors.py\"\n    },\n    {\n      \"class_id\": \"rich/segment.py:Segment\",\n      \"file_id\": \"rich/segment.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:Style\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:StyleStack\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/style.py:_Bit\",\n      \"file_id\": \"rich/style.py\"\n    },\n    {\n      \"class_id\": \"rich/styled.py:Styled\",\n      \"file_id\": \"rich/styled.py\"\n    },\n    {\n      \"class_id\": \"rich/text.py:Text\",\n      \"file_id\": \"rich/text.py\"\n    },\n    {\n      \"class_id\": \"rich/theme.py:Theme\",\n      \"file_id\": \"rich/theme.py\"\n    }\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_rich_rich_T6.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_rich_rich_T6.jsonl",
+        "total_calls": 14,
+        "sessions_count": 1,
+        "ok_calls": 14,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 6070,
+        "total_response_tokens_char4": 1518,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 12,
+            "errors": 0,
+            "avg_ms": 0.18,
+            "p95_ms": 0.25,
+            "avg_response_chars": 316.08
+          },
+          "kg_graph_stats": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.37,
+            "p95_ms": 0.37,
+            "avg_response_chars": 461.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.32,
+            "p95_ms": 0.32,
+            "avg_response_chars": 1816.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 18,
+        "allowed": 18,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T1",
+      "repo": "pytest",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "e50e9999-c6df-4b82-9317-ce8f1c5a8f45",
+      "duration_seconds": 27.655394918,
+      "wall_seconds": 30.84,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 30145,
+        "output_tokens": 2554,
+        "thinking_tokens": 1295,
+        "cache_read_tokens": 102576,
+        "total_tokens": 32699
+      },
+      "structured_output": null,
+      "response": "{\"affected_files\": [\"src/_pytest/assertion/rewrite.py\", \"src/_pytest/cacheprovider.py\", \"src/_pytest/capture.py\", \"src/_pytest/doctest.py\", \"src/_pytest/junitxml.py\", \"src/_pytest/legacypath.py\", \"src/_pytest/logging.py\", \"src/_pytest/monkeypatch.py\", \"src/_pytest/pytester.py\", \"src/_pytest/recwarn.py\", \"src/_pytest/setuponly.py\", \"src/_pytest/setupplan.py\", \"src/_pytest/subtests.py\", \"src/_pytest/tmpdir.py\", \"src/_pytest/unittest.py\", \"src/_pytest/assertion/__init__.py\", \"src/_pytest/debugging.py\", \"src/_pytest/stepwise.py\"]}\n{\"affected_files\": [\"src/_pytest/assertion/rewrite.py\", \"src/_pytest/cacheprovider.py\", \"src/_pytest/capture.py\", \"src/_pytest/doctest.py\", \"src/_pytest/junitxml.py\", \"src/_pytest/legacypath.py\", \"src/_pytest/logging.py\", \"src/_pytest/monkeypatch.py\", \"src/_pytest/pytester.py\", \"src/_pytest/recwarn.py\", \"src/_pytest/setuponly.py\", \"src/_pytest/setupplan.py\", \"src/_pytest/subtests.py\", \"src/_pytest/tmpdir.py\", \"src/_pytest/unittest.py\", \"src/_pytest/assertion/__init__.py\", \"src/_pytest/debugging.py\", \"src/_pytest/stepwise.py\"]}\n{\"affected_files\": [\"src/_pytest/assertion/rewrite.py\", \"src/_pytest/cacheprovider.py\", \"src/_pytest/capture.py\", \"src/_pytest/doctest.py\", \"src/_pytest/junitxml.py\", \"src/_pytest/legacypath.py\", \"src/_pytest/logging.py\", \"src/_pytest/monkeypatch.py\", \"src/_pytest/pytester.py\", \"src/_pytest/recwarn.py\", \"src/_pytest/setuponly.py\", \"src/_pytest/setupplan.py\", \"src/_pytest/subtests.py\", \"src/_pytest/tmpdir.py\", \"src/_pytest/unittest.py\", \"src/_pytest/assertion/__init__.py\", \"src/_pytest/debugging.py\", \"src/_pytest/stepwise.py\"]}\n{\"affected_files\": [\"src/_pytest/assertion/rewrite.py\", \"src/_pytest/cacheprovider.py\", \"src/_pytest/capture.py\", \"src/_pytest/doctest.py\", \"src/_pytest/junitxml.py\", \"src/_pytest/legacypath.py\", \"src/_pytest/logging.py\", \"src/_pytest/monkeypatch.py\", \"src/_pytest/pytester.py\", \"src/_pytest/recwarn.py\", \"src/_pytest/setuponly.py\", \"src/_pytest/setupplan.py\", \"src/_pytest/subtests.py\", \"src/_pytest/tmpdir.py\", \"src/_pytest/unittest.py\", \"src/_pytest/assertion/__init__.py\", \"src/_pytest/debugging.py\", \"src/_pytest/stepwise.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T1.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T1.jsonl",
+        "total_calls": 4,
+        "sessions_count": 1,
+        "ok_calls": 4,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 10338,
+        "total_response_tokens_char4": 2584,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_analyze_blast_radius": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.09,
+            "p95_ms": 0.09,
+            "avg_response_chars": 5392.0
+          },
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.03,
+            "p95_ms": 0.03,
+            "avg_response_chars": 616.0
+          },
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.29,
+            "p95_ms": 0.29,
+            "avg_response_chars": 4126.0
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.2,
+            "p95_ms": 0.2,
+            "avg_response_chars": 204.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 9,
+        "allowed": 9,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T2",
+      "repo": "pytest",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "720d102a-1ebe-4650-98ce-f3f2f372b737",
+      "duration_seconds": 33.163589083,
+      "wall_seconds": 36.54,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27844,
+        "output_tokens": 2413,
+        "thinking_tokens": 1006,
+        "cache_read_tokens": 77556,
+        "total_tokens": 30257
+      },
+      "structured_output": null,
+      "response": "{\n  \"subclasses\": [\n    \"src/_pytest/python.py:Function\",\n    \"src/_pytest/python.py:PyCollector\",\n    \"src/_pytest/python.py:FunctionDefinition\",\n    \"src/_pytest/unittest.py:TestCaseFunction\",\n    \"src/_pytest/python.py:Class\",\n    \"src/_pytest/python.py:Module\",\n    \"src/_pytest/unittest.py:UnitTestCase\",\n    \"src/_pytest/doctest.py:DoctestModule\",\n    \"src/_pytest/doctest.py:DoctestTextfile\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"src/_pytest/python.py:Function\",\n    \"src/_pytest/python.py:PyCollector\",\n    \"src/_pytest/python.py:FunctionDefinition\",\n    \"src/_pytest/unittest.py:TestCaseFunction\",\n    \"src/_pytest/python.py:Class\",\n    \"src/_pytest/python.py:Module\",\n    \"src/_pytest/unittest.py:UnitTestCase\",\n    \"src/_pytest/doctest.py:DoctestModule\",\n    \"src/_pytest/doctest.py:DoctestTextfile\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"src/_pytest/python.py:Function\",\n    \"src/_pytest/python.py:PyCollector\",\n    \"src/_pytest/python.py:FunctionDefinition\",\n    \"src/_pytest/unittest.py:TestCaseFunction\",\n    \"src/_pytest/python.py:Class\",\n    \"src/_pytest/python.py:Module\",\n    \"src/_pytest/unittest.py:UnitTestCase\",\n    \"src/_pytest/doctest.py:DoctestModule\",\n    \"src/_pytest/doctest.py:DoctestTextfile\"\n  ]\n}\n{\n  \"subclasses\": [\n    \"src/_pytest/python.py:Function\",\n    \"src/_pytest/python.py:PyCollector\",\n    \"src/_pytest/python.py:FunctionDefinition\",\n    \"src/_pytest/unittest.py:TestCaseFunction\",\n    \"src/_pytest/python.py:Class\",\n    \"src/_pytest/python.py:Module\",\n    \"src/_pytest/unittest.py:UnitTestCase\",\n    \"src/_pytest/doctest.py:DoctestModule\",\n    \"src/_pytest/doctest.py:DoctestTextfile\"\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T2.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T2.jsonl",
+        "total_calls": 11,
+        "sessions_count": 1,
+        "ok_calls": 11,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 5791,
+        "total_response_tokens_char4": 1448,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.04,
+            "p95_ms": 0.04,
+            "avg_response_chars": 459.0
+          },
+          "kg_get_node": {
+            "calls": 10,
+            "errors": 0,
+            "avg_ms": 0.21,
+            "p95_ms": 0.28,
+            "avg_response_chars": 533.2
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 14,
+        "allowed": 14,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T3",
+      "repo": "pytest",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "4fae7639-2c02-4c43-a32c-7018df097a4c",
+      "duration_seconds": 19.157966014,
+      "wall_seconds": 22.67,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27800,
+        "output_tokens": 1686,
+        "thinking_tokens": 1196,
+        "cache_read_tokens": 73186,
+        "total_tokens": 29486
+      },
+      "structured_output": null,
+      "response": "{\"path\": null}\n{\"path\": null}\n{\"path\": null}\n{\"path\": null}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T3.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T3.jsonl",
+        "total_calls": 4,
+        "sessions_count": 1,
+        "ok_calls": 4,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 10736,
+        "total_response_tokens_char4": 2684,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_ancestors": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.03,
+            "p95_ms": 0.03,
+            "avg_response_chars": 616.0
+          },
+          "kg_get_descendants": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.04,
+            "p95_ms": 0.04,
+            "avg_response_chars": 853.0
+          },
+          "kg_get_node": {
+            "calls": 2,
+            "errors": 0,
+            "avg_ms": 0.27,
+            "p95_ms": 0.29,
+            "avg_response_chars": 4633.5
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 8,
+        "allowed": 8,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T4",
+      "repo": "pytest",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "22577ea9-e045-4d11-b6e2-9019ce43bc90",
+      "duration_seconds": 25.203835568,
+      "wall_seconds": 28.32,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 26975,
+        "output_tokens": 4145,
+        "thinking_tokens": 1896,
+        "cache_read_tokens": 67218,
+        "total_tokens": 31120
+      },
+      "structured_output": null,
+      "response": "{\n  \"prerequisites\": [\n    \"src/_pytest/__init__.py\",\n    \"src/_pytest/_code/__init__.py\",\n    \"src/_pytest/_code/code.py\",\n    \"src/_pytest/_io/__init__.py\",\n    \"src/_pytest/compat.py\",\n    \"src/_pytest/config/argparsing.py\",\n    \"src/_pytest/config/exceptions.py\",\n    \"src/_pytest/config/findpaths.py\",\n    \"src/_pytest/deprecated.py\",\n    \"src/_pytest/helpconfig.py\",\n    \"src/_pytest/hookspec.py\",\n    \"src/_pytest/nodeid.py\",\n    \"src/_pytest/outcomes.py\",\n    \"src/_pytest/pathlib.py\",\n    \"src/_pytest/stash.py\",\n    \"src/_pytest/warning_types.py\"\n  ],\n  \"dependents\": [\n    \"src/_pytest/assertion/__init__.py\",\n    \"src/_pytest/assertion/rewrite.py\",\n    \"src/_pytest/assertion/truncate.py\",\n    \"src/_pytest/assertion/util.py\",\n    \"src/_pytest/cacheprovider.py\",\n    \"src/_pytest/capture.py\",\n    \"src/_pytest/debugging.py\",\n    \"src/_pytest/doctest.py\",\n    \"src/_pytest/faulthandler.py\",\n    \"src/_pytest/fixtures.py\",\n    \"src/_pytest/junitxml.py\",\n    \"src/_pytest/legacypath.py\",\n    \"src/_pytest/logging.py\",\n    \"src/_pytest/main.py\",\n    \"src/_pytest/mark/__init__.py\",\n    \"src/_pytest/mark/structures.py\",\n    \"src/_pytest/nodes.py\",\n    \"src/_pytest/pastebin.py\",\n    \"src/_pytest/pytester.py\",\n    \"src/_pytest/python.py\",\n    \"src/_pytest/raises.py\",\n    \"src/_pytest/reports.py\",\n    \"src/_pytest/runner.py\",\n    \"src/_pytest/setuponly.py\",\n    \"src/_pytest/setupplan.py\",\n    \"src/_pytest/skipping.py\",\n    \"src/_pytest/stepwise.py\",\n    \"src/_pytest/subtests.py\",\n    \"src/_pytest/terminalprogress.py\",\n    \"src/_pytest/threadexception.py\",\n    \"src/_pytest/tmpdir.py\",\n    \"src/_pytest/unittest.py\",\n    \"src/_pytest/unraisableexception.py\"\n  ]\n}\n{\"prerequisites\":[\"src/_pytest/__init__.py\",\"src/_pytest/_code/__init__.py\",\"src/_pytest/_code/code.py\",\"src/_pytest/_io/__init__.py\",\"src/_pytest/compat.py\",\"src/_pytest/config/argparsing.py\",\"src/_pytest/config/exceptions.py\",\"src/_pytest/config/findpaths.py\",\"src/_pytest/deprecated.py\",\"src/_pytest/helpconfig.py\",\"src/_pytest/hookspec.py\",\"src/_pytest/nodeid.py\",\"src/_pytest/outcomes.py\",\"src/_pytest/pathlib.py\",\"src/_pytest/stash.py\",\"src/_pytest/warning_types.py\"],\"dependents\":[\"src/_pytest/assertion/__init__.py\",\"src/_pytest/assertion/rewrite.py\",\"src/_pytest/assertion/truncate.py\",\"src/_pytest/assertion/util.py\",\"src/_pytest/cacheprovider.py\",\"src/_pytest/capture.py\",\"src/_pytest/debugging.py\",\"src/_pytest/doctest.py\",\"src/_pytest/faulthandler.py\",\"src/_pytest/fixtures.py\",\"src/_pytest/junitxml.py\",\"src/_pytest/legacypath.py\",\"src/_pytest/logging.py\",\"src/_pytest/main.py\",\"src/_pytest/mark/__init__.py\",\"src/_pytest/mark/structures.py\",\"src/_pytest/nodes.py\",\"src/_pytest/pastebin.py\",\"src/_pytest/pytester.py\",\"src/_pytest/python.py\",\"src/_pytest/raises.py\",\"src/_pytest/reports.py\",\"src/_pytest/runner.py\",\"src/_pytest/setuponly.py\",\"src/_pytest/setupplan.py\",\"src/_pytest/skipping.py\",\"src/_pytest/stepwise.py\",\"src/_pytest/subtests.py\",\"src/_pytest/terminalprogress.py\",\"src/_pytest/threadexception.py\",\"src/_pytest/tmpdir.py\",\"src/_pytest/unittest.py\",\"src/_pytest/unraisableexception.py\"]}\n{\"prerequisites\":[\"src/_pytest/__init__.py\",\"src/_pytest/_code/__init__.py\",\"src/_pytest/_code/code.py\",\"src/_pytest/_io/__init__.py\",\"src/_pytest/compat.py\",\"src/_pytest/config/argparsing.py\",\"src/_pytest/config/exceptions.py\",\"src/_pytest/config/findpaths.py\",\"src/_pytest/deprecated.py\",\"src/_pytest/helpconfig.py\",\"src/_pytest/hookspec.py\",\"src/_pytest/nodeid.py\",\"src/_pytest/outcomes.py\",\"src/_pytest/pathlib.py\",\"src/_pytest/stash.py\",\"src/_pytest/warning_types.py\"],\"dependents\":[\"src/_pytest/assertion/__init__.py\",\"src/_pytest/assertion/rewrite.py\",\"src/_pytest/assertion/truncate.py\",\"src/_pytest/assertion/util.py\",\"src/_pytest/cacheprovider.py\",\"src/_pytest/capture.py\",\"src/_pytest/debugging.py\",\"src/_pytest/doctest.py\",\"src/_pytest/faulthandler.py\",\"src/_pytest/fixtures.py\",\"src/_pytest/junitxml.py\",\"src/_pytest/legacypath.py\",\"src/_pytest/logging.py\",\"src/_pytest/main.py\",\"src/_pytest/mark/__init__.py\",\"src/_pytest/mark/structures.py\",\"src/_pytest/nodes.py\",\"src/_pytest/pastebin.py\",\"src/_pytest/pytester.py\",\"src/_pytest/python.py\",\"src/_pytest/raises.py\",\"src/_pytest/reports.py\",\"src/_pytest/runner.py\",\"src/_pytest/setuponly.py\",\"src/_pytest/setupplan.py\",\"src/_pytest/skipping.py\",\"src/_pytest/stepwise.py\",\"src/_pytest/subtests.py\",\"src/_pytest/terminalprogress.py\",\"src/_pytest/threadexception.py\",\"src/_pytest/tmpdir.py\",\"src/_pytest/unittest.py\",\"src/_pytest/unraisableexception.py\"]}\n{\"prerequisites\":[\"src/_pytest/__init__.py\",\"src/_pytest/_code/__init__.py\",\"src/_pytest/_code/code.py\",\"src/_pytest/_io/__init__.py\",\"src/_pytest/compat.py\",\"src/_pytest/config/argparsing.py\",\"src/_pytest/config/exceptions.py\",\"src/_pytest/config/findpaths.py\",\"src/_pytest/deprecated.py\",\"src/_pytest/helpconfig.py\",\"src/_pytest/hookspec.py\",\"src/_pytest/nodeid.py\",\"src/_pytest/outcomes.py\",\"src/_pytest/pathlib.py\",\"src/_pytest/stash.py\",\"src/_pytest/warning_types.py\"],\"dependents\":[\"src/_pytest/assertion/__init__.py\",\"src/_pytest/assertion/rewrite.py\",\"src/_pytest/assertion/truncate.py\",\"src/_pytest/assertion/util.py\",\"src/_pytest/cacheprovider.py\",\"src/_pytest/capture.py\",\"src/_pytest/debugging.py\",\"src/_pytest/doctest.py\",\"src/_pytest/faulthandler.py\",\"src/_pytest/fixtures.py\",\"src/_pytest/junitxml.py\",\"src/_pytest/legacypath.py\",\"src/_pytest/logging.py\",\"src/_pytest/main.py\",\"src/_pytest/mark/__init__.py\",\"src/_pytest/mark/structures.py\",\"src/_pytest/nodes.py\",\"src/_pytest/pastebin.py\",\"src/_pytest/pytester.py\",\"src/_pytest/python.py\",\"src/_pytest/raises.py\",\"src/_pytest/reports.py\",\"src/_pytest/runner.py\",\"src/_pytest/setuponly.py\",\"src/_pytest/setupplan.py\",\"src/_pytest/skipping.py\",\"src/_pytest/stepwise.py\",\"src/_pytest/subtests.py\",\"src/_pytest/terminalprogress.py\",\"src/_pytest/threadexception.py\",\"src/_pytest/tmpdir.py\",\"src/_pytest/unittest.py\",\"src/_pytest/unraisableexception.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T4.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T4.jsonl",
+        "total_calls": 1,
+        "sessions_count": 1,
+        "ok_calls": 1,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 5141,
+        "total_response_tokens_char4": 1285,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.28,
+            "p95_ms": 0.28,
+            "avg_response_chars": 5141.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 5,
+        "allowed": 5,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T5",
+      "repo": "pytest",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "6e09140b-cd35-4d13-8de4-145624cc29ed",
+      "duration_seconds": 20.936655344,
+      "wall_seconds": 23.97,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27892,
+        "output_tokens": 1730,
+        "thinking_tokens": 1078,
+        "cache_read_tokens": 80871,
+        "total_tokens": 29622
+      },
+      "structured_output": null,
+      "response": "{\"order\": [\"src/_pytest/__init__.py\", \"src/_pytest/_code/__init__.py\", \"src/_pytest/assertion/__init__.py\"]}\n{\"order\": [\"src/_pytest/__init__.py\", \"src/_pytest/_code/__init__.py\", \"src/_pytest/assertion/__init__.py\"]}\n{\"order\": [\"src/_pytest/__init__.py\", \"src/_pytest/_code/__init__.py\", \"src/_pytest/assertion/__init__.py\"]}\n{\"order\": [\"src/_pytest/__init__.py\", \"src/_pytest/_code/__init__.py\", \"src/_pytest/assertion/__init__.py\"]}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T5.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T5.jsonl",
+        "total_calls": 5,
+        "sessions_count": 1,
+        "ok_calls": 5,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 7584,
+        "total_response_tokens_char4": 1896,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_descendants": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.05,
+            "p95_ms": 0.05,
+            "avg_response_chars": 1673.0
+          },
+          "kg_get_node": {
+            "calls": 3,
+            "errors": 0,
+            "avg_ms": 0.23,
+            "p95_ms": 0.26,
+            "avg_response_chars": 1152.33
+          },
+          "kg_topological_sort": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.22,
+            "p95_ms": 0.22,
+            "avg_response_chars": 2454.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 9,
+        "allowed": 9,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    },
+    {
+      "task_id": "pytest_T6",
+      "repo": "pytest",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "returncode": 0,
+      "status": "SUCCESS",
+      "error": null,
+      "conversation_id": "433ebe84-2561-4920-b886-d44971077f96",
+      "duration_seconds": 31.555941121,
+      "wall_seconds": 34.72,
+      "num_turns": 4,
+      "usage": {
+        "input_tokens": 27214,
+        "output_tokens": 3118,
+        "thinking_tokens": 989,
+        "cache_read_tokens": 73795,
+        "total_tokens": 30332
+      },
+      "structured_output": null,
+      "response": "{\n  \"matches\": [\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:DummyRewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:RewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/rewrite.py:AssertionRewritingHook\",\n      \"file_id\": \"src/_pytest/assertion/rewrite.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/config/__init__.py:Config\",\n      \"file_id\": \"src/_pytest/config/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/main.py:FSHookProxy\",\n      \"file_id\": \"src/_pytest/main.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:HookRecorder\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:RecordedHookCall\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/python.py:Metafunc\",\n      \"file_id\": \"src/_pytest/python.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:DummyRewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:RewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/rewrite.py:AssertionRewritingHook\",\n      \"file_id\": \"src/_pytest/assertion/rewrite.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/config/__init__.py:Config\",\n      \"file_id\": \"src/_pytest/config/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/main.py:FSHookProxy\",\n      \"file_id\": \"src/_pytest/main.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:HookRecorder\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:RecordedHookCall\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/python.py:Metafunc\",\n      \"file_id\": \"src/_pytest/python.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:DummyRewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:RewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/rewrite.py:AssertionRewritingHook\",\n      \"file_id\": \"src/_pytest/assertion/rewrite.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/config/__init__.py:Config\",\n      \"file_id\": \"src/_pytest/config/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/main.py:FSHookProxy\",\n      \"file_id\": \"src/_pytest/main.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:HookRecorder\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:RecordedHookCall\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/python.py:Metafunc\",\n      \"file_id\": \"src/_pytest/python.py\"\n    }\n  ]\n}\n{\n  \"matches\": [\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:DummyRewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/__init__.py:RewriteHook\",\n      \"file_id\": \"src/_pytest/assertion/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/assertion/rewrite.py:AssertionRewritingHook\",\n      \"file_id\": \"src/_pytest/assertion/rewrite.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/config/__init__.py:Config\",\n      \"file_id\": \"src/_pytest/config/__init__.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/main.py:FSHookProxy\",\n      \"file_id\": \"src/_pytest/main.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:HookRecorder\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/pytester.py:RecordedHookCall\",\n      \"file_id\": \"src/_pytest/pytester.py\"\n    },\n    {\n      \"class_id\": \"src/_pytest/python.py:Metafunc\",\n      \"file_id\": \"src/_pytest/python.py\"\n    }\n  ]\n}\n",
+      "telemetry_log_path": "benchmarks/telemetry/tier2_pytest_pytest_T6.jsonl",
+      "telemetry_summary": {
+        "log_path": "/home/huzaifayaqob/Desktop/Projects/kg-mcp/benchmarks/telemetry/tier2_pytest_pytest_T6.jsonl",
+        "total_calls": 9,
+        "sessions_count": 1,
+        "ok_calls": 9,
+        "error_calls": 0,
+        "error_rate_percent": 0.0,
+        "total_response_chars": 4007,
+        "total_response_tokens_char4": 1002,
+        "errors_by_type": {},
+        "per_tool": {
+          "kg_get_node": {
+            "calls": 8,
+            "errors": 0,
+            "avg_ms": 0.2,
+            "p95_ms": 0.21,
+            "avg_response_chars": 317.25
+          },
+          "kg_search_nodes": {
+            "calls": 1,
+            "errors": 0,
+            "avg_ms": 0.39,
+            "p95_ms": 0.39,
+            "avg_response_chars": 1469.0
+          }
+        },
+        "malformed_lines": 0
+      },
+      "hook_audit": {
+        "total_hook_events": 11,
+        "allowed": 11,
+        "denied": 0,
+        "non_kg_allowed_count": 0
+      },
+      "stderr_tail": ""
+    }
+  ]
+}

@@ -1,0 +1,1255 @@
+{
+  "kg_mcp_version": "0.2.3",
+  "model": "gemini-4-hydrogen-medium",
+  "overall": {
+    "tasks": 18,
+    "exact_match_accuracy": 1.0,
+    "mean_f1": 1.0,
+    "total_calls": 99,
+    "mean_tool_calls": 5.5,
+    "total_errors": 0,
+    "error_rate_percent": 0.0,
+    "total_payload_tokens": 29177,
+    "mean_payload_tokens": 1620.9
+  },
+  "by_repo": {
+    "fastapi": {
+      "tasks": 6,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 32,
+      "mean_tool_calls": 5.33,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 8533,
+      "mean_payload_tokens": 1422.2
+    },
+    "rich": {
+      "tasks": 6,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 33,
+      "mean_tool_calls": 5.5,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 9745,
+      "mean_payload_tokens": 1624.2
+    },
+    "pytest": {
+      "tasks": 6,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 34,
+      "mean_tool_calls": 5.67,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 10899,
+      "mean_payload_tokens": 1816.5
+    }
+  },
+  "by_archetype": {
+    "T1": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 10,
+      "mean_tool_calls": 3.33,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 5987,
+      "mean_payload_tokens": 1995.7
+    },
+    "T2": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 17,
+      "mean_tool_calls": 5.67,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 2461,
+      "mean_payload_tokens": 820.3
+    },
+    "T3": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 18,
+      "mean_tool_calls": 6.0,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 7569,
+      "mean_payload_tokens": 2523.0
+    },
+    "T4": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 4,
+      "mean_tool_calls": 1.33,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 4226,
+      "mean_payload_tokens": 1408.7
+    },
+    "T5": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 16,
+      "mean_tool_calls": 5.33,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 5099,
+      "mean_payload_tokens": 1699.7
+    },
+    "T6": {
+      "tasks": 3,
+      "exact_match_accuracy": 1.0,
+      "mean_f1": 1.0,
+      "total_calls": 34,
+      "mean_tool_calls": 11.33,
+      "total_errors": 0,
+      "error_rate_percent": 0.0,
+      "total_payload_tokens": 3835,
+      "mean_payload_tokens": 1278.3
+    }
+  },
+  "per_tool_aggregate": {
+    "kg_get_node": {
+      "calls": 68,
+      "errors": 0,
+      "avg_ms": 0.2,
+      "total_tokens_char4": 17620,
+      "avg_tokens_char4": 259.1
+    },
+    "kg_get_descendants": {
+      "calls": 10,
+      "errors": 0,
+      "avg_ms": 0.04,
+      "total_tokens_char4": 2579,
+      "avg_tokens_char4": 257.9
+    },
+    "kg_search_nodes": {
+      "calls": 7,
+      "errors": 0,
+      "avg_ms": 0.28,
+      "total_tokens_char4": 2266,
+      "avg_tokens_char4": 323.8
+    },
+    "kg_get_ancestors": {
+      "calls": 6,
+      "errors": 0,
+      "avg_ms": 0.03,
+      "total_tokens_char4": 922,
+      "avg_tokens_char4": 153.7
+    },
+    "kg_analyze_blast_radius": {
+      "calls": 3,
+      "errors": 0,
+      "avg_ms": 0.1,
+      "total_tokens_char4": 4005,
+      "avg_tokens_char4": 1335.0
+    },
+    "kg_topological_sort": {
+      "calls": 3,
+      "errors": 0,
+      "avg_ms": 0.18,
+      "total_tokens_char4": 1553,
+      "avg_tokens_char4": 517.8
+    },
+    "kg_graph_stats": {
+      "calls": 2,
+      "errors": 0,
+      "avg_ms": 0.33,
+      "total_tokens_char4": 230,
+      "avg_tokens_char4": 115.1
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "fastapi_T1",
+      "repo": "fastapi",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 3,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1973,
+      "per_tool": {
+        "kg_analyze_blast_radius": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.11,
+          "p95_ms": 0.11,
+          "avg_response_chars": 6573.0
+        },
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.14,
+          "p95_ms": 0.14,
+          "avg_response_chars": 1107.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.18,
+          "p95_ms": 0.18,
+          "avg_response_chars": 212.0
+        }
+      },
+      "duration_seconds": 25.75547601,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "affected_files": [
+          "fastapi/dependencies/models.py",
+          "fastapi/dependencies/utils.py",
+          "fastapi/encoders.py",
+          "fastapi/openapi/models.py",
+          "fastapi/openapi/utils.py",
+          "fastapi/param_functions.py",
+          "fastapi/routing.py",
+          "fastapi/utils.py",
+          "fastapi/__init__.py",
+          "fastapi/applications.py",
+          "fastapi/exception_handlers.py",
+          "fastapi/openapi/docs.py",
+          "fastapi/security/api_key.py",
+          "fastapi/security/base.py",
+          "fastapi/security/http.py",
+          "fastapi/security/oauth2.py",
+          "fastapi/security/open_id_connect_url.py",
+          "fastapi/_body_limit.py",
+          "fastapi/security/__init__.py"
+        ]
+      }
+    },
+    {
+      "task_id": "fastapi_T2",
+      "repo": "fastapi",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 3,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 455,
+      "per_tool": {
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.03,
+          "p95_ms": 0.03,
+          "avg_response_chars": 652.0
+        },
+        "kg_get_node": {
+          "calls": 2,
+          "errors": 0,
+          "avg_ms": 0.15,
+          "p95_ms": 0.16,
+          "avg_response_chars": 583.5
+        }
+      },
+      "duration_seconds": 38.85407052,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "subclasses": [
+          "fastapi/security/api_key.py:APIKeyBase",
+          "fastapi/security/http.py:HTTPBase",
+          "fastapi/security/oauth2.py:OAuth2",
+          "fastapi/security/open_id_connect_url.py:OpenIdConnect",
+          "fastapi/security/api_key.py:APIKeyCookie",
+          "fastapi/security/api_key.py:APIKeyHeader",
+          "fastapi/security/api_key.py:APIKeyQuery",
+          "fastapi/security/http.py:HTTPBasic",
+          "fastapi/security/http.py:HTTPBearer",
+          "fastapi/security/http.py:HTTPDigest",
+          "fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer",
+          "fastapi/security/oauth2.py:OAuth2PasswordBearer"
+        ]
+      }
+    },
+    {
+      "task_id": "fastapi_T3",
+      "repo": "fastapi",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 7,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2324,
+      "per_tool": {
+        "kg_get_descendants": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.04,
+          "p95_ms": 0.04,
+          "avg_response_chars": 1087.0
+        },
+        "kg_get_node": {
+          "calls": 6,
+          "errors": 0,
+          "avg_ms": 0.15,
+          "p95_ms": 0.27,
+          "avg_response_chars": 1368.17
+        }
+      },
+      "duration_seconds": 26.860187303,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": [
+          "fastapi/__init__.py",
+          "fastapi/routing.py",
+          "fastapi/_compat/__init__.py",
+          "fastapi/_compat/shared.py"
+        ]
+      }
+    },
+    {
+      "task_id": "fastapi_T4",
+      "repo": "fastapi",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 1,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 705,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.15,
+          "p95_ms": 0.15,
+          "avg_response_chars": 2821.0
+        }
+      },
+      "duration_seconds": 19.267338105,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "prerequisites": [
+          "fastapi/_body_limit.py",
+          "fastapi/_compat/__init__.py",
+          "fastapi/_form_limits.py",
+          "fastapi/datastructures.py",
+          "fastapi/dependencies/models.py",
+          "fastapi/dependencies/utils.py",
+          "fastapi/encoders.py",
+          "fastapi/exceptions.py",
+          "fastapi/params.py",
+          "fastapi/sse.py",
+          "fastapi/telemetry/_api.py",
+          "fastapi/types.py",
+          "fastapi/utils.py"
+        ],
+        "dependents": [
+          "fastapi/__init__.py",
+          "fastapi/applications.py",
+          "fastapi/openapi/utils.py"
+        ]
+      }
+    },
+    {
+      "task_id": "fastapi_T5",
+      "repo": "fastapi",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 7,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1761,
+      "per_tool": {
+        "kg_get_descendants": {
+          "calls": 3,
+          "errors": 0,
+          "avg_ms": 0.04,
+          "p95_ms": 0.05,
+          "avg_response_chars": 794.0
+        },
+        "kg_get_node": {
+          "calls": 3,
+          "errors": 0,
+          "avg_ms": 0.3,
+          "p95_ms": 0.57,
+          "avg_response_chars": 1125.0
+        },
+        "kg_topological_sort": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.12,
+          "p95_ms": 0.12,
+          "avg_response_chars": 1286.0
+        }
+      },
+      "duration_seconds": 23.859886081,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "order": [
+          "fastapi/_body_limit.py",
+          "fastapi/openapi/utils.py",
+          "fastapi/__init__.py"
+        ]
+      }
+    },
+    {
+      "task_id": "fastapi_T6",
+      "repo": "fastapi",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 11,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1315,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 9,
+          "errors": 0,
+          "avg_ms": 0.11,
+          "p95_ms": 0.14,
+          "avg_response_chars": 344.0
+        },
+        "kg_graph_stats": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.29,
+          "p95_ms": 0.29,
+          "avg_response_chars": 460.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.26,
+          "p95_ms": 0.26,
+          "avg_response_chars": 1704.0
+        }
+      },
+      "duration_seconds": 33.007243888,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "matches": [
+          {
+            "class_id": "fastapi/background.py:BackgroundTasks",
+            "file_id": "fastapi/background.py"
+          },
+          {
+            "class_id": "fastapi/exceptions.py:ResponseValidationError",
+            "file_id": "fastapi/exceptions.py"
+          },
+          {
+            "class_id": "fastapi/openapi/models.py:Response",
+            "file_id": "fastapi/openapi/models.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:ORJSONResponse",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:UJSONResponse",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:_OrjsonModule",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:_UjsonModule",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/sse.py:EventSourceResponse",
+            "file_id": "fastapi/sse.py"
+          },
+          {
+            "class_id": "fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware",
+            "file_id": "fastapi/telemetry/_asgi.py"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T1",
+      "repo": "rich",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 3,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1430,
+      "per_tool": {
+        "kg_analyze_blast_radius": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.1,
+          "p95_ms": 0.1,
+          "avg_response_chars": 4055.0
+        },
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.24,
+          "p95_ms": 0.24,
+          "avg_response_chars": 1483.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.21,
+          "p95_ms": 0.21,
+          "avg_response_chars": 184.0
+        }
+      },
+      "duration_seconds": 25.156999059,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "affected_files": [
+          "rich/__main__.py",
+          "rich/_inspect.py",
+          "rich/align.py",
+          "rich/box.py",
+          "rich/diagnose.py",
+          "rich/layout.py",
+          "rich/live.py",
+          "rich/progress.py",
+          "rich/tree.py",
+          "rich/__init__.py",
+          "rich/columns.py",
+          "rich/markdown.py",
+          "rich/spinner.py",
+          "rich/_windows.py",
+          "rich/logging.py",
+          "rich/padding.py",
+          "rich/prompt.py"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T2",
+      "repo": "rich",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 3,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 558,
+      "per_tool": {
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.03,
+          "p95_ms": 0.03,
+          "avg_response_chars": 553.0
+        },
+        "kg_get_node": {
+          "calls": 2,
+          "errors": 0,
+          "avg_ms": 0.24,
+          "p95_ms": 0.29,
+          "avg_response_chars": 839.0
+        }
+      },
+      "duration_seconds": 34.805713655,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "subclasses": [
+          "rich/progress.py:BarColumn",
+          "rich/progress.py:DownloadColumn",
+          "rich/progress.py:FileSizeColumn",
+          "rich/progress.py:MofNCompleteColumn",
+          "rich/progress.py:RenderableColumn",
+          "rich/progress.py:SpinnerColumn",
+          "rich/progress.py:TaskProgressColumn",
+          "rich/progress.py:TextColumn",
+          "rich/progress.py:TimeElapsedColumn",
+          "rich/progress.py:TimeRemainingColumn",
+          "rich/progress.py:TotalFileSizeColumn",
+          "rich/progress.py:TransferSpeedColumn"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T3",
+      "repo": "rich",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 7,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2561,
+      "per_tool": {
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.04,
+          "p95_ms": 0.04,
+          "avg_response_chars": 792.0
+        },
+        "kg_get_descendants": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.05,
+          "p95_ms": 0.05,
+          "avg_response_chars": 1027.0
+        },
+        "kg_get_node": {
+          "calls": 5,
+          "errors": 0,
+          "avg_ms": 0.26,
+          "p95_ms": 0.46,
+          "avg_response_chars": 1685.2
+        }
+      },
+      "duration_seconds": 25.404795235,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": [
+          "rich/__init__.py",
+          "rich/console.py",
+          "rich/_emoji_replace.py",
+          "rich/_emoji_codes.py"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T4",
+      "repo": "rich",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 2,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2236,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.27,
+          "p95_ms": 0.27,
+          "avg_response_chars": 5466.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.4,
+          "p95_ms": 0.4,
+          "avg_response_chars": 3477.0
+        }
+      },
+      "duration_seconds": 28.30762947,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "prerequisites": [
+          "rich/_emoji_replace.py",
+          "rich/_export_format.py",
+          "rich/_fileno.py",
+          "rich/_null_file.py",
+          "rich/cells.py",
+          "rich/control.py",
+          "rich/emoji.py",
+          "rich/errors.py",
+          "rich/highlighter.py",
+          "rich/json.py",
+          "rich/jupyter.py",
+          "rich/markup.py",
+          "rich/measure.py",
+          "rich/pager.py",
+          "rich/pretty.py",
+          "rich/protocol.py",
+          "rich/region.py",
+          "rich/rule.py",
+          "rich/scope.py",
+          "rich/screen.py",
+          "rich/segment.py",
+          "rich/status.py",
+          "rich/style.py",
+          "rich/styled.py",
+          "rich/terminal_theme.py",
+          "rich/text.py",
+          "rich/theme.py",
+          "rich/themes.py",
+          "rich/traceback.py"
+        ],
+        "dependents": [
+          "rich/__init__.py",
+          "rich/__main__.py",
+          "rich/_inspect.py",
+          "rich/_log_render.py",
+          "rich/_win32_console.py",
+          "rich/_wrap.py",
+          "rich/align.py",
+          "rich/ansi.py",
+          "rich/bar.py",
+          "rich/box.py",
+          "rich/color.py",
+          "rich/columns.py",
+          "rich/default_styles.py",
+          "rich/diagnose.py",
+          "rich/layout.py",
+          "rich/live.py",
+          "rich/live_render.py",
+          "rich/markdown.py",
+          "rich/palette.py",
+          "rich/panel.py",
+          "rich/progress.py",
+          "rich/progress_bar.py",
+          "rich/prompt.py",
+          "rich/spinner.py",
+          "rich/tree.py"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T5",
+      "repo": "rich",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 4,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1442,
+      "per_tool": {
+        "kg_get_descendants": {
+          "calls": 3,
+          "errors": 0,
+          "avg_ms": 0.05,
+          "p95_ms": 0.06,
+          "avg_response_chars": 1097.67
+        },
+        "kg_topological_sort": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.21,
+          "p95_ms": 0.21,
+          "avg_response_chars": 2473.0
+        }
+      },
+      "duration_seconds": 24.102551709,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "order": [
+          "rich/__init__.py",
+          "rich/box.py",
+          "rich/layout.py"
+        ]
+      }
+    },
+    {
+      "task_id": "rich_T6",
+      "repo": "rich",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 14,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1518,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 12,
+          "errors": 0,
+          "avg_ms": 0.18,
+          "p95_ms": 0.25,
+          "avg_response_chars": 316.08
+        },
+        "kg_graph_stats": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.37,
+          "p95_ms": 0.37,
+          "avg_response_chars": 461.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.32,
+          "p95_ms": 0.32,
+          "avg_response_chars": 1816.0
+        }
+      },
+      "duration_seconds": 32.714786626,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "matches": [
+          {
+            "class_id": "rich/ansi.py:AnsiDecoder",
+            "file_id": "rich/ansi.py"
+          },
+          {
+            "class_id": "rich/errors.py:MissingStyle",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleStackError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleSyntaxError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/segment.py:Segment",
+            "file_id": "rich/segment.py"
+          },
+          {
+            "class_id": "rich/style.py:Style",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/style.py:StyleStack",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/style.py:_Bit",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/styled.py:Styled",
+            "file_id": "rich/styled.py"
+          },
+          {
+            "class_id": "rich/text.py:Text",
+            "file_id": "rich/text.py"
+          },
+          {
+            "class_id": "rich/theme.py:Theme",
+            "file_id": "rich/theme.py"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T1",
+      "repo": "pytest",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 4,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2584,
+      "per_tool": {
+        "kg_analyze_blast_radius": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.09,
+          "p95_ms": 0.09,
+          "avg_response_chars": 5392.0
+        },
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.03,
+          "p95_ms": 0.03,
+          "avg_response_chars": 616.0
+        },
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.29,
+          "p95_ms": 0.29,
+          "avg_response_chars": 4126.0
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.2,
+          "p95_ms": 0.2,
+          "avg_response_chars": 204.0
+        }
+      },
+      "duration_seconds": 27.655394918,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "affected_files": [
+          "src/_pytest/assertion/rewrite.py",
+          "src/_pytest/cacheprovider.py",
+          "src/_pytest/capture.py",
+          "src/_pytest/doctest.py",
+          "src/_pytest/junitxml.py",
+          "src/_pytest/legacypath.py",
+          "src/_pytest/logging.py",
+          "src/_pytest/monkeypatch.py",
+          "src/_pytest/pytester.py",
+          "src/_pytest/recwarn.py",
+          "src/_pytest/setuponly.py",
+          "src/_pytest/setupplan.py",
+          "src/_pytest/subtests.py",
+          "src/_pytest/tmpdir.py",
+          "src/_pytest/unittest.py",
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/debugging.py",
+          "src/_pytest/stepwise.py"
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T2",
+      "repo": "pytest",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 11,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1448,
+      "per_tool": {
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.04,
+          "p95_ms": 0.04,
+          "avg_response_chars": 459.0
+        },
+        "kg_get_node": {
+          "calls": 10,
+          "errors": 0,
+          "avg_ms": 0.21,
+          "p95_ms": 0.28,
+          "avg_response_chars": 533.2
+        }
+      },
+      "duration_seconds": 33.163589083,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "subclasses": [
+          "src/_pytest/python.py:Function",
+          "src/_pytest/python.py:PyCollector",
+          "src/_pytest/python.py:FunctionDefinition",
+          "src/_pytest/unittest.py:TestCaseFunction",
+          "src/_pytest/python.py:Class",
+          "src/_pytest/python.py:Module",
+          "src/_pytest/unittest.py:UnitTestCase",
+          "src/_pytest/doctest.py:DoctestModule",
+          "src/_pytest/doctest.py:DoctestTextfile"
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T3",
+      "repo": "pytest",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 4,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 2684,
+      "per_tool": {
+        "kg_get_ancestors": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.03,
+          "p95_ms": 0.03,
+          "avg_response_chars": 616.0
+        },
+        "kg_get_descendants": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.04,
+          "p95_ms": 0.04,
+          "avg_response_chars": 853.0
+        },
+        "kg_get_node": {
+          "calls": 2,
+          "errors": 0,
+          "avg_ms": 0.27,
+          "p95_ms": 0.29,
+          "avg_response_chars": 4633.5
+        }
+      },
+      "duration_seconds": 19.157966014,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "path": null
+      }
+    },
+    {
+      "task_id": "pytest_T4",
+      "repo": "pytest",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 1,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1285,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.28,
+          "p95_ms": 0.28,
+          "avg_response_chars": 5141.0
+        }
+      },
+      "duration_seconds": 25.203835568,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "prerequisites": [
+          "src/_pytest/__init__.py",
+          "src/_pytest/_code/__init__.py",
+          "src/_pytest/_code/code.py",
+          "src/_pytest/_io/__init__.py",
+          "src/_pytest/compat.py",
+          "src/_pytest/config/argparsing.py",
+          "src/_pytest/config/exceptions.py",
+          "src/_pytest/config/findpaths.py",
+          "src/_pytest/deprecated.py",
+          "src/_pytest/helpconfig.py",
+          "src/_pytest/hookspec.py",
+          "src/_pytest/nodeid.py",
+          "src/_pytest/outcomes.py",
+          "src/_pytest/pathlib.py",
+          "src/_pytest/stash.py",
+          "src/_pytest/warning_types.py"
+        ],
+        "dependents": [
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/assertion/rewrite.py",
+          "src/_pytest/assertion/truncate.py",
+          "src/_pytest/assertion/util.py",
+          "src/_pytest/cacheprovider.py",
+          "src/_pytest/capture.py",
+          "src/_pytest/debugging.py",
+          "src/_pytest/doctest.py",
+          "src/_pytest/faulthandler.py",
+          "src/_pytest/fixtures.py",
+          "src/_pytest/junitxml.py",
+          "src/_pytest/legacypath.py",
+          "src/_pytest/logging.py",
+          "src/_pytest/main.py",
+          "src/_pytest/mark/__init__.py",
+          "src/_pytest/mark/structures.py",
+          "src/_pytest/nodes.py",
+          "src/_pytest/pastebin.py",
+          "src/_pytest/pytester.py",
+          "src/_pytest/python.py",
+          "src/_pytest/raises.py",
+          "src/_pytest/reports.py",
+          "src/_pytest/runner.py",
+          "src/_pytest/setuponly.py",
+          "src/_pytest/setupplan.py",
+          "src/_pytest/skipping.py",
+          "src/_pytest/stepwise.py",
+          "src/_pytest/subtests.py",
+          "src/_pytest/terminalprogress.py",
+          "src/_pytest/threadexception.py",
+          "src/_pytest/tmpdir.py",
+          "src/_pytest/unittest.py",
+          "src/_pytest/unraisableexception.py"
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T5",
+      "repo": "pytest",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 5,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1896,
+      "per_tool": {
+        "kg_get_descendants": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.05,
+          "p95_ms": 0.05,
+          "avg_response_chars": 1673.0
+        },
+        "kg_get_node": {
+          "calls": 3,
+          "errors": 0,
+          "avg_ms": 0.23,
+          "p95_ms": 0.26,
+          "avg_response_chars": 1152.33
+        },
+        "kg_topological_sort": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.22,
+          "p95_ms": 0.22,
+          "avg_response_chars": 2454.0
+        }
+      },
+      "duration_seconds": 20.936655344,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "order": [
+          "src/_pytest/__init__.py",
+          "src/_pytest/_code/__init__.py",
+          "src/_pytest/assertion/__init__.py"
+        ]
+      }
+    },
+    {
+      "task_id": "pytest_T6",
+      "repo": "pytest",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "exact_match": 1,
+      "f1": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "total_calls": 9,
+      "error_calls": 0,
+      "error_rate_percent": 0.0,
+      "errors_by_type": {},
+      "total_response_tokens_char4": 1002,
+      "per_tool": {
+        "kg_get_node": {
+          "calls": 8,
+          "errors": 0,
+          "avg_ms": 0.2,
+          "p95_ms": 0.21,
+          "avg_response_chars": 317.25
+        },
+        "kg_search_nodes": {
+          "calls": 1,
+          "errors": 0,
+          "avg_ms": 0.39,
+          "p95_ms": 0.39,
+          "avg_response_chars": 1469.0
+        }
+      },
+      "duration_seconds": 31.555941121,
+      "non_kg_allowed_count": 0,
+      "hook_denied_count": 0,
+      "parsed_prediction": {
+        "matches": [
+          {
+            "class_id": "src/_pytest/assertion/__init__.py:DummyRewriteHook",
+            "file_id": "src/_pytest/assertion/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/assertion/__init__.py:RewriteHook",
+            "file_id": "src/_pytest/assertion/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/assertion/rewrite.py:AssertionRewritingHook",
+            "file_id": "src/_pytest/assertion/rewrite.py"
+          },
+          {
+            "class_id": "src/_pytest/config/__init__.py:Config",
+            "file_id": "src/_pytest/config/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/main.py:FSHookProxy",
+            "file_id": "src/_pytest/main.py"
+          },
+          {
+            "class_id": "src/_pytest/pytester.py:HookRecorder",
+            "file_id": "src/_pytest/pytester.py"
+          },
+          {
+            "class_id": "src/_pytest/pytester.py:RecordedHookCall",
+            "file_id": "src/_pytest/pytester.py"
+          },
+          {
+            "class_id": "src/_pytest/python.py:Metafunc",
+            "file_id": "src/_pytest/python.py"
+          }
+        ]
+      }
+    }
+  ]
+}

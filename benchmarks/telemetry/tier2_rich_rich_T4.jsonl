@@ -1,0 +1,2 @@
+{"ts":"2026-12-06T12:10:51.826Z","session_id":"63c9d7af","tool":"kg_get_node","duration_ms":0.27,"ok":true,"error_type":null,"response_chars":5466,"summary":{},"args_preview":"{\"node_id\":\"rich/console.py\"}"}
+{"ts":"2026-12-06T12:10:51.880Z","session_id":"63c9d7af","tool":"kg_search_nodes","duration_ms":0.4,"ok":true,"error_type":null,"response_chars":3477,"summary":{"count":20,"total_matches":23},"args_preview":"{\"query\":\"console.py\",\"node_type\":null,\"limit\":20}"}

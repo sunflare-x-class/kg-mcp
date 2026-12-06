@@ -1,0 +1,1143 @@
+{
+  "kg_mcp_version": "0.2.3",
+  "generated_at_utc": "2026-12-06T12:04:38.409810+00:00",
+  "repos": {
+    "fastapi": {
+      "url": "https://github.com/fastapi/fastapi.git",
+      "commit_sha": "0124309edd2a59c8413716739e267c4f4e6e2d14",
+      "commit_date": "2026-12-05T13:23:57+01:00",
+      "commit_subject": "\ud83d\udd16 Release version 0.165.2 (#16882)",
+      "source_scope": "fastapi/",
+      "graph_path": "benchmarks/graphs/fastapi.json",
+      "graph_sha256": "61bd36ef76f40e72d561a6a44c004039019d4ebbc49490579b1c35ee0c34635d",
+      "files_scanned": 54,
+      "total_nodes": 183,
+      "total_edges": 362,
+      "nodes_by_type": {
+        "module": 7,
+        "file": 54,
+        "class": 122
+      },
+      "edges_by_relation": {
+        "depends_on": 122,
+        "inherits_from": 58,
+        "part_of": 182
+      },
+      "cold_sync_ms": 2883.99,
+      "warm_noop_ms": 335.84,
+      "warm_noop_changed": false,
+      "warnings_count": 6,
+      "warnings_by_kind": {
+        "cycle_skipped": 6
+      },
+      "warnings": [
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/_compat/v2.py",
+          "target": "fastapi/_compat/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/_compat/v2.py",
+            "fastapi/_compat/__init__.py",
+            "fastapi/_compat/v2.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/_compat/v2.py --[depends_on]--> fastapi/_compat/__init__.py' would create cycle fastapi/_compat/v2.py -> fastapi/_compat/__init__.py -> fastapi/_compat/v2.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/params.py",
+          "target": "fastapi/_compat/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/params.py",
+            "fastapi/_compat/__init__.py",
+            "fastapi/_compat/v2.py",
+            "fastapi/params.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/params.py --[depends_on]--> fastapi/_compat/__init__.py' would create cycle fastapi/params.py -> fastapi/_compat/__init__.py -> fastapi/_compat/v2.py -> fastapi/params.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/params.py",
+          "target": "fastapi/datastructures.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/params.py",
+            "fastapi/datastructures.py",
+            "fastapi/_compat/v2.py",
+            "fastapi/params.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/params.py --[depends_on]--> fastapi/datastructures.py' would create cycle fastapi/params.py -> fastapi/datastructures.py -> fastapi/_compat/v2.py -> fastapi/params.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/params.py",
+          "target": "fastapi/openapi/models.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/params.py",
+            "fastapi/openapi/models.py",
+            "fastapi/_compat/__init__.py",
+            "fastapi/_compat/v2.py",
+            "fastapi/params.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/params.py --[depends_on]--> fastapi/openapi/models.py' would create cycle fastapi/params.py -> fastapi/openapi/models.py -> fastapi/_compat/__init__.py -> fastapi/_compat/v2.py -> fastapi/params.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/telemetry/_asgi.py",
+          "target": "fastapi/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/telemetry/_asgi.py",
+            "fastapi/__init__.py",
+            "fastapi/applications.py",
+            "fastapi/telemetry/_asgi.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/telemetry/_asgi.py --[depends_on]--> fastapi/__init__.py' would create cycle fastapi/telemetry/_asgi.py -> fastapi/__init__.py -> fastapi/applications.py -> fastapi/telemetry/_asgi.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "fastapi/utils.py",
+          "target": "fastapi/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "fastapi/utils.py",
+            "fastapi/__init__.py",
+            "fastapi/applications.py",
+            "fastapi/utils.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'fastapi/utils.py --[depends_on]--> fastapi/__init__.py' would create cycle fastapi/utils.py -> fastapi/__init__.py -> fastapi/applications.py -> fastapi/utils.py."
+        }
+      ]
+    },
+    "rich": {
+      "url": "https://github.com/Textualize/rich.git",
+      "commit_sha": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b",
+      "commit_date": "2026-11-07T11:26:07+00:00",
+      "commit_subject": "Merge pull request #4253 from Textualize/typing-updates",
+      "source_scope": "rich/",
+      "graph_path": "benchmarks/graphs/rich.json",
+      "graph_sha256": "61d369e14da054a725913110a7ac4d622c69bb2e13c4f4ced40c693951564a37",
+      "files_scanned": 100,
+      "total_nodes": 275,
+      "total_edges": 693,
+      "nodes_by_type": {
+        "module": 2,
+        "file": 100,
+        "class": 173
+      },
+      "edges_by_relation": {
+        "depends_on": 346,
+        "inherits_from": 73,
+        "part_of": 274
+      },
+      "cold_sync_ms": 6418.46,
+      "warm_noop_ms": 1260.44,
+      "warm_noop_changed": false,
+      "warnings_count": 61,
+      "warnings_by_kind": {
+        "cycle_skipped": 61
+      },
+      "warnings": [
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/_log_render.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/_log_render.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/_log_render.py' would create cycle rich/console.py -> rich/_log_render.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/_win32_console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/_win32_console.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/_win32_console.py' would create cycle rich/console.py -> rich/_win32_console.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/_windows.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/_windows.py",
+            "rich/__init__.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/_windows.py' would create cycle rich/console.py -> rich/_windows.py -> rich/__init__.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/_windows_renderer.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/_windows_renderer.py",
+            "rich/_win32_console.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/_windows_renderer.py' would create cycle rich/console.py -> rich/_windows_renderer.py -> rich/_win32_console.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/align.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/align.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/align.py' would create cycle rich/console.py -> rich/align.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/console.py",
+          "target": "rich/color.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/console.py",
+            "rich/color.py",
+            "rich/console.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/console.py --[depends_on]--> rich/color.py' would create cycle rich/console.py -> rich/color.py -> rich/console.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/control.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/control.py",
+            "rich/console.py",
+            "rich/control.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/control.py --[depends_on]--> rich/console.py' would create cycle rich/control.py -> rich/console.py -> rich/control.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/emoji.py",
+          "target": "rich/columns.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/emoji.py",
+            "rich/columns.py",
+            "rich/console.py",
+            "rich/emoji.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/emoji.py --[depends_on]--> rich/columns.py' would create cycle rich/emoji.py -> rich/columns.py -> rich/console.py -> rich/emoji.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/emoji.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/emoji.py",
+            "rich/console.py",
+            "rich/emoji.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/emoji.py --[depends_on]--> rich/console.py' would create cycle rich/emoji.py -> rich/console.py -> rich/emoji.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/highlighter.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/highlighter.py",
+            "rich/console.py",
+            "rich/highlighter.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/highlighter.py --[depends_on]--> rich/console.py' would create cycle rich/highlighter.py -> rich/console.py -> rich/highlighter.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/json.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/json.py",
+            "rich/console.py",
+            "rich/json.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/json.py --[depends_on]--> rich/console.py' would create cycle rich/json.py -> rich/console.py -> rich/json.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/jupyter.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/jupyter.py",
+            "rich/__init__.py",
+            "rich/_inspect.py",
+            "rich/jupyter.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/jupyter.py --[depends_on]--> rich/__init__.py' would create cycle rich/jupyter.py -> rich/__init__.py -> rich/_inspect.py -> rich/jupyter.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/markup.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/markup.py",
+            "rich/__init__.py",
+            "rich/console.py",
+            "rich/markup.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/markup.py --[depends_on]--> rich/__init__.py' would create cycle rich/markup.py -> rich/__init__.py -> rich/console.py -> rich/markup.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/pager.py",
+          "target": "rich/__main__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/pager.py",
+            "rich/__main__.py",
+            "rich/console.py",
+            "rich/pager.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/pager.py --[depends_on]--> rich/__main__.py' would create cycle rich/pager.py -> rich/__main__.py -> rich/console.py -> rich/pager.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/pager.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/pager.py",
+            "rich/console.py",
+            "rich/pager.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/pager.py --[depends_on]--> rich/console.py' would create cycle rich/pager.py -> rich/console.py -> rich/pager.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/palette.py",
+          "target": "rich/color.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/palette.py",
+            "rich/color.py",
+            "rich/_palettes.py",
+            "rich/palette.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/palette.py --[depends_on]--> rich/color.py' would create cycle rich/palette.py -> rich/color.py -> rich/_palettes.py -> rich/palette.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/panel.py",
+          "target": "rich/align.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/panel.py",
+            "rich/align.py",
+            "rich/panel.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/panel.py --[depends_on]--> rich/align.py' would create cycle rich/panel.py -> rich/align.py -> rich/panel.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/panel.py",
+          "target": "rich/box.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/panel.py",
+            "rich/box.py",
+            "rich/panel.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/panel.py --[depends_on]--> rich/box.py' would create cycle rich/panel.py -> rich/box.py -> rich/panel.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/panel.py",
+          "target": "rich/padding.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/panel.py",
+            "rich/padding.py",
+            "rich/__init__.py",
+            "rich/_inspect.py",
+            "rich/panel.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/panel.py --[depends_on]--> rich/padding.py' would create cycle rich/panel.py -> rich/padding.py -> rich/__init__.py -> rich/_inspect.py -> rich/panel.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/pretty.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/pretty.py",
+            "rich/__init__.py",
+            "rich/_extension.py",
+            "rich/pretty.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/pretty.py --[depends_on]--> rich/__init__.py' would create cycle rich/pretty.py -> rich/__init__.py -> rich/_extension.py -> rich/pretty.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/pretty.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/pretty.py",
+            "rich/console.py",
+            "rich/pretty.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/pretty.py --[depends_on]--> rich/console.py' would create cycle rich/pretty.py -> rich/console.py -> rich/pretty.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/protocol.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/protocol.py",
+            "rich/console.py",
+            "rich/protocol.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/protocol.py --[depends_on]--> rich/console.py' would create cycle rich/protocol.py -> rich/console.py -> rich/protocol.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/repr.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/repr.py",
+            "rich/console.py",
+            "rich/pretty.py",
+            "rich/repr.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/repr.py --[depends_on]--> rich/console.py' would create cycle rich/repr.py -> rich/console.py -> rich/pretty.py -> rich/repr.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/rule.py",
+          "target": "rich/align.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/rule.py",
+            "rich/align.py",
+            "rich/console.py",
+            "rich/rule.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/rule.py --[depends_on]--> rich/align.py' would create cycle rich/rule.py -> rich/align.py -> rich/console.py -> rich/rule.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/rule.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/rule.py",
+            "rich/console.py",
+            "rich/rule.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/rule.py --[depends_on]--> rich/console.py' would create cycle rich/rule.py -> rich/console.py -> rich/rule.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/scope.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/scope.py",
+            "rich/__init__.py",
+            "rich/console.py",
+            "rich/scope.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/scope.py --[depends_on]--> rich/__init__.py' would create cycle rich/scope.py -> rich/__init__.py -> rich/console.py -> rich/scope.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/scope.py",
+          "target": "rich/panel.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/scope.py",
+            "rich/panel.py",
+            "rich/console.py",
+            "rich/scope.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/scope.py --[depends_on]--> rich/panel.py' would create cycle rich/scope.py -> rich/panel.py -> rich/console.py -> rich/scope.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/screen.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/screen.py",
+            "rich/console.py",
+            "rich/screen.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/screen.py --[depends_on]--> rich/console.py' would create cycle rich/screen.py -> rich/console.py -> rich/screen.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/segment.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/segment.py",
+            "rich/console.py",
+            "rich/segment.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/segment.py --[depends_on]--> rich/console.py' would create cycle rich/segment.py -> rich/console.py -> rich/segment.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/status.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/status.py",
+            "rich/console.py",
+            "rich/status.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/status.py --[depends_on]--> rich/console.py' would create cycle rich/status.py -> rich/console.py -> rich/status.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/status.py",
+          "target": "rich/live.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/status.py",
+            "rich/live.py",
+            "rich/console.py",
+            "rich/status.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/status.py --[depends_on]--> rich/live.py' would create cycle rich/status.py -> rich/live.py -> rich/console.py -> rich/status.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/status.py",
+          "target": "rich/spinner.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/status.py",
+            "rich/spinner.py",
+            "rich/console.py",
+            "rich/status.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/status.py --[depends_on]--> rich/spinner.py' would create cycle rich/status.py -> rich/spinner.py -> rich/console.py -> rich/status.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/style.py",
+          "target": "rich/color.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/style.py",
+            "rich/color.py",
+            "rich/style.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/style.py --[depends_on]--> rich/color.py' would create cycle rich/style.py -> rich/color.py -> rich/style.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/styled.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/styled.py",
+            "rich/__init__.py",
+            "rich/console.py",
+            "rich/styled.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/styled.py --[depends_on]--> rich/__init__.py' would create cycle rich/styled.py -> rich/__init__.py -> rich/console.py -> rich/styled.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/styled.py",
+          "target": "rich/panel.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/styled.py",
+            "rich/panel.py",
+            "rich/console.py",
+            "rich/styled.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/styled.py --[depends_on]--> rich/panel.py' would create cycle rich/styled.py -> rich/panel.py -> rich/console.py -> rich/styled.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/syntax.py",
+          "target": "rich/color.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/syntax.py",
+            "rich/color.py",
+            "rich/console.py",
+            "rich/segment.py",
+            "rich/syntax.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/syntax.py --[depends_on]--> rich/color.py' would create cycle rich/syntax.py -> rich/color.py -> rich/console.py -> rich/segment.py -> rich/syntax.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/syntax.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/syntax.py",
+            "rich/console.py",
+            "rich/segment.py",
+            "rich/syntax.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/syntax.py --[depends_on]--> rich/console.py' would create cycle rich/syntax.py -> rich/console.py -> rich/segment.py -> rich/syntax.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/syntax.py",
+          "target": "rich/jupyter.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/syntax.py",
+            "rich/jupyter.py",
+            "rich/segment.py",
+            "rich/syntax.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/syntax.py --[depends_on]--> rich/jupyter.py' would create cycle rich/syntax.py -> rich/jupyter.py -> rich/segment.py -> rich/syntax.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/syntax.py",
+          "target": "rich/padding.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/syntax.py",
+            "rich/padding.py",
+            "rich/segment.py",
+            "rich/syntax.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/syntax.py --[depends_on]--> rich/padding.py' would create cycle rich/syntax.py -> rich/padding.py -> rich/segment.py -> rich/syntax.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/syntax.py",
+          "target": "rich/segment.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/syntax.py",
+            "rich/segment.py",
+            "rich/syntax.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/syntax.py --[depends_on]--> rich/segment.py' would create cycle rich/syntax.py -> rich/segment.py -> rich/syntax.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/table.py",
+          "target": "rich/align.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/table.py",
+            "rich/align.py",
+            "rich/console.py",
+            "rich/markup.py",
+            "rich/table.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/table.py --[depends_on]--> rich/align.py' would create cycle rich/table.py -> rich/align.py -> rich/console.py -> rich/markup.py -> rich/table.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/table.py",
+          "target": "rich/box.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/table.py",
+            "rich/box.py",
+            "rich/table.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/table.py --[depends_on]--> rich/box.py' would create cycle rich/table.py -> rich/box.py -> rich/table.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/table.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/table.py",
+            "rich/console.py",
+            "rich/markup.py",
+            "rich/table.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/table.py --[depends_on]--> rich/console.py' would create cycle rich/table.py -> rich/console.py -> rich/markup.py -> rich/table.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/table.py",
+          "target": "rich/padding.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/table.py",
+            "rich/padding.py",
+            "rich/__init__.py",
+            "rich/_inspect.py",
+            "rich/table.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/table.py --[depends_on]--> rich/padding.py' would create cycle rich/table.py -> rich/padding.py -> rich/__init__.py -> rich/_inspect.py -> rich/table.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/terminal_theme.py",
+          "target": "rich/palette.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/terminal_theme.py",
+            "rich/palette.py",
+            "rich/console.py",
+            "rich/terminal_theme.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/terminal_theme.py --[depends_on]--> rich/palette.py' would create cycle rich/terminal_theme.py -> rich/palette.py -> rich/console.py -> rich/terminal_theme.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/_wrap.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/_wrap.py",
+            "rich/console.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/_wrap.py' would create cycle rich/text.py -> rich/_wrap.py -> rich/console.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/align.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/align.py",
+            "rich/console.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/align.py' would create cycle rich/text.py -> rich/align.py -> rich/console.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/ansi.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/ansi.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/ansi.py' would create cycle rich/text.py -> rich/ansi.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/console.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/console.py' would create cycle rich/text.py -> rich/console.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/containers.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/containers.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/containers.py' would create cycle rich/text.py -> rich/containers.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/control.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/control.py",
+            "rich/segment.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/control.py' would create cycle rich/text.py -> rich/control.py -> rich/segment.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/emoji.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/emoji.py",
+            "rich/segment.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/emoji.py' would create cycle rich/text.py -> rich/emoji.py -> rich/segment.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/jupyter.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/jupyter.py",
+            "rich/segment.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/jupyter.py' would create cycle rich/text.py -> rich/jupyter.py -> rich/segment.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/markup.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/markup.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/markup.py' would create cycle rich/text.py -> rich/markup.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/text.py",
+          "target": "rich/segment.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/text.py",
+            "rich/segment.py",
+            "rich/text.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/text.py --[depends_on]--> rich/segment.py' would create cycle rich/text.py -> rich/segment.py -> rich/text.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/theme.py",
+          "target": "rich/default_styles.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/theme.py",
+            "rich/default_styles.py",
+            "rich/console.py",
+            "rich/theme.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/theme.py --[depends_on]--> rich/default_styles.py' would create cycle rich/theme.py -> rich/default_styles.py -> rich/console.py -> rich/theme.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/themes.py",
+          "target": "rich/default_styles.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/themes.py",
+            "rich/default_styles.py",
+            "rich/console.py",
+            "rich/themes.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/themes.py --[depends_on]--> rich/default_styles.py' would create cycle rich/themes.py -> rich/default_styles.py -> rich/console.py -> rich/themes.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/traceback.py",
+          "target": "rich/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/traceback.py",
+            "rich/__init__.py",
+            "rich/_extension.py",
+            "rich/traceback.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/traceback.py --[depends_on]--> rich/__init__.py' would create cycle rich/traceback.py -> rich/__init__.py -> rich/_extension.py -> rich/traceback.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/traceback.py",
+          "target": "rich/columns.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/traceback.py",
+            "rich/columns.py",
+            "rich/console.py",
+            "rich/traceback.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/traceback.py --[depends_on]--> rich/columns.py' would create cycle rich/traceback.py -> rich/columns.py -> rich/console.py -> rich/traceback.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/traceback.py",
+          "target": "rich/console.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/traceback.py",
+            "rich/console.py",
+            "rich/traceback.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/traceback.py --[depends_on]--> rich/console.py' would create cycle rich/traceback.py -> rich/console.py -> rich/traceback.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "rich/traceback.py",
+          "target": "rich/panel.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "rich/traceback.py",
+            "rich/panel.py",
+            "rich/console.py",
+            "rich/traceback.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'rich/traceback.py --[depends_on]--> rich/panel.py' would create cycle rich/traceback.py -> rich/panel.py -> rich/console.py -> rich/traceback.py."
+        }
+      ]
+    },
+    "pytest": {
+      "url": "https://github.com/pytest-dev/pytest.git",
+      "commit_sha": "26a3e489cd504a7302540d0fd929fa91c54b0b20",
+      "commit_date": "2026-12-06T07:40:17+01:00",
+      "commit_subject": "[automated] Update plugin list (#15544)",
+      "source_scope": "src/_pytest/",
+      "graph_path": "benchmarks/graphs/pytest.json",
+      "graph_sha256": "a093ecdc7bbcadd7272d6f0e8b870a42753d76dda0df232dd23e2d2e2b4ec135",
+      "files_scanned": 78,
+      "total_nodes": 329,
+      "total_edges": 780,
+      "nodes_by_type": {
+        "module": 7,
+        "file": 78,
+        "class": 244
+      },
+      "edges_by_relation": {
+        "depends_on": 376,
+        "inherits_from": 76,
+        "part_of": 328
+      },
+      "cold_sync_ms": 7758.17,
+      "warm_noop_ms": 872.36,
+      "warm_noop_changed": false,
+      "warnings_count": 15,
+      "warnings_by_kind": {
+        "cycle_skipped": 15
+      },
+      "warnings": [
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/config/__init__.py",
+          "target": "src/_pytest/assertion/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/assertion/__init__.py",
+            "src/_pytest/config/__init__.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/config/__init__.py --[depends_on]--> src/_pytest/assertion/__init__.py' would create cycle src/_pytest/config/__init__.py -> src/_pytest/assertion/__init__.py -> src/_pytest/config/__init__.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/helpconfig.py",
+          "target": "src/_pytest/config/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/helpconfig.py --[depends_on]--> src/_pytest/config/__init__.py' would create cycle src/_pytest/helpconfig.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/mark/structures.py",
+          "target": "src/_pytest/fixtures.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/mark/structures.py",
+            "src/_pytest/fixtures.py",
+            "src/_pytest/mark/structures.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/mark/structures.py --[depends_on]--> src/_pytest/fixtures.py' would create cycle src/_pytest/mark/structures.py -> src/_pytest/fixtures.py -> src/_pytest/mark/structures.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/nodes.py",
+          "target": "src/_pytest/fixtures.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/nodes.py",
+            "src/_pytest/fixtures.py",
+            "src/_pytest/nodes.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/nodes.py --[depends_on]--> src/_pytest/fixtures.py' would create cycle src/_pytest/nodes.py -> src/_pytest/fixtures.py -> src/_pytest/nodes.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/nodes.py",
+          "target": "src/_pytest/mark/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/nodes.py",
+            "src/_pytest/mark/__init__.py",
+            "src/_pytest/mark/structures.py",
+            "src/_pytest/nodes.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/nodes.py --[depends_on]--> src/_pytest/mark/__init__.py' would create cycle src/_pytest/nodes.py -> src/_pytest/mark/__init__.py -> src/_pytest/mark/structures.py -> src/_pytest/nodes.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/nodes.py",
+          "target": "src/_pytest/mark/structures.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/nodes.py",
+            "src/_pytest/mark/structures.py",
+            "src/_pytest/nodes.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/nodes.py --[depends_on]--> src/_pytest/mark/structures.py' would create cycle src/_pytest/nodes.py -> src/_pytest/mark/structures.py -> src/_pytest/nodes.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/python.py",
+          "target": "src/_pytest/fixtures.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/python.py",
+            "src/_pytest/fixtures.py",
+            "src/_pytest/python.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/python.py --[depends_on]--> src/_pytest/fixtures.py' would create cycle src/_pytest/python.py -> src/_pytest/fixtures.py -> src/_pytest/python.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/terminal.py",
+          "target": "src/_pytest/config/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/terminal.py --[depends_on]--> src/_pytest/config/__init__.py' would create cycle src/_pytest/terminal.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/terminal.py",
+          "target": "src/_pytest/nodes.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/nodes.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/terminal.py --[depends_on]--> src/_pytest/nodes.py' would create cycle src/_pytest/terminal.py -> src/_pytest/nodes.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/terminal.py",
+          "target": "src/_pytest/reports.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/reports.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/terminal.py --[depends_on]--> src/_pytest/reports.py' would create cycle src/_pytest/terminal.py -> src/_pytest/reports.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/terminal.py",
+          "target": "src/_pytest/subtests.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/terminal.py",
+            "src/_pytest/subtests.py",
+            "src/_pytest/logging.py",
+            "src/_pytest/terminal.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/terminal.py --[depends_on]--> src/_pytest/subtests.py' would create cycle src/_pytest/terminal.py -> src/_pytest/subtests.py -> src/_pytest/logging.py -> src/_pytest/terminal.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/warnings.py",
+          "target": "src/_pytest/config/__init__.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/warnings.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py",
+            "src/_pytest/warnings.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/warnings.py --[depends_on]--> src/_pytest/config/__init__.py' would create cycle src/_pytest/warnings.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py -> src/_pytest/warnings.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/warnings.py",
+          "target": "src/_pytest/main.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/warnings.py",
+            "src/_pytest/main.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py",
+            "src/_pytest/warnings.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/warnings.py --[depends_on]--> src/_pytest/main.py' would create cycle src/_pytest/warnings.py -> src/_pytest/main.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py -> src/_pytest/warnings.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/warnings.py",
+          "target": "src/_pytest/nodes.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/warnings.py",
+            "src/_pytest/nodes.py",
+            "src/_pytest/config/__init__.py",
+            "src/_pytest/helpconfig.py",
+            "src/_pytest/terminal.py",
+            "src/_pytest/warnings.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/warnings.py --[depends_on]--> src/_pytest/nodes.py' would create cycle src/_pytest/warnings.py -> src/_pytest/nodes.py -> src/_pytest/config/__init__.py -> src/_pytest/helpconfig.py -> src/_pytest/terminal.py -> src/_pytest/warnings.py."
+        },
+        {
+          "kind": "cycle_skipped",
+          "source": "src/_pytest/warnings.py",
+          "target": "src/_pytest/terminal.py",
+          "relation": "depends_on",
+          "cycle_path": [
+            "src/_pytest/warnings.py",
+            "src/_pytest/terminal.py",
+            "src/_pytest/warnings.py"
+          ],
+          "message": "Cycle detected in acyclic layer 'depends_on': adding 'src/_pytest/warnings.py --[depends_on]--> src/_pytest/terminal.py' would create cycle src/_pytest/warnings.py -> src/_pytest/terminal.py -> src/_pytest/warnings.py."
+        }
+      ]
+    }
+  }
+}

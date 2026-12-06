@@ -460,3 +460,64 @@ def test_trace_requirement_coverage_require_tests() -> None:
     assert with_tests["untested_gaps"] == ["Req_B"]
     assert with_tests["uncovered_gaps"] == ["Req_B"]
     assert with_tests["coverage_percent"] == 50.0
+
+
+def test_export_llm_context_hub_dampening_and_validation() -> None:
+    nodes: list[tuple[str, str]] = [
+        ("seed.py", "file"),
+        ("bridge_hub.py", "file"),
+        ("bridge_low.py", "file"),
+        ("z_low_target.py", "file"),
+        ("h01_alpha.py", "file"),
+    ]
+    # Add 18 extra neighbors to bridge_hub.py so its active degree is 20
+    # (1 from seed + 1 to h01_alpha + 18 extra = 20).
+    for idx in range(2, 20):
+        nodes.append((f"h{idx:02d}_hub_leaf.py", "file"))
+
+    graph = _make_graph(*nodes)
+    graph.add_edge("seed.py", "bridge_hub.py", "depends_on")
+    graph.add_edge("seed.py", "bridge_low.py", "depends_on")
+    graph.add_edge("bridge_hub.py", "h01_alpha.py", "depends_on")
+    for idx in range(2, 20):
+        graph.add_edge("bridge_hub.py", f"h{idx:02d}_hub_leaf.py", "depends_on")
+    graph.add_edge("bridge_low.py", "z_low_target.py", "depends_on")
+
+    # Under dampened mode, hop-2 z_low_target.py (via deg=2 bridge) outranks h01_alpha.py (via deg=20 hub)
+    dampened_full = graph.export_llm_context("seed.py", max_hops=2, max_nodes=25, ranking_mode="dampened")
+    assert dampened_full.index("`z_low_target.py` [file, hop=2]") < dampened_full.index(
+        "`h01_alpha.py` [file, hop=2]"
+    )
+    # Hop-0 and hop-1 stay strictly prioritized ahead of hop-2
+    assert dampened_full.index("`seed.py` [file, hop=0]") < dampened_full.index("`bridge_hub.py` [file, hop=1]")
+    assert dampened_full.index("`bridge_low.py` [file, hop=1]") < dampened_full.index(
+        "`z_low_target.py` [file, hop=2]"
+    )
+
+    # Truncated to max_nodes=4: seed + 2 hop-1 bridges + top-1 hop-2 (z_low_target.py)
+    dampened_k4 = graph.export_llm_context("seed.py", max_hops=2, max_nodes=4, ranking_mode="dampened")
+    assert "`z_low_target.py` [file, hop=2]" in dampened_k4
+    assert "`h01_alpha.py`" not in dampened_k4
+
+    # Under bfs mode (and guarded default), alphabetical order picks h01_alpha.py ahead of z_low_target.py
+    default_k4 = graph.export_llm_context("seed.py", max_hops=2, max_nodes=4)
+    bfs_k4 = graph.export_llm_context("seed.py", max_hops=2, max_nodes=4, ranking_mode="bfs")
+    assert default_k4 == bfs_k4
+    assert "`h01_alpha.py` [file, hop=2]" in bfs_k4
+    assert "`z_low_target.py`" not in bfs_k4
+
+    # Determinism: repeated calls produce byte-identical Markdown
+    assert dampened_full == graph.export_llm_context("seed.py", max_hops=2, max_nodes=25, ranking_mode="dampened")
+
+    # 3-hop ordering preserved (0 < 1 < 2 < 3)
+    graph.add_node("hop3_leaf.py", "file")
+    graph.add_edge("z_low_target.py", "hop3_leaf.py", "depends_on")
+    dampened_3hop = graph.export_llm_context("seed.py", max_hops=3, max_nodes=30, ranking_mode="dampened")
+    assert "`hop3_leaf.py` [file, hop=3]" in dampened_3hop
+    assert dampened_3hop.index("`h01_alpha.py` [file, hop=2]") < dampened_3hop.index(
+        "`hop3_leaf.py` [file, hop=3]"
+    )
+
+    # Invalid ranking_mode raises GraphValidationError
+    with pytest.raises(GraphValidationError, match="ranking_mode"):
+        graph.export_llm_context("seed.py", ranking_mode="unknown_mode")  # type: ignore[arg-type]

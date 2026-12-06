@@ -8,3 +8,4 @@ dist/
 *.tmp
 kg_state.json
 resources/
+benchmarks/repos/

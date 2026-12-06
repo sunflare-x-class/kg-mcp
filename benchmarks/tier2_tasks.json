@@ -1,0 +1,965 @@
+{
+  "kg_mcp_version": "0.2.3",
+  "total_tasks": 18,
+  "tasks": [
+    {
+      "task_id": "fastapi_T1",
+      "repo": "fastapi",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, list all `file` nodes directly or transitively impacted if `fastapi/_compat/__init__.py` changes (via `depends_on`, `calls`, `inherits_from`). Do not include `fastapi/_compat/__init__.py` itself. Return ONLY valid JSON matching `{\"affected_files\": [\"...\"]}`.",
+      "ground_truth": {
+        "seed": "fastapi/_compat/__init__.py",
+        "affected_files": [
+          "fastapi/__init__.py",
+          "fastapi/_body_limit.py",
+          "fastapi/applications.py",
+          "fastapi/dependencies/models.py",
+          "fastapi/dependencies/utils.py",
+          "fastapi/encoders.py",
+          "fastapi/exception_handlers.py",
+          "fastapi/openapi/docs.py",
+          "fastapi/openapi/models.py",
+          "fastapi/openapi/utils.py",
+          "fastapi/param_functions.py",
+          "fastapi/routing.py",
+          "fastapi/security/__init__.py",
+          "fastapi/security/api_key.py",
+          "fastapi/security/base.py",
+          "fastapi/security/http.py",
+          "fastapi/security/oauth2.py",
+          "fastapi/security/open_id_connect_url.py",
+          "fastapi/utils.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "affected_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "affected_files"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "fastapi_T2",
+      "repo": "fastapi",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, list all `class` node IDs that inherit (directly or transitively) from `fastapi/security/base.py:SecurityBase` via `inherits_from` edges (note: in this graph edges point `subclass --[inherits_from]--> base_class`). Do not include `fastapi/security/base.py:SecurityBase` itself. Return ONLY valid JSON matching `{\"subclasses\": [\"...\"]}`.",
+      "ground_truth": {
+        "base_class": "fastapi/security/base.py:SecurityBase",
+        "subclasses": [
+          "fastapi/security/api_key.py:APIKeyBase",
+          "fastapi/security/api_key.py:APIKeyCookie",
+          "fastapi/security/api_key.py:APIKeyHeader",
+          "fastapi/security/api_key.py:APIKeyQuery",
+          "fastapi/security/http.py:HTTPBase",
+          "fastapi/security/http.py:HTTPBasic",
+          "fastapi/security/http.py:HTTPBearer",
+          "fastapi/security/http.py:HTTPDigest",
+          "fastapi/security/oauth2.py:OAuth2",
+          "fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer",
+          "fastapi/security/oauth2.py:OAuth2PasswordBearer",
+          "fastapi/security/open_id_connect_url.py:OpenIdConnect"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "subclasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subclasses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "fastapi_T3",
+      "repo": "fastapi",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, find a valid directed `depends_on` path from `fastapi/__init__.py` to `fastapi/_compat/shared.py` (where each consecutive step `u -> v` is a directed `u --[depends_on]--> v` edge), or return `null` if `fastapi/_compat/shared.py` is unreachable from `fastapi/__init__.py` via directed `depends_on` edges. Return ONLY valid JSON matching `{\"path\": [\"fastapi/__init__.py\", \"...\", \"fastapi/_compat/shared.py\"]}` or `{\"path\": null}`.",
+      "ground_truth": {
+        "source": "fastapi/__init__.py",
+        "target": "fastapi/_compat/shared.py",
+        "reachable": true,
+        "shortest_path": [
+          "fastapi/__init__.py",
+          "fastapi/datastructures.py",
+          "fastapi/_compat/v2.py",
+          "fastapi/_compat/shared.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "fastapi_T4",
+      "repo": "fastapi",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, for `fastapi/routing.py`, list all its direct `depends_on` prerequisites (nodes `p` where `fastapi/routing.py --[depends_on]--> p`) and all its direct `depends_on` dependents (nodes `d` where `d --[depends_on]--> fastapi/routing.py`). Return ONLY valid JSON matching `{\"prerequisites\": [\"...\"], \"dependents\": [\"...\"]}`.",
+      "ground_truth": {
+        "target": "fastapi/routing.py",
+        "prerequisites": [
+          "fastapi/_body_limit.py",
+          "fastapi/_compat/__init__.py",
+          "fastapi/_form_limits.py",
+          "fastapi/datastructures.py",
+          "fastapi/dependencies/models.py",
+          "fastapi/dependencies/utils.py",
+          "fastapi/encoders.py",
+          "fastapi/exceptions.py",
+          "fastapi/params.py",
+          "fastapi/sse.py",
+          "fastapi/telemetry/_api.py",
+          "fastapi/types.py",
+          "fastapi/utils.py"
+        ],
+        "dependents": [
+          "fastapi/__init__.py",
+          "fastapi/applications.py",
+          "fastapi/openapi/utils.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "prerequisites",
+          "dependents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "fastapi_T5",
+      "repo": "fastapi",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, given these three `file` nodes: `fastapi/openapi/utils.py`, `fastapi/__init__.py`, and `fastapi/_body_limit.py`, determine a valid bottom-up dependency order (prerequisites before dependents, i.e., if `A` directly or transitively `depends_on` `B`, then `B` must appear before `A` in the list). Return ONLY valid JSON matching `{\"order\": [\"...\", \"...\", \"...\"]}` containing exactly those 3 file IDs.",
+      "ground_truth": {
+        "nodes": [
+          "fastapi/openapi/utils.py",
+          "fastapi/__init__.py",
+          "fastapi/_body_limit.py"
+        ],
+        "valid_order": [
+          "fastapi/_body_limit.py",
+          "fastapi/openapi/utils.py",
+          "fastapi/__init__.py"
+        ],
+        "constraints": [
+          [
+            "fastapi/_body_limit.py",
+            "fastapi/openapi/utils.py"
+          ],
+          [
+            "fastapi/openapi/utils.py",
+            "fastapi/__init__.py"
+          ],
+          [
+            "fastapi/_body_limit.py",
+            "fastapi/__init__.py"
+          ]
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "fastapi_T6",
+      "repo": "fastapi",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `fastapi` knowledge graph, find ALL `class` nodes whose ID or description matches the case-insensitive substring `Response`, and report which `file` node each matched class belongs to (via its outgoing `part_of` edge). Return ONLY valid JSON matching `{\"matches\": [{\"class_id\": \"...\", \"file_id\": \"...\"}]}`.",
+      "ground_truth": {
+        "keyword": "Response",
+        "matches": [
+          {
+            "class_id": "fastapi/background.py:BackgroundTasks",
+            "file_id": "fastapi/background.py"
+          },
+          {
+            "class_id": "fastapi/exceptions.py:ResponseValidationError",
+            "file_id": "fastapi/exceptions.py"
+          },
+          {
+            "class_id": "fastapi/openapi/models.py:Response",
+            "file_id": "fastapi/openapi/models.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:ORJSONResponse",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:UJSONResponse",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:_OrjsonModule",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/responses.py:_UjsonModule",
+            "file_id": "fastapi/responses.py"
+          },
+          {
+            "class_id": "fastapi/sse.py:EventSourceResponse",
+            "file_id": "fastapi/sse.py"
+          },
+          {
+            "class_id": "fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware",
+            "file_id": "fastapi/telemetry/_asgi.py"
+          }
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "class_id": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "class_id",
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "matches"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T1",
+      "repo": "rich",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, list all `file` nodes directly or transitively impacted if `rich/panel.py` changes (via `depends_on`, `calls`, `inherits_from`). Do not include `rich/panel.py` itself. Return ONLY valid JSON matching `{\"affected_files\": [\"...\"]}`.",
+      "ground_truth": {
+        "seed": "rich/panel.py",
+        "affected_files": [
+          "rich/__init__.py",
+          "rich/__main__.py",
+          "rich/_inspect.py",
+          "rich/_windows.py",
+          "rich/align.py",
+          "rich/box.py",
+          "rich/columns.py",
+          "rich/diagnose.py",
+          "rich/layout.py",
+          "rich/live.py",
+          "rich/logging.py",
+          "rich/markdown.py",
+          "rich/padding.py",
+          "rich/progress.py",
+          "rich/prompt.py",
+          "rich/spinner.py",
+          "rich/tree.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "affected_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "affected_files"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T2",
+      "repo": "rich",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, list all `class` node IDs that inherit (directly or transitively) from `rich/progress.py:ProgressColumn` via `inherits_from` edges (note: in this graph edges point `subclass --[inherits_from]--> base_class`). Do not include `rich/progress.py:ProgressColumn` itself. Return ONLY valid JSON matching `{\"subclasses\": [\"...\"]}`.",
+      "ground_truth": {
+        "base_class": "rich/progress.py:ProgressColumn",
+        "subclasses": [
+          "rich/progress.py:BarColumn",
+          "rich/progress.py:DownloadColumn",
+          "rich/progress.py:FileSizeColumn",
+          "rich/progress.py:MofNCompleteColumn",
+          "rich/progress.py:RenderableColumn",
+          "rich/progress.py:SpinnerColumn",
+          "rich/progress.py:TaskProgressColumn",
+          "rich/progress.py:TextColumn",
+          "rich/progress.py:TimeElapsedColumn",
+          "rich/progress.py:TimeRemainingColumn",
+          "rich/progress.py:TotalFileSizeColumn",
+          "rich/progress.py:TransferSpeedColumn"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "subclasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subclasses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T3",
+      "repo": "rich",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, find a valid directed `depends_on` path from `rich/__init__.py` to `rich/_emoji_codes.py` (where each consecutive step `u -> v` is a directed `u --[depends_on]--> v` edge), or return `null` if `rich/_emoji_codes.py` is unreachable from `rich/__init__.py` via directed `depends_on` edges. Return ONLY valid JSON matching `{\"path\": [\"rich/__init__.py\", \"...\", \"rich/_emoji_codes.py\"]}` or `{\"path\": null}`.",
+      "ground_truth": {
+        "source": "rich/__init__.py",
+        "target": "rich/_emoji_codes.py",
+        "reachable": true,
+        "shortest_path": [
+          "rich/__init__.py",
+          "rich/console.py",
+          "rich/_emoji_replace.py",
+          "rich/_emoji_codes.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T4",
+      "repo": "rich",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, for `rich/console.py`, list all its direct `depends_on` prerequisites (nodes `p` where `rich/console.py --[depends_on]--> p`) and all its direct `depends_on` dependents (nodes `d` where `d --[depends_on]--> rich/console.py`). Return ONLY valid JSON matching `{\"prerequisites\": [\"...\"], \"dependents\": [\"...\"]}`.",
+      "ground_truth": {
+        "target": "rich/console.py",
+        "prerequisites": [
+          "rich/_emoji_replace.py",
+          "rich/_export_format.py",
+          "rich/_fileno.py",
+          "rich/_null_file.py",
+          "rich/cells.py",
+          "rich/control.py",
+          "rich/emoji.py",
+          "rich/errors.py",
+          "rich/highlighter.py",
+          "rich/json.py",
+          "rich/jupyter.py",
+          "rich/markup.py",
+          "rich/measure.py",
+          "rich/pager.py",
+          "rich/pretty.py",
+          "rich/protocol.py",
+          "rich/region.py",
+          "rich/rule.py",
+          "rich/scope.py",
+          "rich/screen.py",
+          "rich/segment.py",
+          "rich/status.py",
+          "rich/style.py",
+          "rich/styled.py",
+          "rich/terminal_theme.py",
+          "rich/text.py",
+          "rich/theme.py",
+          "rich/themes.py",
+          "rich/traceback.py"
+        ],
+        "dependents": [
+          "rich/__init__.py",
+          "rich/__main__.py",
+          "rich/_inspect.py",
+          "rich/_log_render.py",
+          "rich/_win32_console.py",
+          "rich/_wrap.py",
+          "rich/align.py",
+          "rich/ansi.py",
+          "rich/bar.py",
+          "rich/box.py",
+          "rich/color.py",
+          "rich/columns.py",
+          "rich/default_styles.py",
+          "rich/diagnose.py",
+          "rich/layout.py",
+          "rich/live.py",
+          "rich/live_render.py",
+          "rich/markdown.py",
+          "rich/palette.py",
+          "rich/panel.py",
+          "rich/progress.py",
+          "rich/progress_bar.py",
+          "rich/prompt.py",
+          "rich/spinner.py",
+          "rich/tree.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "prerequisites",
+          "dependents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T5",
+      "repo": "rich",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, given these three `file` nodes: `rich/box.py`, `rich/layout.py`, and `rich/__init__.py`, determine a valid bottom-up dependency order (prerequisites before dependents, i.e., if `A` directly or transitively `depends_on` `B`, then `B` must appear before `A` in the list). Return ONLY valid JSON matching `{\"order\": [\"...\", \"...\", \"...\"]}` containing exactly those 3 file IDs.",
+      "ground_truth": {
+        "nodes": [
+          "rich/box.py",
+          "rich/layout.py",
+          "rich/__init__.py"
+        ],
+        "valid_order": [
+          "rich/__init__.py",
+          "rich/box.py",
+          "rich/layout.py"
+        ],
+        "constraints": [
+          [
+            "rich/__init__.py",
+            "rich/box.py"
+          ],
+          [
+            "rich/box.py",
+            "rich/layout.py"
+          ],
+          [
+            "rich/__init__.py",
+            "rich/layout.py"
+          ]
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "rich_T6",
+      "repo": "rich",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `rich` knowledge graph, find ALL `class` nodes whose ID or description matches the case-insensitive substring `Style`, and report which `file` node each matched class belongs to (via its outgoing `part_of` edge). Return ONLY valid JSON matching `{\"matches\": [{\"class_id\": \"...\", \"file_id\": \"...\"}]}`.",
+      "ground_truth": {
+        "keyword": "Style",
+        "matches": [
+          {
+            "class_id": "rich/ansi.py:AnsiDecoder",
+            "file_id": "rich/ansi.py"
+          },
+          {
+            "class_id": "rich/errors.py:MissingStyle",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleStackError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/errors.py:StyleSyntaxError",
+            "file_id": "rich/errors.py"
+          },
+          {
+            "class_id": "rich/segment.py:Segment",
+            "file_id": "rich/segment.py"
+          },
+          {
+            "class_id": "rich/style.py:Style",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/style.py:StyleStack",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/style.py:_Bit",
+            "file_id": "rich/style.py"
+          },
+          {
+            "class_id": "rich/styled.py:Styled",
+            "file_id": "rich/styled.py"
+          },
+          {
+            "class_id": "rich/text.py:Text",
+            "file_id": "rich/text.py"
+          },
+          {
+            "class_id": "rich/theme.py:Theme",
+            "file_id": "rich/theme.py"
+          }
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "class_id": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "class_id",
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "matches"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T1",
+      "repo": "pytest",
+      "archetype": "T1",
+      "archetype_name": "Blast Radius",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, list all `file` nodes directly or transitively impacted if `src/_pytest/fixtures.py` changes (via `depends_on`, `calls`, `inherits_from`). Do not include `src/_pytest/fixtures.py` itself. Return ONLY valid JSON matching `{\"affected_files\": [\"...\"]}`.",
+      "ground_truth": {
+        "seed": "src/_pytest/fixtures.py",
+        "affected_files": [
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/assertion/rewrite.py",
+          "src/_pytest/cacheprovider.py",
+          "src/_pytest/capture.py",
+          "src/_pytest/debugging.py",
+          "src/_pytest/doctest.py",
+          "src/_pytest/junitxml.py",
+          "src/_pytest/legacypath.py",
+          "src/_pytest/logging.py",
+          "src/_pytest/monkeypatch.py",
+          "src/_pytest/pytester.py",
+          "src/_pytest/recwarn.py",
+          "src/_pytest/setuponly.py",
+          "src/_pytest/setupplan.py",
+          "src/_pytest/stepwise.py",
+          "src/_pytest/subtests.py",
+          "src/_pytest/tmpdir.py",
+          "src/_pytest/unittest.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "affected_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "affected_files"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T2",
+      "repo": "pytest",
+      "archetype": "T2",
+      "archetype_name": "Inheritance Tree",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, list all `class` node IDs that inherit (directly or transitively) from `src/_pytest/python.py:PyobjMixin` via `inherits_from` edges (note: in this graph edges point `subclass --[inherits_from]--> base_class`). Do not include `src/_pytest/python.py:PyobjMixin` itself. Return ONLY valid JSON matching `{\"subclasses\": [\"...\"]}`.",
+      "ground_truth": {
+        "base_class": "src/_pytest/python.py:PyobjMixin",
+        "subclasses": [
+          "src/_pytest/doctest.py:DoctestModule",
+          "src/_pytest/doctest.py:DoctestTextfile",
+          "src/_pytest/python.py:Class",
+          "src/_pytest/python.py:Function",
+          "src/_pytest/python.py:FunctionDefinition",
+          "src/_pytest/python.py:Module",
+          "src/_pytest/python.py:PyCollector",
+          "src/_pytest/unittest.py:TestCaseFunction",
+          "src/_pytest/unittest.py:UnitTestCase"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "subclasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subclasses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T3",
+      "repo": "pytest",
+      "archetype": "T3",
+      "archetype_name": "Dependency Chain",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, find a valid directed `depends_on` path from `src/_pytest/config/__init__.py` to `src/_pytest/fixtures.py` (where each consecutive step `u -> v` is a directed `u --[depends_on]--> v` edge), or return `null` if `src/_pytest/fixtures.py` is unreachable from `src/_pytest/config/__init__.py` via directed `depends_on` edges. Return ONLY valid JSON matching `{\"path\": [\"src/_pytest/config/__init__.py\", \"...\", \"src/_pytest/fixtures.py\"]}` or `{\"path\": null}`.",
+      "ground_truth": {
+        "source": "src/_pytest/config/__init__.py",
+        "target": "src/_pytest/fixtures.py",
+        "reachable": false,
+        "shortest_path": null
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T4",
+      "repo": "pytest",
+      "archetype": "T4",
+      "archetype_name": "Hub Identification",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, for `src/_pytest/config/__init__.py`, list all its direct `depends_on` prerequisites (nodes `p` where `src/_pytest/config/__init__.py --[depends_on]--> p`) and all its direct `depends_on` dependents (nodes `d` where `d --[depends_on]--> src/_pytest/config/__init__.py`). Return ONLY valid JSON matching `{\"prerequisites\": [\"...\"], \"dependents\": [\"...\"]}`.",
+      "ground_truth": {
+        "target": "src/_pytest/config/__init__.py",
+        "prerequisites": [
+          "src/_pytest/__init__.py",
+          "src/_pytest/_code/__init__.py",
+          "src/_pytest/_code/code.py",
+          "src/_pytest/_io/__init__.py",
+          "src/_pytest/compat.py",
+          "src/_pytest/config/argparsing.py",
+          "src/_pytest/config/exceptions.py",
+          "src/_pytest/config/findpaths.py",
+          "src/_pytest/deprecated.py",
+          "src/_pytest/helpconfig.py",
+          "src/_pytest/hookspec.py",
+          "src/_pytest/nodeid.py",
+          "src/_pytest/outcomes.py",
+          "src/_pytest/pathlib.py",
+          "src/_pytest/stash.py",
+          "src/_pytest/warning_types.py"
+        ],
+        "dependents": [
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/assertion/rewrite.py",
+          "src/_pytest/assertion/truncate.py",
+          "src/_pytest/assertion/util.py",
+          "src/_pytest/cacheprovider.py",
+          "src/_pytest/capture.py",
+          "src/_pytest/debugging.py",
+          "src/_pytest/doctest.py",
+          "src/_pytest/faulthandler.py",
+          "src/_pytest/fixtures.py",
+          "src/_pytest/junitxml.py",
+          "src/_pytest/legacypath.py",
+          "src/_pytest/logging.py",
+          "src/_pytest/main.py",
+          "src/_pytest/mark/__init__.py",
+          "src/_pytest/mark/structures.py",
+          "src/_pytest/nodes.py",
+          "src/_pytest/pastebin.py",
+          "src/_pytest/pytester.py",
+          "src/_pytest/python.py",
+          "src/_pytest/raises.py",
+          "src/_pytest/reports.py",
+          "src/_pytest/runner.py",
+          "src/_pytest/setuponly.py",
+          "src/_pytest/setupplan.py",
+          "src/_pytest/skipping.py",
+          "src/_pytest/stepwise.py",
+          "src/_pytest/subtests.py",
+          "src/_pytest/terminalprogress.py",
+          "src/_pytest/threadexception.py",
+          "src/_pytest/tmpdir.py",
+          "src/_pytest/unittest.py",
+          "src/_pytest/unraisableexception.py"
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "prerequisites",
+          "dependents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T5",
+      "repo": "pytest",
+      "archetype": "T5",
+      "archetype_name": "Topological Order",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, given these three `file` nodes: `src/_pytest/_code/__init__.py`, `src/_pytest/assertion/__init__.py`, and `src/_pytest/__init__.py`, determine a valid bottom-up dependency order (prerequisites before dependents, i.e., if `A` directly or transitively `depends_on` `B`, then `B` must appear before `A` in the list). Return ONLY valid JSON matching `{\"order\": [\"...\", \"...\", \"...\"]}` containing exactly those 3 file IDs.",
+      "ground_truth": {
+        "nodes": [
+          "src/_pytest/_code/__init__.py",
+          "src/_pytest/assertion/__init__.py",
+          "src/_pytest/__init__.py"
+        ],
+        "valid_order": [
+          "src/_pytest/__init__.py",
+          "src/_pytest/_code/__init__.py",
+          "src/_pytest/assertion/__init__.py"
+        ],
+        "constraints": [
+          [
+            "src/_pytest/__init__.py",
+            "src/_pytest/_code/__init__.py"
+          ],
+          [
+            "src/_pytest/_code/__init__.py",
+            "src/_pytest/assertion/__init__.py"
+          ],
+          [
+            "src/_pytest/__init__.py",
+            "src/_pytest/assertion/__init__.py"
+          ]
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "task_id": "pytest_T6",
+      "repo": "pytest",
+      "archetype": "T6",
+      "archetype_name": "Cross-Cutting Search",
+      "prompt": "Using ONLY the `kg-mcp` tools on the loaded `pytest` knowledge graph, find ALL `class` nodes whose ID or description matches the case-insensitive substring `Hook`, and report which `file` node each matched class belongs to (via its outgoing `part_of` edge). Return ONLY valid JSON matching `{\"matches\": [{\"class_id\": \"...\", \"file_id\": \"...\"}]}`.",
+      "ground_truth": {
+        "keyword": "Hook",
+        "matches": [
+          {
+            "class_id": "src/_pytest/assertion/__init__.py:DummyRewriteHook",
+            "file_id": "src/_pytest/assertion/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/assertion/__init__.py:RewriteHook",
+            "file_id": "src/_pytest/assertion/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/assertion/rewrite.py:AssertionRewritingHook",
+            "file_id": "src/_pytest/assertion/rewrite.py"
+          },
+          {
+            "class_id": "src/_pytest/config/__init__.py:Config",
+            "file_id": "src/_pytest/config/__init__.py"
+          },
+          {
+            "class_id": "src/_pytest/main.py:FSHookProxy",
+            "file_id": "src/_pytest/main.py"
+          },
+          {
+            "class_id": "src/_pytest/pytester.py:HookRecorder",
+            "file_id": "src/_pytest/pytester.py"
+          },
+          {
+            "class_id": "src/_pytest/pytester.py:RecordedHookCall",
+            "file_id": "src/_pytest/pytester.py"
+          },
+          {
+            "class_id": "src/_pytest/python.py:Metafunc",
+            "file_id": "src/_pytest/python.py"
+          }
+        ]
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "class_id": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "class_id",
+                "file_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "matches"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

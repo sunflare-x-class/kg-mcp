@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import heapq
+import math
 from collections import defaultdict, deque
 from collections.abc import Sequence
 from typing import Any, Literal
@@ -782,6 +783,33 @@ class LayeredKnowledgeGraph:
             "affected_nodes": affected_nodes,
         }
 
+    def _directed_neighbors(
+        self,
+        node_id: str,
+        selected_relations: list[str],
+        direction: Literal["both", "outgoing", "incoming"],
+    ) -> set[str]:
+        """Return direct neighbors of node_id across selected_relations respecting direction."""
+        neighbors: set[str] = set()
+        for rel in selected_relations:
+            if direction in ("both", "outgoing"):
+                neighbors.update(self._outgoing.get(rel, {}).get(node_id, ()))
+            if direction in ("both", "incoming"):
+                neighbors.update(self._incoming.get(rel, {}).get(node_id, ()))
+        return neighbors
+
+    def _active_layer_degree(
+        self,
+        node_id: str,
+        selected_relations: list[str],
+    ) -> int:
+        """Return total incoming + outgoing edge count for node_id across active relations."""
+        degree = 0
+        for rel in selected_relations:
+            degree += len(self._outgoing.get(rel, {}).get(node_id, ()))
+            degree += len(self._incoming.get(rel, {}).get(node_id, ()))
+        return degree
+
     def export_llm_context(
         self,
         seed_node_id: str,
@@ -790,6 +818,7 @@ class LayeredKnowledgeGraph:
         exclude_relations: list[str] | None = None,
         direction: Literal["both", "outgoing", "incoming"] = "both",
         max_nodes: int | None = 25,
+        ranking_mode: Literal["bfs", "dampened"] = "bfs",
     ) -> str:
         """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id."""
         seed_id = self.get_node(seed_node_id).id
@@ -801,6 +830,10 @@ class LayeredKnowledgeGraph:
             )
         if max_nodes is not None and max_nodes < 1:
             raise GraphValidationError("max_nodes must be >= 1 when specified.")
+        if ranking_mode not in ("bfs", "dampened"):
+            raise GraphValidationError(
+                f"Invalid ranking_mode '{ranking_mode}'. Must be one of: bfs, dampened."
+            )
 
         if relations is None:
             selected_relations = [spec.name for spec in self.registry.active_relations()]
@@ -817,35 +850,96 @@ class LayeredKnowledgeGraph:
             excluded_set = set(exclude_relations)
             selected_relations = [rel for rel in selected_relations if rel not in excluded_set]
 
+        selected_relations = list(dict.fromkeys(selected_relations))
         distances: dict[str, int] = {seed_id: 0}
-        queue: deque[str] = deque([seed_id])
         truncated = False
 
-        while queue:
-            current = queue.popleft()
-            hop = distances[current]
-            if hop >= max_hops:
-                continue
+        if ranking_mode == "bfs":
+            queue: deque[str] = deque([seed_id])
+            while queue:
+                current = queue.popleft()
+                hop = distances[current]
+                if hop >= max_hops:
+                    continue
 
-            neighbors: set[str] = set()
-            for rel in selected_relations:
-                if direction in ("both", "outgoing"):
-                    neighbors.update(self._outgoing.get(rel, {}).get(current, ()))
-                if direction in ("both", "incoming"):
-                    neighbors.update(self._incoming.get(rel, {}).get(current, ()))
+                neighbors = self._directed_neighbors(current, selected_relations, direction)
+                for nxt in sorted(neighbors):
+                    if nxt not in distances:
+                        if max_nodes is not None and len(distances) >= max_nodes:
+                            truncated = True
+                            break
+                        distances[nxt] = hop + 1
+                        queue.append(nxt)
+                if truncated:
+                    break
 
-            for nxt in sorted(neighbors):
-                if nxt not in distances:
-                    if max_nodes is not None and len(distances) >= max_nodes:
+            visited_set = set(distances.keys())
+            ordered_nodes = sorted(visited_set, key=lambda nid: (distances[nid], nid))
+        else:
+            ordered_nodes = [seed_id]
+            hop1_nodes: list[str] = []
+            if max_hops >= 1:
+                hop1_candidates = sorted(
+                    nid
+                    for nid in self._directed_neighbors(seed_id, selected_relations, direction)
+                    if nid not in distances
+                )
+                for nxt in hop1_candidates:
+                    if max_nodes is not None and len(ordered_nodes) >= max_nodes:
                         truncated = True
                         break
-                    distances[nxt] = hop + 1
-                    queue.append(nxt)
-            if truncated:
-                break
+                    distances[nxt] = 1
+                    ordered_nodes.append(nxt)
+                    hop1_nodes.append(nxt)
 
-        visited_set = set(distances.keys())
-        ordered_nodes = sorted(visited_set, key=lambda nid: (distances[nid], nid))
+            hop2_nodes: list[str] = []
+            if max_hops >= 2 and not truncated and hop1_nodes:
+                hop2_scores: dict[str, float] = {}
+                for u in hop1_nodes:
+                    d_u = self._active_layer_degree(u, selected_relations)
+                    contrib = 1.0 / math.log2(d_u + 2)
+                    for v in self._directed_neighbors(u, selected_relations, direction):
+                        if v in distances:
+                            continue
+                        prev = hop2_scores.get(v)
+                        if prev is None or contrib > prev:
+                            hop2_scores[v] = contrib
+
+                hop2_candidates = sorted(
+                    hop2_scores,
+                    key=lambda nid: (-round(hop2_scores[nid], 12), nid),
+                )
+                for nxt in hop2_candidates:
+                    if max_nodes is not None and len(ordered_nodes) >= max_nodes:
+                        truncated = True
+                        break
+                    distances[nxt] = 2
+                    ordered_nodes.append(nxt)
+                    hop2_nodes.append(nxt)
+
+            frontier = hop2_nodes
+            for hop in range(3, max_hops + 1):
+                if truncated or not frontier:
+                    break
+                next_candidates = sorted(
+                    {
+                        nxt
+                        for u in frontier
+                        for nxt in self._directed_neighbors(u, selected_relations, direction)
+                        if nxt not in distances
+                    }
+                )
+                next_frontier: list[str] = []
+                for nxt in next_candidates:
+                    if max_nodes is not None and len(ordered_nodes) >= max_nodes:
+                        truncated = True
+                        break
+                    distances[nxt] = hop
+                    ordered_nodes.append(nxt)
+                    next_frontier.append(nxt)
+                frontier = next_frontier
+
+            visited_set = set(ordered_nodes)
 
         selected_set = set(selected_relations)
         triples = [

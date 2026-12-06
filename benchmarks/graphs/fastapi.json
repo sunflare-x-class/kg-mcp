@@ -1,0 +1,4375 @@
+{
+  "schema_version": 1,
+  "saved_at": "2026-12-06T12:04:10.666854+00:00",
+  "active_packs": [
+    "structural",
+    "dependency",
+    "reasoning",
+    "associative"
+  ],
+  "strict_types": true,
+  "nodes": [
+    {
+      "id": "fastapi",
+      "type": "module",
+      "description": "Python package/module fastapi",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi._compat",
+      "type": "module",
+      "description": "Python package/module fastapi._compat",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi.dependencies",
+      "type": "module",
+      "description": "Python package/module fastapi.dependencies",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi.middleware",
+      "type": "module",
+      "description": "Python package/module fastapi.middleware",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi.openapi",
+      "type": "module",
+      "description": "Python package/module fastapi.openapi",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi.security",
+      "type": "module",
+      "description": "Python package/module fastapi.security",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi.telemetry",
+      "type": "module",
+      "description": "Python package/module fastapi.telemetry",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/__init__.py",
+      "type": "file",
+      "description": "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/__main__.py",
+      "type": "file",
+      "description": "Python module fastapi/__main__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_body_limit.py",
+      "type": "file",
+      "description": "Python module fastapi/_body_limit.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_body_limit.py:AppBodyLimitMiddleware",
+      "type": "class",
+      "description": "Class AppBodyLimitMiddleware in fastapi/_body_limit.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_body_limit.py:_BodyLimitExceptionMiddleware",
+      "type": "class",
+      "description": "Class _BodyLimitExceptionMiddleware in fastapi/_body_limit.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_compat/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/_compat/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_compat/shared.py",
+      "type": "file",
+      "description": "Python module fastapi/_compat/shared.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_compat/v2.py",
+      "type": "file",
+      "description": "Python module fastapi/_compat/v2.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_compat/v2.py:GenerateJsonSchema",
+      "type": "class",
+      "description": "Class GenerateJsonSchema in fastapi/_compat/v2.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_compat/v2.py:ModelField",
+      "type": "class",
+      "description": "Class ModelField in fastapi/_compat/v2.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_form_limits.py",
+      "type": "file",
+      "description": "Python module fastapi/_form_limits.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/_form_limits.py:_FormLimits",
+      "type": "class",
+      "description": "Limits for automatic parsing of `Form`, `File`, and `UploadFile` parameters.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/applications.py",
+      "type": "file",
+      "description": "Python module fastapi/applications.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/applications.py:FastAPI",
+      "type": "class",
+      "description": "`FastAPI` app class, the main entrypoint to use FastAPI.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/background.py",
+      "type": "file",
+      "description": "Python module fastapi/background.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/background.py:BackgroundTasks",
+      "type": "class",
+      "description": "A collection of background tasks that will be called after a response has been",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/cli.py",
+      "type": "file",
+      "description": "Python module fastapi/cli.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/concurrency.py",
+      "type": "file",
+      "description": "Python module fastapi/concurrency.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/concurrency.py:_DependencyConcurrency",
+      "type": "class",
+      "description": "Class _DependencyConcurrency in fastapi/concurrency.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/datastructures.py",
+      "type": "file",
+      "description": "Python module fastapi/datastructures.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/datastructures.py:DefaultPlaceholder",
+      "type": "class",
+      "description": "You shouldn't use this class directly.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/datastructures.py:UploadFile",
+      "type": "class",
+      "description": "A file uploaded in a request.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/dependencies/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/models.py",
+      "type": "file",
+      "description": "Python module fastapi/dependencies/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/models.py:Dependant",
+      "type": "class",
+      "description": "Class Dependant in fastapi/dependencies/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/models.py:_CallIdentity",
+      "type": "class",
+      "description": "Class _CallIdentity in fastapi/dependencies/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/utils.py",
+      "type": "file",
+      "description": "Python module fastapi/dependencies/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/utils.py:ParamDetails",
+      "type": "class",
+      "description": "Class ParamDetails in fastapi/dependencies/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/dependencies/utils.py:SolvedDependency",
+      "type": "class",
+      "description": "Class SolvedDependency in fastapi/dependencies/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/encoders.py",
+      "type": "file",
+      "description": "Python module fastapi/encoders.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exception_handlers.py",
+      "type": "file",
+      "description": "Python module fastapi/exception_handlers.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py",
+      "type": "file",
+      "description": "Python module fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:DependencyScopeError",
+      "type": "class",
+      "description": "A dependency declared that it depends on another dependency with an invalid",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:EndpointContext",
+      "type": "class",
+      "description": "Class EndpointContext in fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:FastAPIDeprecationWarning",
+      "type": "class",
+      "description": "A custom deprecation warning as DeprecationWarning is ignored",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:FastAPIError",
+      "type": "class",
+      "description": "A generic, FastAPI-specific error.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:HTTPException",
+      "type": "class",
+      "description": "An HTTP exception you can raise in your own code to show errors to the client.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:PydanticV1NotSupportedError",
+      "type": "class",
+      "description": "A pydantic.v1 model is used, which is no longer supported.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:RequestValidationError",
+      "type": "class",
+      "description": "Class RequestValidationError in fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:ResponseValidationError",
+      "type": "class",
+      "description": "Class ResponseValidationError in fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:ValidationException",
+      "type": "class",
+      "description": "Class ValidationException in fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:WebSocketException",
+      "type": "class",
+      "description": "A WebSocket exception you can raise in your own code to show errors to the client.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/exceptions.py:WebSocketRequestValidationError",
+      "type": "class",
+      "description": "Class WebSocketRequestValidationError in fastapi/exceptions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/logger.py",
+      "type": "file",
+      "description": "Python module fastapi/logger.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/asyncexitstack.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/asyncexitstack.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/asyncexitstack.py:AsyncExitStackMiddleware",
+      "type": "class",
+      "description": "Class AsyncExitStackMiddleware in fastapi/middleware/asyncexitstack.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/cors.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/cors.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/gzip.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/gzip.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/httpsredirect.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/httpsredirect.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/trustedhost.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/trustedhost.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/middleware/wsgi.py",
+      "type": "file",
+      "description": "Python module fastapi/middleware/wsgi.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/openapi/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/constants.py",
+      "type": "file",
+      "description": "Python module fastapi/openapi/constants.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/docs.py",
+      "type": "file",
+      "description": "Python module fastapi/openapi/docs.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py",
+      "type": "file",
+      "description": "Python module fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:APIKey",
+      "type": "class",
+      "description": "Class APIKey in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:APIKeyIn",
+      "type": "class",
+      "description": "Class APIKeyIn in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "type": "class",
+      "description": "Class BaseModelWithConfig in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Components",
+      "type": "class",
+      "description": "Class Components in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Contact",
+      "type": "class",
+      "description": "Class Contact in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Discriminator",
+      "type": "class",
+      "description": "Class Discriminator in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Encoding",
+      "type": "class",
+      "description": "Class Encoding in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Example",
+      "type": "class",
+      "description": "Class Example in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:ExternalDocumentation",
+      "type": "class",
+      "description": "Class ExternalDocumentation in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:HTTPBase",
+      "type": "class",
+      "description": "Class HTTPBase in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:HTTPBearer",
+      "type": "class",
+      "description": "Class HTTPBearer in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Header",
+      "type": "class",
+      "description": "Class Header in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Info",
+      "type": "class",
+      "description": "Class Info in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:License",
+      "type": "class",
+      "description": "Class License in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Link",
+      "type": "class",
+      "description": "Class Link in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:MediaType",
+      "type": "class",
+      "description": "Class MediaType in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuth2",
+      "type": "class",
+      "description": "Class OAuth2 in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlow",
+      "type": "class",
+      "description": "Class OAuthFlow in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlowAuthorizationCode",
+      "type": "class",
+      "description": "Class OAuthFlowAuthorizationCode in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlowClientCredentials",
+      "type": "class",
+      "description": "Class OAuthFlowClientCredentials in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlowImplicit",
+      "type": "class",
+      "description": "Class OAuthFlowImplicit in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlowPassword",
+      "type": "class",
+      "description": "Class OAuthFlowPassword in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OAuthFlows",
+      "type": "class",
+      "description": "Class OAuthFlows in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OpenAPI",
+      "type": "class",
+      "description": "Class OpenAPI in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:OpenIdConnect",
+      "type": "class",
+      "description": "Class OpenIdConnect in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Operation",
+      "type": "class",
+      "description": "Class Operation in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Parameter",
+      "type": "class",
+      "description": "Class Parameter in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:ParameterBase",
+      "type": "class",
+      "description": "Class ParameterBase in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:ParameterInType",
+      "type": "class",
+      "description": "Class ParameterInType in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:PathItem",
+      "type": "class",
+      "description": "Class PathItem in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Reference",
+      "type": "class",
+      "description": "Class Reference in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:RequestBody",
+      "type": "class",
+      "description": "Class RequestBody in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Response",
+      "type": "class",
+      "description": "Class Response in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Schema",
+      "type": "class",
+      "description": "Class Schema in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:SecurityBase",
+      "type": "class",
+      "description": "Class SecurityBase in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:SecuritySchemeType",
+      "type": "class",
+      "description": "Class SecuritySchemeType in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Server",
+      "type": "class",
+      "description": "Class Server in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:ServerVariable",
+      "type": "class",
+      "description": "Class ServerVariable in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:Tag",
+      "type": "class",
+      "description": "Class Tag in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/models.py:XML",
+      "type": "class",
+      "description": "Class XML in fastapi/openapi/models.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/utils.py",
+      "type": "file",
+      "description": "Python module fastapi/openapi/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/openapi/utils.py:_OpenAPIDependencyData",
+      "type": "class",
+      "description": "Class _OpenAPIDependencyData in fastapi/openapi/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/param_functions.py",
+      "type": "file",
+      "description": "Python module fastapi/param_functions.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py",
+      "type": "file",
+      "description": "Python module fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Body",
+      "type": "class",
+      "description": "Class Body in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Cookie",
+      "type": "class",
+      "description": "Class Cookie in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Depends",
+      "type": "class",
+      "description": "Class Depends in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:File",
+      "type": "class",
+      "description": "Class File in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Form",
+      "type": "class",
+      "description": "Class Form in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Header",
+      "type": "class",
+      "description": "Class Header in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Param",
+      "type": "class",
+      "description": "Class Param in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:ParamTypes",
+      "type": "class",
+      "description": "Class ParamTypes in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Path",
+      "type": "class",
+      "description": "Class Path in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Query",
+      "type": "class",
+      "description": "Class Query in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/params.py:Security",
+      "type": "class",
+      "description": "Class Security in fastapi/params.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/requests.py",
+      "type": "file",
+      "description": "Python module fastapi/requests.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/responses.py",
+      "type": "file",
+      "description": "Python module fastapi/responses.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/responses.py:ORJSONResponse",
+      "type": "class",
+      "description": "JSON response using the orjson library to serialize data to JSON.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/responses.py:UJSONResponse",
+      "type": "class",
+      "description": "JSON response using the ujson library to serialize data to JSON.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/responses.py:_OrjsonModule",
+      "type": "class",
+      "description": "Class _OrjsonModule in fastapi/responses.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/responses.py:_UjsonModule",
+      "type": "class",
+      "description": "Class _UjsonModule in fastapi/responses.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py",
+      "type": "file",
+      "description": "Python module fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:APIRoute",
+      "type": "class",
+      "description": "Class APIRoute in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:APIRouter",
+      "type": "class",
+      "description": "`APIRouter` class, used to group *path operations*, for example to structure",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:APIWebSocketRoute",
+      "type": "class",
+      "description": "Class APIWebSocketRoute in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:RouteContext",
+      "type": "class",
+      "description": "Class RouteContext in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_APIRouteLike",
+      "type": "class",
+      "description": "Class _APIRouteLike in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_AsyncLiftContextManager",
+      "type": "class",
+      "description": "Wraps a synchronous context manager to make it async.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_DefaultLifespan",
+      "type": "class",
+      "description": "Default lifespan context manager that runs on_startup and on_shutdown handlers.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_EffectiveRouteContext",
+      "type": "class",
+      "description": "Class _EffectiveRouteContext in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_FrontendRoute",
+      "type": "class",
+      "description": "Class _FrontendRoute in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_FrontendRouteGroup",
+      "type": "class",
+      "description": "Class _FrontendRouteGroup in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_FrontendStaticFiles",
+      "type": "class",
+      "description": "Class _FrontendStaticFiles in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_IncludedRouter",
+      "type": "class",
+      "description": "Class _IncludedRouter in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_RouteWithPath",
+      "type": "class",
+      "description": "Class _RouteWithPath in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/routing.py:_RouterIncludeContext",
+      "type": "class",
+      "description": "Class _RouterIncludeContext in fastapi/routing.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/security/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/api_key.py",
+      "type": "file",
+      "description": "Python module fastapi/security/api_key.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/api_key.py:APIKeyBase",
+      "type": "class",
+      "description": "Class APIKeyBase in fastapi/security/api_key.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/api_key.py:APIKeyCookie",
+      "type": "class",
+      "description": "API key authentication using a cookie.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/api_key.py:APIKeyHeader",
+      "type": "class",
+      "description": "API key authentication using a header.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/api_key.py:APIKeyQuery",
+      "type": "class",
+      "description": "API key authentication using a query parameter.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/base.py",
+      "type": "file",
+      "description": "Python module fastapi/security/base.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/base.py:SecurityBase",
+      "type": "class",
+      "description": "Class SecurityBase in fastapi/security/base.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py",
+      "type": "file",
+      "description": "Python module fastapi/security/http.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPAuthorizationCredentials",
+      "type": "class",
+      "description": "The HTTP authorization credentials in the result of using `HTTPBearer` or",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPBase",
+      "type": "class",
+      "description": "Class HTTPBase in fastapi/security/http.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPBasic",
+      "type": "class",
+      "description": "HTTP Basic authentication.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPBasicCredentials",
+      "type": "class",
+      "description": "The HTTP Basic credentials given as the result of using `HTTPBasic` in a",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPBearer",
+      "type": "class",
+      "description": "HTTP Bearer token authentication.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/http.py:HTTPDigest",
+      "type": "class",
+      "description": "HTTP Digest authentication.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py",
+      "type": "file",
+      "description": "Python module fastapi/security/oauth2.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:OAuth2",
+      "type": "class",
+      "description": "This is the base class for OAuth2 authentication, an instance of it would be used",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer",
+      "type": "class",
+      "description": "OAuth2 flow for authentication using a bearer token obtained with an OAuth2 code",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:OAuth2PasswordBearer",
+      "type": "class",
+      "description": "OAuth2 flow for authentication using a bearer token obtained with a password.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:OAuth2PasswordRequestForm",
+      "type": "class",
+      "description": "This is a dependency class to collect the `username` and `password` as form data",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:OAuth2PasswordRequestFormStrict",
+      "type": "class",
+      "description": "This is a dependency class to collect the `username` and `password` as form data",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/oauth2.py:SecurityScopes",
+      "type": "class",
+      "description": "This is a special class that you can define in a parameter in a dependency to",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/open_id_connect_url.py",
+      "type": "file",
+      "description": "Python module fastapi/security/open_id_connect_url.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/open_id_connect_url.py:OpenIdConnect",
+      "type": "class",
+      "description": "OpenID Connect authentication class. An instance of it would be used as a",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/security/utils.py",
+      "type": "file",
+      "description": "Python module fastapi/security/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/sse.py",
+      "type": "file",
+      "description": "Python module fastapi/sse.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/sse.py:EventSourceResponse",
+      "type": "class",
+      "description": "Streaming response with `text/event-stream` media type.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/sse.py:ServerSentEvent",
+      "type": "class",
+      "description": "Represents a single Server-Sent Event.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/staticfiles.py",
+      "type": "file",
+      "description": "Python module fastapi/staticfiles.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/__init__.py",
+      "type": "file",
+      "description": "Python module fastapi/telemetry/__init__.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_api.py",
+      "type": "file",
+      "description": "Python module fastapi/telemetry/_api.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_api.py:TelemetryConfig",
+      "type": "class",
+      "description": "Optional settings for `FastAPI(telemetry={...})`.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_api.py:TelemetryData",
+      "type": "class",
+      "description": "Local request or connection data for synchronous OpenTelemetry processors.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_api.py:_RequestTelemetry",
+      "type": "class",
+      "description": "Class _RequestTelemetry in fastapi/telemetry/_api.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_asgi.py",
+      "type": "file",
+      "description": "Python module fastapi/telemetry/_asgi.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware",
+      "type": "class",
+      "description": "Observe exceptions before error handlers send and complete a response.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_asgi.py:NativeTelemetry",
+      "type": "class",
+      "description": "Class NativeTelemetry in fastapi/telemetry/_asgi.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_asgi.py:_HeadersGetter",
+      "type": "class",
+      "description": "Class _HeadersGetter in fastapi/telemetry/_asgi.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/telemetry/_runtime.py",
+      "type": "file",
+      "description": "Python module fastapi/telemetry/_runtime.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/templating.py",
+      "type": "file",
+      "description": "Python module fastapi/templating.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/testclient.py",
+      "type": "file",
+      "description": "Python module fastapi/testclient.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/types.py",
+      "type": "file",
+      "description": "Python module fastapi/types.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/utils.py",
+      "type": "file",
+      "description": "Python module fastapi/utils.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "fastapi/websockets.py",
+      "type": "file",
+      "description": "Python module fastapi/websockets.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/applications.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/background.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/param_functions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/requests.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/responses.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/routing.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi/websockets.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__main__.py",
+      "target": "fastapi/cli.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_body_limit.py",
+      "target": "fastapi/exception_handlers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/__init__.py",
+      "target": "fastapi/_compat/shared.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/__init__.py",
+      "target": "fastapi/_compat/v2.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/shared.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py",
+      "target": "fastapi/_compat/shared.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py",
+      "target": "fastapi/openapi/constants.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/_body_limit.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/_form_limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/exception_handlers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/middleware/asyncexitstack.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/openapi/docs.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/openapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/routing.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/telemetry/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/telemetry/_asgi.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/telemetry/_runtime.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/background.py",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/datastructures.py",
+      "target": "fastapi/_compat/v2.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py",
+      "target": "fastapi/concurrency.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py",
+      "target": "fastapi/security/base.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/background.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/concurrency.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/dependencies/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/logger.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/encoders.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/encoders.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/encoders.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exception_handlers.py",
+      "target": "fastapi/encoders.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exception_handlers.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exception_handlers.py",
+      "target": "fastapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exception_handlers.py",
+      "target": "fastapi/websockets.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/docs.py",
+      "target": "fastapi/encoders.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py",
+      "target": "fastapi/logger.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/dependencies/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/dependencies/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/encoders.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/openapi/constants.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/responses.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/routing.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/sse.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/param_functions.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/param_functions.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/param_functions.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/param_functions.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py",
+      "target": "fastapi/concurrency.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py",
+      "target": "fastapi/sse.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/_body_limit.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/_form_limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/dependencies/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/dependencies/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/encoders.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/params.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/sse.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/types.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/__init__.py",
+      "target": "fastapi/security/api_key.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/__init__.py",
+      "target": "fastapi/security/http.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/__init__.py",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/__init__.py",
+      "target": "fastapi/security/open_id_connect_url.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py",
+      "target": "fastapi/security/base.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/base.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py",
+      "target": "fastapi/security/base.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py",
+      "target": "fastapi/security/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi/param_functions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi/security/base.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi/security/utils.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/open_id_connect_url.py",
+      "target": "fastapi/openapi/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/open_id_connect_url.py",
+      "target": "fastapi/security/base.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/__init__.py",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_api.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_asgi.py",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_runtime.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_runtime.py",
+      "target": "fastapi/logger.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_runtime.py",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/utils.py",
+      "target": "fastapi/_compat/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/utils.py",
+      "target": "fastapi/_compat/v2.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/utils.py",
+      "target": "fastapi/datastructures.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/utils.py",
+      "target": "fastapi/exceptions.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:DependencyScopeError",
+      "target": "fastapi/exceptions.py:FastAPIError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:PydanticV1NotSupportedError",
+      "target": "fastapi/exceptions.py:FastAPIError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:RequestValidationError",
+      "target": "fastapi/exceptions.py:ValidationException",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:ResponseValidationError",
+      "target": "fastapi/exceptions.py:ValidationException",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:WebSocketRequestValidationError",
+      "target": "fastapi/exceptions.py:ValidationException",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:APIKey",
+      "target": "fastapi/openapi/models.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Components",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Contact",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Encoding",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ExternalDocumentation",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:HTTPBase",
+      "target": "fastapi/openapi/models.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:HTTPBearer",
+      "target": "fastapi/openapi/models.py:HTTPBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Header",
+      "target": "fastapi/openapi/models.py:ParameterBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Info",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:License",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Link",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:MediaType",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuth2",
+      "target": "fastapi/openapi/models.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlow",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowAuthorizationCode",
+      "target": "fastapi/openapi/models.py:OAuthFlow",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowClientCredentials",
+      "target": "fastapi/openapi/models.py:OAuthFlow",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowImplicit",
+      "target": "fastapi/openapi/models.py:OAuthFlow",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowPassword",
+      "target": "fastapi/openapi/models.py:OAuthFlow",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlows",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OpenAPI",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OpenIdConnect",
+      "target": "fastapi/openapi/models.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Operation",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Parameter",
+      "target": "fastapi/openapi/models.py:ParameterBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ParameterBase",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:PathItem",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:RequestBody",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Response",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Schema",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:SecurityBase",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Server",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ServerVariable",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Tag",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:XML",
+      "target": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Cookie",
+      "target": "fastapi/params.py:Param",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:File",
+      "target": "fastapi/params.py:Form",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Form",
+      "target": "fastapi/params.py:Body",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Header",
+      "target": "fastapi/params.py:Param",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Path",
+      "target": "fastapi/params.py:Param",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Query",
+      "target": "fastapi/params.py:Param",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Security",
+      "target": "fastapi/params.py:Depends",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyBase",
+      "target": "fastapi/security/base.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyCookie",
+      "target": "fastapi/security/api_key.py:APIKeyBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyHeader",
+      "target": "fastapi/security/api_key.py:APIKeyBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyQuery",
+      "target": "fastapi/security/api_key.py:APIKeyBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBase",
+      "target": "fastapi/security/base.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBasic",
+      "target": "fastapi/security/http.py:HTTPBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBearer",
+      "target": "fastapi/security/http.py:HTTPBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPDigest",
+      "target": "fastapi/security/http.py:HTTPBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2",
+      "target": "fastapi/security/base.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer",
+      "target": "fastapi/security/oauth2.py:OAuth2",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2PasswordBearer",
+      "target": "fastapi/security/oauth2.py:OAuth2",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2PasswordRequestFormStrict",
+      "target": "fastapi/security/oauth2.py:OAuth2PasswordRequestForm",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/open_id_connect_url.py:OpenIdConnect",
+      "target": "fastapi/security/base.py:SecurityBase",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi._compat",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi.dependencies",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi.middleware",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi.openapi",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi.security",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi.telemetry",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__init__.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/__main__.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_body_limit.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_body_limit.py:AppBodyLimitMiddleware",
+      "target": "fastapi/_body_limit.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_body_limit.py:_BodyLimitExceptionMiddleware",
+      "target": "fastapi/_body_limit.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/__init__.py",
+      "target": "fastapi._compat",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/shared.py",
+      "target": "fastapi._compat",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py",
+      "target": "fastapi._compat",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py:GenerateJsonSchema",
+      "target": "fastapi/_compat/v2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_compat/v2.py:ModelField",
+      "target": "fastapi/_compat/v2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_form_limits.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/_form_limits.py:_FormLimits",
+      "target": "fastapi/_form_limits.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/applications.py:FastAPI",
+      "target": "fastapi/applications.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/background.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/background.py:BackgroundTasks",
+      "target": "fastapi/background.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/cli.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/concurrency.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/concurrency.py:_DependencyConcurrency",
+      "target": "fastapi/concurrency.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/datastructures.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/datastructures.py:DefaultPlaceholder",
+      "target": "fastapi/datastructures.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/datastructures.py:UploadFile",
+      "target": "fastapi/datastructures.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/__init__.py",
+      "target": "fastapi.dependencies",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py",
+      "target": "fastapi.dependencies",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py:Dependant",
+      "target": "fastapi/dependencies/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/models.py:_CallIdentity",
+      "target": "fastapi/dependencies/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py",
+      "target": "fastapi.dependencies",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py:ParamDetails",
+      "target": "fastapi/dependencies/utils.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/dependencies/utils.py:SolvedDependency",
+      "target": "fastapi/dependencies/utils.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/encoders.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exception_handlers.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:DependencyScopeError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:EndpointContext",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:FastAPIDeprecationWarning",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:FastAPIError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:HTTPException",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:PydanticV1NotSupportedError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:RequestValidationError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:ResponseValidationError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:ValidationException",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:WebSocketException",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/exceptions.py:WebSocketRequestValidationError",
+      "target": "fastapi/exceptions.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/logger.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/__init__.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/asyncexitstack.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/asyncexitstack.py:AsyncExitStackMiddleware",
+      "target": "fastapi/middleware/asyncexitstack.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/cors.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/gzip.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/httpsredirect.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/trustedhost.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/middleware/wsgi.py",
+      "target": "fastapi.middleware",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/__init__.py",
+      "target": "fastapi.openapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/constants.py",
+      "target": "fastapi.openapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/docs.py",
+      "target": "fastapi.openapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py",
+      "target": "fastapi.openapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:APIKey",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:APIKeyIn",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:BaseModelWithConfig",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Components",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Contact",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Discriminator",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Encoding",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Example",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ExternalDocumentation",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:HTTPBase",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:HTTPBearer",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Header",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Info",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:License",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Link",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:MediaType",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuth2",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlow",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowAuthorizationCode",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowClientCredentials",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowImplicit",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlowPassword",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OAuthFlows",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OpenAPI",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:OpenIdConnect",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Operation",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Parameter",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ParameterBase",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ParameterInType",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:PathItem",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Reference",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:RequestBody",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Response",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Schema",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:SecurityBase",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:SecuritySchemeType",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Server",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:ServerVariable",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:Tag",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/models.py:XML",
+      "target": "fastapi/openapi/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py",
+      "target": "fastapi.openapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/openapi/utils.py:_OpenAPIDependencyData",
+      "target": "fastapi/openapi/utils.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/param_functions.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Body",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Cookie",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Depends",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:File",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Form",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Header",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Param",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:ParamTypes",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Path",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Query",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/params.py:Security",
+      "target": "fastapi/params.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/requests.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py:ORJSONResponse",
+      "target": "fastapi/responses.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py:UJSONResponse",
+      "target": "fastapi/responses.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py:_OrjsonModule",
+      "target": "fastapi/responses.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/responses.py:_UjsonModule",
+      "target": "fastapi/responses.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:APIRoute",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:APIRouter",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:APIWebSocketRoute",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:RouteContext",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_APIRouteLike",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_AsyncLiftContextManager",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_DefaultLifespan",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_EffectiveRouteContext",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_FrontendRoute",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_FrontendRouteGroup",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_FrontendStaticFiles",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_IncludedRouter",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_RouteWithPath",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/routing.py:_RouterIncludeContext",
+      "target": "fastapi/routing.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/__init__.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyBase",
+      "target": "fastapi/security/api_key.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyCookie",
+      "target": "fastapi/security/api_key.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyHeader",
+      "target": "fastapi/security/api_key.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/api_key.py:APIKeyQuery",
+      "target": "fastapi/security/api_key.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/base.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/base.py:SecurityBase",
+      "target": "fastapi/security/base.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPAuthorizationCredentials",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBase",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBasic",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBasicCredentials",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPBearer",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/http.py:HTTPDigest",
+      "target": "fastapi/security/http.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2AuthorizationCodeBearer",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2PasswordBearer",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2PasswordRequestForm",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:OAuth2PasswordRequestFormStrict",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/oauth2.py:SecurityScopes",
+      "target": "fastapi/security/oauth2.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/open_id_connect_url.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/open_id_connect_url.py:OpenIdConnect",
+      "target": "fastapi/security/open_id_connect_url.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/security/utils.py",
+      "target": "fastapi.security",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/sse.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/sse.py:EventSourceResponse",
+      "target": "fastapi/sse.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/sse.py:ServerSentEvent",
+      "target": "fastapi/sse.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/staticfiles.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/__init__.py",
+      "target": "fastapi.telemetry",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_api.py",
+      "target": "fastapi.telemetry",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_api.py:TelemetryConfig",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_api.py:TelemetryData",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_api.py:_RequestTelemetry",
+      "target": "fastapi/telemetry/_api.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_asgi.py",
+      "target": "fastapi.telemetry",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_asgi.py:ExceptionTelemetryMiddleware",
+      "target": "fastapi/telemetry/_asgi.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_asgi.py:NativeTelemetry",
+      "target": "fastapi/telemetry/_asgi.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_asgi.py:_HeadersGetter",
+      "target": "fastapi/telemetry/_asgi.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/telemetry/_runtime.py",
+      "target": "fastapi.telemetry",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/templating.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/testclient.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/types.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/utils.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "fastapi/websockets.py",
+      "target": "fastapi",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    }
+  ]
+}

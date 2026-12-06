@@ -667,10 +667,12 @@ def sync_python_project(
     dry_run: bool = False,
     include_type_checking: bool = False,
     migrate_legacy_class_ids: bool = True,
+    exclude_dirs: set[str] | None = None,
 ) -> dict[str, Any]:
     """Synchronize Python AST code skeleton into graph, preserving semantic knowledge."""
     scan = scan_python_project(
         root_dir=root_dir,
+        exclude_dirs=exclude_dirs,
         include_type_checking=include_type_checking,
     )
     warnings = list(scan.warnings)
@@ -855,6 +857,12 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enforce strict NodeType endpoint validation.",
     )
+    parser.add_argument(
+        "--exclude-dir",
+        action="append",
+        default=None,
+        help="Directory name or glob pattern to exclude (repeatable).",
+    )
     return parser
 
 
@@ -875,6 +883,7 @@ def main(argv: list[str] | None = None) -> int:
         prune=args.prune,
         dry_run=args.dry_run,
         include_type_checking=args.include_type_checking,
+        exclude_dirs=set(args.exclude_dir) if args.exclude_dir else None,
     )
     print(json.dumps(summary, indent=2))
     return 0

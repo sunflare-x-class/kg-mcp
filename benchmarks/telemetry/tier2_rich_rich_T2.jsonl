@@ -1,0 +1,3 @@
+{"ts":"2026-12-06T12:10:14.675Z","session_id":"dd833d77","tool":"kg_get_node","duration_ms":0.19,"ok":true,"error_type":null,"response_chars":1288,"summary":{},"args_preview":"{\"node_id\":\"rich/progress.py:ProgressColumn\"}"}
+{"ts":"2026-12-06T12:10:14.712Z","session_id":"dd833d77","tool":"kg_get_ancestors","duration_ms":0.03,"ok":true,"error_type":null,"response_chars":553,"summary":{"relation":"inherits_from","count":12},"args_preview":"{\"node_id\":\"rich/progress.py:ProgressColumn\",\"relation\":\"inherits_from\"}"}
+{"ts":"2026-12-06T12:10:17.404Z","session_id":"dd833d77","tool":"kg_get_node","duration_ms":0.29,"ok":true,"error_type":null,"response_chars":390,"summary":{},"args_preview":"{\"node_id\":\"rich/progress.py:TaskProgressColumn\"}"}

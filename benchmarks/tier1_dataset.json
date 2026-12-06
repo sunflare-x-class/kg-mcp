@@ -1,0 +1,4138 @@
+{
+  "kg_mcp_version": "0.2.3",
+  "summary": {
+    "fastapi": {
+      "qualifying_commits": 30,
+      "queries": 122
+    },
+    "rich": {
+      "qualifying_commits": 30,
+      "queries": 118
+    },
+    "pytest": {
+      "qualifying_commits": 30,
+      "queries": 119
+    }
+  },
+  "total_queries": 359,
+  "queries": [
+    {
+      "repo": "fastapi",
+      "commit_sha": "2792134bf41f9b7f6ed0d64861f5a00286521059",
+      "commit_subject": "\ud83d\udc1b Fix OpenTelemetry 1.46 logging compatibility (#16881)",
+      "seed": "fastapi/telemetry/_api.py",
+      "targets": [
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2792134bf41f9b7f6ed0d64861f5a00286521059",
+      "commit_subject": "\ud83d\udc1b Fix OpenTelemetry 1.46 logging compatibility (#16881)",
+      "seed": "fastapi/telemetry/_asgi.py",
+      "targets": [
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2792134bf41f9b7f6ed0d64861f5a00286521059",
+      "commit_subject": "\ud83d\udc1b Fix OpenTelemetry 1.46 logging compatibility (#16881)",
+      "seed": "fastapi/telemetry/_runtime.py",
+      "targets": [
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "b0a616d9fa301a50bf5809c64f97e5f2d6ae941d",
+      "commit_subject": "\u2728 Add configurable form parsing limits (#16784)",
+      "seed": "fastapi/_form_limits.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "b0a616d9fa301a50bf5809c64f97e5f2d6ae941d",
+      "commit_subject": "\u2728 Add configurable form parsing limits (#16784)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/_form_limits.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "b0a616d9fa301a50bf5809c64f97e5f2d6ae941d",
+      "commit_subject": "\u2728 Add configurable form parsing limits (#16784)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/_form_limits.py",
+        "fastapi/applications.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "55ee14be5e915409a2150366a64f8b26c9ae7c83",
+      "commit_subject": "\u2728 Add configurable request body size limits (#16781)",
+      "seed": "fastapi/_body_limit.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "55ee14be5e915409a2150366a64f8b26c9ae7c83",
+      "commit_subject": "\u2728 Add configurable request body size limits (#16781)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/_body_limit.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "55ee14be5e915409a2150366a64f8b26c9ae7c83",
+      "commit_subject": "\u2728 Add configurable request body size limits (#16781)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/_body_limit.py",
+        "fastapi/applications.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "fc07dde8803e36431be12224c12940ee9fb489b3",
+      "commit_subject": "\u2728 Add dependency concurrency limits with `Depends(max_concurrency=...)` (#16746)",
+      "seed": "fastapi/concurrency.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "fc07dde8803e36431be12224c12940ee9fb489b3",
+      "commit_subject": "\u2728 Add dependency concurrency limits with `Depends(max_concurrency=...)` (#16746)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/concurrency.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "fc07dde8803e36431be12224c12940ee9fb489b3",
+      "commit_subject": "\u2728 Add dependency concurrency limits with `Depends(max_concurrency=...)` (#16746)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/concurrency.py",
+        "fastapi/dependencies/models.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "fc07dde8803e36431be12224c12940ee9fb489b3",
+      "commit_subject": "\u2728 Add dependency concurrency limits with `Depends(max_concurrency=...)` (#16746)",
+      "seed": "fastapi/param_functions.py",
+      "targets": [
+        "fastapi/concurrency.py",
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "fc07dde8803e36431be12224c12940ee9fb489b3",
+      "commit_subject": "\u2728 Add dependency concurrency limits with `Depends(max_concurrency=...)` (#16746)",
+      "seed": "fastapi/params.py",
+      "targets": [
+        "fastapi/concurrency.py",
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/param_functions.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "91a335ce946c7a832da973f2acf69b8876594216",
+      "commit_subject": "\ud83d\udc1b Apply each parameter model's `extra` configuration to sibling fields (#16594)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "91a335ce946c7a832da973f2acf69b8876594216",
+      "commit_subject": "\ud83d\udc1b Apply each parameter model's `extra` configuration to sibling fields (#16594)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "91a335ce946c7a832da973f2acf69b8876594216",
+      "commit_subject": "\ud83d\udc1b Apply each parameter model's `extra` configuration to sibling fields (#16594)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "578af61e04e045321e5ec04653a646375c86b34f",
+      "commit_subject": "\u2728 Add support for combining query, header, and cookie parameter models (#16573)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "578af61e04e045321e5ec04653a646375c86b34f",
+      "commit_subject": "\u2728 Add support for combining query, header, and cookie parameter models (#16573)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "578af61e04e045321e5ec04653a646375c86b34f",
+      "commit_subject": "\u2728 Add support for combining query, header, and cookie parameter models (#16573)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "578af61e04e045321e5ec04653a646375c86b34f",
+      "commit_subject": "\u2728 Add support for combining query, header, and cookie parameter models (#16573)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "dfb3b91b7c6102cddde6e2cb1422d0faaa273be5",
+      "commit_subject": "\ud83d\udc1b Fix `AliasChoices` for query parameters, headers, and cookies (#16555)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "dfb3b91b7c6102cddde6e2cb1422d0faaa273be5",
+      "commit_subject": "\ud83d\udc1b Fix `AliasChoices` for query parameters, headers, and cookies (#16555)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "dfb3b91b7c6102cddde6e2cb1422d0faaa273be5",
+      "commit_subject": "\ud83d\udc1b Fix `AliasChoices` for query parameters, headers, and cookies (#16555)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "1884325cd6c880460ffa922457cc4224644eccc8",
+      "commit_subject": "\u2728 Add WebSocket support to security dependencies (#10147)",
+      "seed": "fastapi/security/api_key.py",
+      "targets": [
+        "fastapi/security/http.py",
+        "fastapi/security/oauth2.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "1884325cd6c880460ffa922457cc4224644eccc8",
+      "commit_subject": "\u2728 Add WebSocket support to security dependencies (#10147)",
+      "seed": "fastapi/security/http.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/oauth2.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "1884325cd6c880460ffa922457cc4224644eccc8",
+      "commit_subject": "\u2728 Add WebSocket support to security dependencies (#10147)",
+      "seed": "fastapi/security/oauth2.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/http.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "1884325cd6c880460ffa922457cc4224644eccc8",
+      "commit_subject": "\u2728 Add WebSocket support to security dependencies (#10147)",
+      "seed": "fastapi/security/open_id_connect_url.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/http.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "af889e400baeb33c1594c84618a806c9c6a7f7ff",
+      "commit_subject": "\ud83d\udca5 Require opt-in for automatic OpenTelemetry exporter setup (#16476)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "af889e400baeb33c1594c84618a806c9c6a7f7ff",
+      "commit_subject": "\ud83d\udca5 Require opt-in for automatic OpenTelemetry exporter setup (#16476)",
+      "seed": "fastapi/telemetry/_api.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "af889e400baeb33c1594c84618a806c9c6a7f7ff",
+      "commit_subject": "\ud83d\udca5 Require opt-in for automatic OpenTelemetry exporter setup (#16476)",
+      "seed": "fastapi/telemetry/_runtime.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/telemetry/_api.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/background.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/background.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/background.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/telemetry/__init__.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/background.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/telemetry/_api.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/background.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_asgi.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/telemetry/_asgi.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/background.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_runtime.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "4b3949cd9e5932f76217131fceabc74145c3db24",
+      "commit_subject": "\u2728 Add native OpenTelemetry support (#16403)",
+      "seed": "fastapi/telemetry/_runtime.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/background.py",
+        "fastapi/routing.py",
+        "fastapi/telemetry/__init__.py",
+        "fastapi/telemetry/_api.py",
+        "fastapi/telemetry/_asgi.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7bcb78d10d818b05791a34b41d6e84f0e8871013",
+      "commit_subject": "\u26a1\ufe0f Avoid flattening dependencies for OpenAPI (#16076)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7bcb78d10d818b05791a34b41d6e84f0e8871013",
+      "commit_subject": "\u26a1\ufe0f Avoid flattening dependencies for OpenAPI (#16076)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7bcb78d10d818b05791a34b41d6e84f0e8871013",
+      "commit_subject": "\u26a1\ufe0f Avoid flattening dependencies for OpenAPI (#16076)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "027082950068d6e3897b5422ab6cde3168f7d8b0",
+      "commit_subject": "\u26a1\ufe0f Reduce memory usage in dependencies (#16049)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "027082950068d6e3897b5422ab6cde3168f7d8b0",
+      "commit_subject": "\u26a1\ufe0f Reduce memory usage in dependencies (#16049)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "027082950068d6e3897b5422ab6cde3168f7d8b0",
+      "commit_subject": "\u26a1\ufe0f Reduce memory usage in dependencies (#16049)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "027082950068d6e3897b5422ab6cde3168f7d8b0",
+      "commit_subject": "\u26a1\ufe0f Reduce memory usage in dependencies (#16049)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8e1d774cef03ab9e2552c26e850cbfc0c63974c3",
+      "commit_subject": "\u267b\ufe0f Refactor internals to preserve `APIRouter` and `APIRoute` instances (#15745)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8e1d774cef03ab9e2552c26e850cbfc0c63974c3",
+      "commit_subject": "\u267b\ufe0f Refactor internals to preserve `APIRouter` and `APIRoute` instances (#15745)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8e1d774cef03ab9e2552c26e850cbfc0c63974c3",
+      "commit_subject": "\u267b\ufe0f Refactor internals to preserve `APIRouter` and `APIRoute` instances (#15745)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7815a32f2ed177b8b786a48b3e0712c05b5c644f",
+      "commit_subject": "\u2b06\ufe0f Update Pydantic v2 code to address deprecations (#15101)",
+      "seed": "fastapi/_compat/__init__.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/encoders.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7815a32f2ed177b8b786a48b3e0712c05b5c644f",
+      "commit_subject": "\u2b06\ufe0f Update Pydantic v2 code to address deprecations (#15101)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/encoders.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7815a32f2ed177b8b786a48b3e0712c05b5c644f",
+      "commit_subject": "\u2b06\ufe0f Update Pydantic v2 code to address deprecations (#15101)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/encoders.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "7815a32f2ed177b8b786a48b3e0712c05b5c644f",
+      "commit_subject": "\u2b06\ufe0f Update Pydantic v2 code to address deprecations (#15101)",
+      "seed": "fastapi/encoders.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "31bbb380748ccead62fc0f42dbf4273f11dadccf",
+      "commit_subject": "\ud83d\udcdd Fix duplicated words in docstrings (#15116)",
+      "seed": "fastapi/security/http.py",
+      "targets": [
+        "fastapi/security/oauth2.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "31bbb380748ccead62fc0f42dbf4273f11dadccf",
+      "commit_subject": "\ud83d\udcdd Fix duplicated words in docstrings (#15116)",
+      "seed": "fastapi/security/oauth2.py",
+      "targets": [
+        "fastapi/security/http.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "31bbb380748ccead62fc0f42dbf4273f11dadccf",
+      "commit_subject": "\ud83d\udcdd Fix duplicated words in docstrings (#15116)",
+      "seed": "fastapi/security/open_id_connect_url.py",
+      "targets": [
+        "fastapi/security/http.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "22381558446c5d1ac376680a6581dd63b3a04119",
+      "commit_subject": "\u2728 Add support for Server Sent Events (#15030)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/responses.py",
+        "fastapi/routing.py",
+        "fastapi/sse.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "22381558446c5d1ac376680a6581dd63b3a04119",
+      "commit_subject": "\u2728 Add support for Server Sent Events (#15030)",
+      "seed": "fastapi/responses.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/sse.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "22381558446c5d1ac376680a6581dd63b3a04119",
+      "commit_subject": "\u2728 Add support for Server Sent Events (#15030)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/responses.py",
+        "fastapi/sse.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "22381558446c5d1ac376680a6581dd63b3a04119",
+      "commit_subject": "\u2728 Add support for Server Sent Events (#15030)",
+      "seed": "fastapi/sse.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/responses.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "749cefdeb1428ba5c3911b03c4a72993f7eb3747",
+      "commit_subject": "\u2728 Add support for streaming JSON Lines and binary data with `yield` (#15022)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "749cefdeb1428ba5c3911b03c4a72993f7eb3747",
+      "commit_subject": "\u2728 Add support for streaming JSON Lines and binary data with `yield` (#15022)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "749cefdeb1428ba5c3911b03c4a72993f7eb3747",
+      "commit_subject": "\u2728 Add support for streaming JSON Lines and binary data with `yield` (#15022)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2e7d3754cd1c85feb4dfa14ee29a509133cfc203",
+      "commit_subject": "\u267b\ufe0f Refactor and simplify Pydantic v2 (and v1) compatibility internal utils (#14862)",
+      "seed": "fastapi/_compat/__init__.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2e7d3754cd1c85feb4dfa14ee29a509133cfc203",
+      "commit_subject": "\u267b\ufe0f Refactor and simplify Pydantic v2 (and v1) compatibility internal utils (#14862)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2e7d3754cd1c85feb4dfa14ee29a509133cfc203",
+      "commit_subject": "\u267b\ufe0f Refactor and simplify Pydantic v2 (and v1) compatibility internal utils (#14862)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "2e7d3754cd1c85feb4dfa14ee29a509133cfc203",
+      "commit_subject": "\u267b\ufe0f Refactor and simplify Pydantic v2 (and v1) compatibility internal utils (#14862)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/_compat/__init__.py",
+      "targets": [
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/_compat/shared.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/openapi/models.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d59fbc3494940c9afe675cc89271bd0fa744574f",
+      "commit_subject": "\u267b\ufe0f Refactor internals, simplify Pydantic v2/v1 utils, `create_model_field`, better types for `lenient_issubclass` (#14860)",
+      "seed": "fastapi/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/models.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "cf55bade7ea6e4bf85a167e8aed1c6167e7a4196",
+      "commit_subject": "\u267b\ufe0f Simplify internals, remove Pydantic v1 only logic, no longer needed (#14857)",
+      "seed": "fastapi/_compat/__init__.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "cf55bade7ea6e4bf85a167e8aed1c6167e7a4196",
+      "commit_subject": "\u267b\ufe0f Simplify internals, remove Pydantic v1 only logic, no longer needed (#14857)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "cf55bade7ea6e4bf85a167e8aed1c6167e7a4196",
+      "commit_subject": "\u267b\ufe0f Simplify internals, remove Pydantic v1 only logic, no longer needed (#14857)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "cf55bade7ea6e4bf85a167e8aed1c6167e7a4196",
+      "commit_subject": "\u267b\ufe0f Simplify internals, remove Pydantic v1 only logic, no longer needed (#14857)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "cf55bade7ea6e4bf85a167e8aed1c6167e7a4196",
+      "commit_subject": "\u267b\ufe0f Simplify internals, remove Pydantic v1 only logic, no longer needed (#14857)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3c49346238643287780d9f0d673f88b0d02df109",
+      "commit_subject": "\u267b\ufe0f Refactor internals, cleanup unneeded Pydantic v1 specific logic (#14856)",
+      "seed": "fastapi/_compat/__init__.py",
+      "targets": [
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3c49346238643287780d9f0d673f88b0d02df109",
+      "commit_subject": "\u267b\ufe0f Refactor internals, cleanup unneeded Pydantic v1 specific logic (#14856)",
+      "seed": "fastapi/_compat/shared.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3c49346238643287780d9f0d673f88b0d02df109",
+      "commit_subject": "\u267b\ufe0f Refactor internals, cleanup unneeded Pydantic v1 specific logic (#14856)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3c49346238643287780d9f0d673f88b0d02df109",
+      "commit_subject": "\u267b\ufe0f Refactor internals, cleanup unneeded Pydantic v1 specific logic (#14856)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3c49346238643287780d9f0d673f88b0d02df109",
+      "commit_subject": "\u267b\ufe0f Refactor internals, cleanup unneeded Pydantic v1 specific logic (#14856)",
+      "seed": "fastapi/utils.py",
+      "targets": [
+        "fastapi/_compat/__init__.py",
+        "fastapi/_compat/shared.py",
+        "fastapi/_compat/v2.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3a41403ccda1a727135fec91dea118ad8f2cf50a",
+      "commit_subject": "\ud83d\udcdd Add links to related sections of docs to docstrings (#14776)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/exceptions.py",
+        "fastapi/openapi/docs.py",
+        "fastapi/param_functions.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3a41403ccda1a727135fec91dea118ad8f2cf50a",
+      "commit_subject": "\ud83d\udcdd Add links to related sections of docs to docstrings (#14776)",
+      "seed": "fastapi/exceptions.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/openapi/docs.py",
+        "fastapi/param_functions.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3a41403ccda1a727135fec91dea118ad8f2cf50a",
+      "commit_subject": "\ud83d\udcdd Add links to related sections of docs to docstrings (#14776)",
+      "seed": "fastapi/openapi/docs.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3a41403ccda1a727135fec91dea118ad8f2cf50a",
+      "commit_subject": "\ud83d\udcdd Add links to related sections of docs to docstrings (#14776)",
+      "seed": "fastapi/param_functions.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/exceptions.py",
+        "fastapi/openapi/docs.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "3a41403ccda1a727135fec91dea118ad8f2cf50a",
+      "commit_subject": "\ud83d\udcdd Add links to related sections of docs to docstrings (#14776)",
+      "seed": "fastapi/security/oauth2.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/exceptions.py",
+        "fastapi/openapi/docs.py",
+        "fastapi/param_functions.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "f3f498100f1d0edc344e200b215d42a6e46473fd",
+      "commit_subject": "\ud83d\udc77 Run mypy by pre-commit (#14806)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "f3f498100f1d0edc344e200b215d42a6e46473fd",
+      "commit_subject": "\ud83d\udc77 Run mypy by pre-commit (#14806)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "f3f498100f1d0edc344e200b215d42a6e46473fd",
+      "commit_subject": "\ud83d\udc77 Run mypy by pre-commit (#14806)",
+      "seed": "fastapi/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/exceptions.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/exceptions.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/params.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py",
+        "fastapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "535b5daa317a9d1d1f9a1058e57650a7beefa861",
+      "commit_subject": "\ud83d\udd0a Add a custom `FastAPIDeprecationWarning` (#14605)",
+      "seed": "fastapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d86c47477e4d91b5e1f07973b3437908558a8b4b",
+      "commit_subject": "\ud83d\udc1b Fix parameter aliases (#14371)",
+      "seed": "fastapi/_compat/v2.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d86c47477e4d91b5e1f07973b3437908558a8b4b",
+      "commit_subject": "\ud83d\udc1b Fix parameter aliases (#14371)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/openapi/utils.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d86c47477e4d91b5e1f07973b3437908558a8b4b",
+      "commit_subject": "\ud83d\udc1b Fix parameter aliases (#14371)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/params.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "d86c47477e4d91b5e1f07973b3437908558a8b4b",
+      "commit_subject": "\ud83d\udc1b Fix parameter aliases (#14371)",
+      "seed": "fastapi/params.py",
+      "targets": [
+        "fastapi/_compat/v2.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "0b5fa563cdfb887e4145d8419ae91b6a40905349",
+      "commit_subject": "\ud83d\udc1b Fix OAuth2 scopes in OpenAPI in extra corner cases, parent dependency with scopes, sub-dependency security scheme without scopes (#14459)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "0b5fa563cdfb887e4145d8419ae91b6a40905349",
+      "commit_subject": "\ud83d\udc1b Fix OAuth2 scopes in OpenAPI in extra corner cases, parent dependency with scopes, sub-dependency security scheme without scopes (#14459)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "0b5fa563cdfb887e4145d8419ae91b6a40905349",
+      "commit_subject": "\ud83d\udc1b Fix OAuth2 scopes in OpenAPI in extra corner cases, parent dependency with scopes, sub-dependency security scheme without scopes (#14459)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "51ad909ffe9f5b2d5c9315554e75e39a8a2d725c",
+      "commit_subject": "\ud83d\udc1b Use `401` status code in security classes when credentials are missing (#13786)",
+      "seed": "fastapi/security/api_key.py",
+      "targets": [
+        "fastapi/security/http.py",
+        "fastapi/security/oauth2.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "51ad909ffe9f5b2d5c9315554e75e39a8a2d725c",
+      "commit_subject": "\ud83d\udc1b Use `401` status code in security classes when credentials are missing (#13786)",
+      "seed": "fastapi/security/http.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/oauth2.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "51ad909ffe9f5b2d5c9315554e75e39a8a2d725c",
+      "commit_subject": "\ud83d\udc1b Use `401` status code in security classes when credentials are missing (#13786)",
+      "seed": "fastapi/security/oauth2.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/http.py",
+        "fastapi/security/open_id_connect_url.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "51ad909ffe9f5b2d5c9315554e75e39a8a2d725c",
+      "commit_subject": "\ud83d\udc1b Use `401` status code in security classes when credentials are missing (#13786)",
+      "seed": "fastapi/security/open_id_connect_url.py",
+      "targets": [
+        "fastapi/security/api_key.py",
+        "fastapi/security/http.py",
+        "fastapi/security/oauth2.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/dependencies/models.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/exceptions.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/param_functions.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/params.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/routing.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py",
+        "fastapi/types.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "ac438b99342c859ae0e10f7064021125bd247bf5",
+      "commit_subject": "\u2728 Add support for dependencies with scopes, support `scope=\"request\"` for dependencies with `yield` that exit before the response is sent (#14262)",
+      "seed": "fastapi/types.py",
+      "targets": [
+        "fastapi/dependencies/models.py",
+        "fastapi/dependencies/utils.py",
+        "fastapi/exceptions.py",
+        "fastapi/param_functions.py",
+        "fastapi/params.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "e329d78f866a12893699f786f1209a666e1688e3",
+      "commit_subject": "\ud83d\udc1b Fix support for `StreamingResponse`s with dependencies with `yield` or `UploadFile`s, close after the response is done (#14099)",
+      "seed": "fastapi/applications.py",
+      "targets": [
+        "fastapi/middleware/asyncexitstack.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "e329d78f866a12893699f786f1209a666e1688e3",
+      "commit_subject": "\ud83d\udc1b Fix support for `StreamingResponse`s with dependencies with `yield` or `UploadFile`s, close after the response is done (#14099)",
+      "seed": "fastapi/middleware/asyncexitstack.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "e329d78f866a12893699f786f1209a666e1688e3",
+      "commit_subject": "\ud83d\udc1b Fix support for `StreamingResponse`s with dependencies with `yield` or `UploadFile`s, close after the response is done (#14099)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/applications.py",
+        "fastapi/middleware/asyncexitstack.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8c94e97c89f617ad808d8ca24da6e52a238bcee9",
+      "commit_subject": "\u2b06 Bump ruff to 0.9.4 (#13299)",
+      "seed": "fastapi/dependencies/utils.py",
+      "targets": [
+        "fastapi/openapi/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8c94e97c89f617ad808d8ca24da6e52a238bcee9",
+      "commit_subject": "\u2b06 Bump ruff to 0.9.4 (#13299)",
+      "seed": "fastapi/openapi/utils.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/routing.py"
+      ]
+    },
+    {
+      "repo": "fastapi",
+      "commit_sha": "8c94e97c89f617ad808d8ca24da6e52a238bcee9",
+      "commit_subject": "\u2b06 Bump ruff to 0.9.4 (#13299)",
+      "seed": "fastapi/routing.py",
+      "targets": [
+        "fastapi/dependencies/utils.py",
+        "fastapi/openapi/utils.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "69536ecb33644e5abf8a40d18ab2d4f39ab2c529",
+      "commit_subject": "Bump Python, switch to uv",
+      "seed": "rich/_unicode_data/__init__.py",
+      "targets": [
+        "rich/console.py",
+        "rich/live_render.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "69536ecb33644e5abf8a40d18ab2d4f39ab2c529",
+      "commit_subject": "Bump Python, switch to uv",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_unicode_data/__init__.py",
+        "rich/live_render.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "69536ecb33644e5abf8a40d18ab2d4f39ab2c529",
+      "commit_subject": "Bump Python, switch to uv",
+      "seed": "rich/live_render.py",
+      "targets": [
+        "rich/_unicode_data/__init__.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "63d3200199f6d4a01268d71f98f27dbe416ee268",
+      "commit_subject": "perf: eliminate inspect imports from protocol.py, repr.py, and syntax.py",
+      "seed": "rich/protocol.py",
+      "targets": [
+        "rich/repr.py",
+        "rich/syntax.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "63d3200199f6d4a01268d71f98f27dbe416ee268",
+      "commit_subject": "perf: eliminate inspect imports from protocol.py, repr.py, and syntax.py",
+      "seed": "rich/repr.py",
+      "targets": [
+        "rich/protocol.py",
+        "rich/syntax.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "63d3200199f6d4a01268d71f98f27dbe416ee268",
+      "commit_subject": "perf: eliminate inspect imports from protocol.py, repr.py, and syntax.py",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/protocol.py",
+        "rich/repr.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+      "commit_subject": "perf: reduce Console and RichHandler import time by deferring unused imports",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/logging.py",
+        "rich/segment.py",
+        "rich/theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+      "commit_subject": "perf: reduce Console and RichHandler import time by deferring unused imports",
+      "seed": "rich/logging.py",
+      "targets": [
+        "rich/console.py",
+        "rich/segment.py",
+        "rich/theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+      "commit_subject": "perf: reduce Console and RichHandler import time by deferring unused imports",
+      "seed": "rich/segment.py",
+      "targets": [
+        "rich/console.py",
+        "rich/logging.py",
+        "rich/theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "b17c6169a4188d4a0ecb0153072a0061e62b8ec7",
+      "commit_subject": "perf: reduce Console and RichHandler import time by deferring unused imports",
+      "seed": "rich/theme.py",
+      "targets": [
+        "rich/console.py",
+        "rich/logging.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f924a21a314420a723a94a8d10b769dc855a67ec",
+      "commit_subject": "tests",
+      "seed": "rich/__main__.py",
+      "targets": [
+        "rich/_unicode_data/__init__.py",
+        "rich/cells.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f924a21a314420a723a94a8d10b769dc855a67ec",
+      "commit_subject": "tests",
+      "seed": "rich/_unicode_data/__init__.py",
+      "targets": [
+        "rich/__main__.py",
+        "rich/cells.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f924a21a314420a723a94a8d10b769dc855a67ec",
+      "commit_subject": "tests",
+      "seed": "rich/cells.py",
+      "targets": [
+        "rich/__main__.py",
+        "rich/_unicode_data/__init__.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "3936debf0c98d2773b99ade2ded7998be9615195",
+      "commit_subject": "changelog",
+      "seed": "rich/jupyter.py",
+      "targets": [
+        "rich/live.py",
+        "rich/pretty.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "3936debf0c98d2773b99ade2ded7998be9615195",
+      "commit_subject": "changelog",
+      "seed": "rich/live.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/pretty.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "3936debf0c98d2773b99ade2ded7998be9615195",
+      "commit_subject": "changelog",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/live.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/_null_file.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/jupyter.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/live.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/padding.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/progress.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/progress.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "45b7cef96bea4f0b6aa0d38c6376cd2eb265bef8",
+      "commit_subject": "test fixes",
+      "seed": "rich/segment.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/live.py",
+        "rich/padding.py",
+        "rich/pretty.py",
+        "rich/progress.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "30392288b258466e2d9fcbdbc7b22d90f02daa47",
+      "commit_subject": "revert iteration speed column",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/progress.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "30392288b258466e2d9fcbdbc7b22d90f02daa47",
+      "commit_subject": "revert iteration speed column",
+      "seed": "rich/progress.py",
+      "targets": [
+        "rich/pretty.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "30392288b258466e2d9fcbdbc7b22d90f02daa47",
+      "commit_subject": "revert iteration speed column",
+      "seed": "rich/text.py",
+      "targets": [
+        "rich/pretty.py",
+        "rich/progress.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9499295751de4c7e2d3349ed7d4cccbc81169903",
+      "commit_subject": "report fine grained error locations",
+      "seed": "rich/default_styles.py",
+      "targets": [
+        "rich/syntax.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9499295751de4c7e2d3349ed7d4cccbc81169903",
+      "commit_subject": "report fine grained error locations",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/default_styles.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9499295751de4c7e2d3349ed7d4cccbc81169903",
+      "commit_subject": "report fine grained error locations",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/default_styles.py",
+        "rich/syntax.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/_inspect.py",
+      "targets": [
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/filesize.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/markdown.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/progress.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress_bar.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/progress_bar.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/theme.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/theme.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "579b6ac0533779eb0d0fee4d837d08d0a218c529",
+      "commit_subject": "pyupgrade",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/console.py",
+        "rich/filesize.py",
+        "rich/markdown.py",
+        "rich/progress.py",
+        "rich/progress_bar.py",
+        "rich/theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f8b9ba143a8a9381cd18faa5cb8bddb1a9c22456",
+      "commit_subject": "feat: speedup import time using sys.platform",
+      "seed": "rich/color.py",
+      "targets": [
+        "rich/console.py",
+        "rich/syntax.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f8b9ba143a8a9381cd18faa5cb8bddb1a9c22456",
+      "commit_subject": "feat: speedup import time using sys.platform",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/color.py",
+        "rich/syntax.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f8b9ba143a8a9381cd18faa5cb8bddb1a9c22456",
+      "commit_subject": "feat: speedup import time using sys.platform",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/color.py",
+        "rich/console.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f8b9ba143a8a9381cd18faa5cb8bddb1a9c22456",
+      "commit_subject": "feat: speedup import time using sys.platform",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/color.py",
+        "rich/console.py",
+        "rich/syntax.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f6eca21a9b3910456c5be7efee5c7f22c79d1873",
+      "commit_subject": "fix markdown on light",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/markdown.py",
+        "rich/syntax.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f6eca21a9b3910456c5be7efee5c7f22c79d1873",
+      "commit_subject": "fix markdown on light",
+      "seed": "rich/markdown.py",
+      "targets": [
+        "rich/console.py",
+        "rich/syntax.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f6eca21a9b3910456c5be7efee5c7f22c79d1873",
+      "commit_subject": "fix markdown on light",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/console.py",
+        "rich/markdown.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "f6eca21a9b3910456c5be7efee5c7f22c79d1873",
+      "commit_subject": "fix markdown on light",
+      "seed": "rich/text.py",
+      "targets": [
+        "rich/console.py",
+        "rich/markdown.py",
+        "rich/syntax.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73093c23636ffedf5e679bee94316ee2e688179f",
+      "commit_subject": "fix empty filename frames",
+      "seed": "rich/syntax.py",
+      "targets": [
+        "rich/text.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73093c23636ffedf5e679bee94316ee2e688179f",
+      "commit_subject": "fix empty filename frames",
+      "seed": "rich/text.py",
+      "targets": [
+        "rich/syntax.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73093c23636ffedf5e679bee94316ee2e688179f",
+      "commit_subject": "fix empty filename frames",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/syntax.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "32def19a2a9f8bf9333a9b41ecbdc23b98b9765a",
+      "commit_subject": "fix default ensure_ascii value to match docs.",
+      "seed": "rich/__init__.py",
+      "targets": [
+        "rich/console.py",
+        "rich/json.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "32def19a2a9f8bf9333a9b41ecbdc23b98b9765a",
+      "commit_subject": "fix default ensure_ascii value to match docs.",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/json.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "32def19a2a9f8bf9333a9b41ecbdc23b98b9765a",
+      "commit_subject": "fix default ensure_ascii value to match docs.",
+      "seed": "rich/json.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "99ed636bea5698c309ddc713b98ded83b3b23dec",
+      "commit_subject": "Add NullFile, use it when stdout/stderr are None",
+      "seed": "rich/_null_file.py",
+      "targets": [
+        "rich/console.py",
+        "rich/logging.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "99ed636bea5698c309ddc713b98ded83b3b23dec",
+      "commit_subject": "Add NullFile, use it when stdout/stderr are None",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/logging.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "99ed636bea5698c309ddc713b98ded83b3b23dec",
+      "commit_subject": "Add NullFile, use it when stdout/stderr are None",
+      "seed": "rich/logging.py",
+      "targets": [
+        "rich/_null_file.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "6910680877ccf0680ff8ec746b9ca9bd57a91ff7",
+      "commit_subject": "Fix typos",
+      "seed": "rich/ansi.py",
+      "targets": [
+        "rich/filesize.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "6910680877ccf0680ff8ec746b9ca9bd57a91ff7",
+      "commit_subject": "Fix typos",
+      "seed": "rich/filesize.py",
+      "targets": [
+        "rich/ansi.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "6910680877ccf0680ff8ec746b9ca9bd57a91ff7",
+      "commit_subject": "Fix typos",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/ansi.py",
+        "rich/filesize.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8b17bc61f826422b1fbd6aeb610631868ff47c35",
+      "commit_subject": "[_inspect] Add generic functions to determine the type of an object",
+      "seed": "rich/_inspect.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/pretty.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8b17bc61f826422b1fbd6aeb610631868ff47c35",
+      "commit_subject": "[_inspect] Add generic functions to determine the type of an object",
+      "seed": "rich/jupyter.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/pretty.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8b17bc61f826422b1fbd6aeb610631868ff47c35",
+      "commit_subject": "[_inspect] Add generic functions to determine the type of an object",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/jupyter.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "236096ea8fcc0fc5d919a80ad9be78ea6151429e",
+      "commit_subject": "[inspect] Replace ASCII special characters with their \"non-special\" readable version",
+      "seed": "rich/_inspect.py",
+      "targets": [
+        "rich/control.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "236096ea8fcc0fc5d919a80ad9be78ea6151429e",
+      "commit_subject": "[inspect] Replace ASCII special characters with their \"non-special\" readable version",
+      "seed": "rich/control.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/text.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "236096ea8fcc0fc5d919a80ad9be78ea6151429e",
+      "commit_subject": "[inspect] Replace ASCII special characters with their \"non-special\" readable version",
+      "seed": "rich/text.py",
+      "targets": [
+        "rich/_inspect.py",
+        "rich/control.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8f066de5248ff860aa5eb7158abc1a3bc9c6c967",
+      "commit_subject": "tweaks to SVG output",
+      "seed": "rich/_export_format.py",
+      "targets": [
+        "rich/console.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8f066de5248ff860aa5eb7158abc1a3bc9c6c967",
+      "commit_subject": "tweaks to SVG output",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_export_format.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "8f066de5248ff860aa5eb7158abc1a3bc9c6c967",
+      "commit_subject": "tweaks to SVG output",
+      "seed": "rich/terminal_theme.py",
+      "targets": [
+        "rich/_export_format.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "113997ac515a832da9ec05d0a90a48277d71d3e6",
+      "commit_subject": "SVG output",
+      "seed": "rich/_export_format.py",
+      "targets": [
+        "rich/console.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "113997ac515a832da9ec05d0a90a48277d71d3e6",
+      "commit_subject": "SVG output",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_export_format.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "113997ac515a832da9ec05d0a90a48277d71d3e6",
+      "commit_subject": "SVG output",
+      "seed": "rich/terminal_theme.py",
+      "targets": [
+        "rich/_export_format.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "cb56ec7ebbbb9da1637efded61e3678c1660bcf5",
+      "commit_subject": "Setting terminal window title (#2200)",
+      "seed": "rich/_windows_renderer.py",
+      "targets": [
+        "rich/console.py",
+        "rich/control.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "cb56ec7ebbbb9da1637efded61e3678c1660bcf5",
+      "commit_subject": "Setting terminal window title (#2200)",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_windows_renderer.py",
+        "rich/control.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "cb56ec7ebbbb9da1637efded61e3678c1660bcf5",
+      "commit_subject": "Setting terminal window title (#2200)",
+      "seed": "rich/control.py",
+      "targets": [
+        "rich/_windows_renderer.py",
+        "rich/console.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "cb56ec7ebbbb9da1637efded61e3678c1660bcf5",
+      "commit_subject": "Setting terminal window title (#2200)",
+      "seed": "rich/segment.py",
+      "targets": [
+        "rich/_windows_renderer.py",
+        "rich/console.py",
+        "rich/control.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "e89ec1063e1cd13078d582892025dc920c77e66b",
+      "commit_subject": "[console] PR feedback on SVG elements namespacing, episode II",
+      "seed": "rich/__init__.py",
+      "targets": [
+        "rich/_export_format.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "e89ec1063e1cd13078d582892025dc920c77e66b",
+      "commit_subject": "[console] PR feedback on SVG elements namespacing, episode II",
+      "seed": "rich/_export_format.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "e89ec1063e1cd13078d582892025dc920c77e66b",
+      "commit_subject": "[console] PR feedback on SVG elements namespacing, episode II",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/_export_format.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/jupyter.py",
+      "targets": [
+        "rich/console.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/measure.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/progress.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/spinner.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/spinner.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/style.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/style.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/tree.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "d42a6da016599abc3d52ea32f4495eefac0af537",
+      "commit_subject": "fix(types): typing fixes exposed by extra checking",
+      "seed": "rich/tree.py",
+      "targets": [
+        "rich/console.py",
+        "rich/jupyter.py",
+        "rich/measure.py",
+        "rich/pretty.py",
+        "rich/progress.py",
+        "rich/spinner.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9f43cccfce3b39b8ac637b4e8cdfe2f0946e9c23",
+      "commit_subject": "Exporting console content to SVG (#2101)",
+      "seed": "rich/__main__.py",
+      "targets": [
+        "rich/console.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9f43cccfce3b39b8ac637b4e8cdfe2f0946e9c23",
+      "commit_subject": "Exporting console content to SVG (#2101)",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/__main__.py",
+        "rich/terminal_theme.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "9f43cccfce3b39b8ac637b4e8cdfe2f0946e9c23",
+      "commit_subject": "Exporting console content to SVG (#2101)",
+      "seed": "rich/terminal_theme.py",
+      "targets": [
+        "rich/__main__.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "71057811841514394ca97ff5906903dc64e1ac09",
+      "commit_subject": "chore(types): include error code on type ignores",
+      "seed": "rich/color.py",
+      "targets": [
+        "rich/console.py",
+        "rich/pretty.py",
+        "rich/repr.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "71057811841514394ca97ff5906903dc64e1ac09",
+      "commit_subject": "chore(types): include error code on type ignores",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/color.py",
+        "rich/pretty.py",
+        "rich/repr.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "71057811841514394ca97ff5906903dc64e1ac09",
+      "commit_subject": "chore(types): include error code on type ignores",
+      "seed": "rich/pretty.py",
+      "targets": [
+        "rich/color.py",
+        "rich/console.py",
+        "rich/repr.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "71057811841514394ca97ff5906903dc64e1ac09",
+      "commit_subject": "chore(types): include error code on type ignores",
+      "seed": "rich/repr.py",
+      "targets": [
+        "rich/color.py",
+        "rich/console.py",
+        "rich/pretty.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "71057811841514394ca97ff5906903dc64e1ac09",
+      "commit_subject": "chore(types): include error code on type ignores",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/color.py",
+        "rich/console.py",
+        "rich/pretty.py",
+        "rich/repr.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5251db4a0267b3011b7245fc58fff3115d9bea8f",
+      "commit_subject": "fix(types): remove a few more type ignores",
+      "seed": "rich/jupyter.py",
+      "targets": [
+        "rich/markdown.py",
+        "rich/prompt.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5251db4a0267b3011b7245fc58fff3115d9bea8f",
+      "commit_subject": "fix(types): remove a few more type ignores",
+      "seed": "rich/markdown.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/prompt.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5251db4a0267b3011b7245fc58fff3115d9bea8f",
+      "commit_subject": "fix(types): remove a few more type ignores",
+      "seed": "rich/prompt.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/markdown.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5251db4a0267b3011b7245fc58fff3115d9bea8f",
+      "commit_subject": "fix(types): remove a few more type ignores",
+      "seed": "rich/segment.py",
+      "targets": [
+        "rich/jupyter.py",
+        "rich/markdown.py",
+        "rich/prompt.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1b3d0ae1de9528af651ff01069e010bf176b5549",
+      "commit_subject": "Using write to write to stdout file on legacy windows",
+      "seed": "rich/_win32_console.py",
+      "targets": [
+        "rich/_windows.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1b3d0ae1de9528af651ff01069e010bf176b5549",
+      "commit_subject": "Using write to write to stdout file on legacy windows",
+      "seed": "rich/_windows.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1b3d0ae1de9528af651ff01069e010bf176b5549",
+      "commit_subject": "Using write to write to stdout file on legacy windows",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/_windows.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73a9a413ea23c17aa16ee9816fc64f1b48a8d0c9",
+      "commit_subject": "Run pycln over the entire project and double check the accuracy.",
+      "seed": "rich/__init__.py",
+      "targets": [
+        "rich/control.py",
+        "rich/pager.py",
+        "rich/protocol.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73a9a413ea23c17aa16ee9816fc64f1b48a8d0c9",
+      "commit_subject": "Run pycln over the entire project and double check the accuracy.",
+      "seed": "rich/control.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/pager.py",
+        "rich/protocol.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73a9a413ea23c17aa16ee9816fc64f1b48a8d0c9",
+      "commit_subject": "Run pycln over the entire project and double check the accuracy.",
+      "seed": "rich/pager.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/control.py",
+        "rich/protocol.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73a9a413ea23c17aa16ee9816fc64f1b48a8d0c9",
+      "commit_subject": "Run pycln over the entire project and double check the accuracy.",
+      "seed": "rich/protocol.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/control.py",
+        "rich/pager.py",
+        "rich/traceback.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "73a9a413ea23c17aa16ee9816fc64f1b48a8d0c9",
+      "commit_subject": "Run pycln over the entire project and double check the accuracy.",
+      "seed": "rich/traceback.py",
+      "targets": [
+        "rich/__init__.py",
+        "rich/control.py",
+        "rich/pager.py",
+        "rich/protocol.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1a11ea3449d18549ab492312140bf350933245bb",
+      "commit_subject": "Conversion of Segments to legacy Windows API calls",
+      "seed": "rich/_win32_console.py",
+      "targets": [
+        "rich/_windows.py",
+        "rich/_windows_renderer.py",
+        "rich/console.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1a11ea3449d18549ab492312140bf350933245bb",
+      "commit_subject": "Conversion of Segments to legacy Windows API calls",
+      "seed": "rich/_windows.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/_windows_renderer.py",
+        "rich/console.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1a11ea3449d18549ab492312140bf350933245bb",
+      "commit_subject": "Conversion of Segments to legacy Windows API calls",
+      "seed": "rich/_windows_renderer.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/_windows.py",
+        "rich/console.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1a11ea3449d18549ab492312140bf350933245bb",
+      "commit_subject": "Conversion of Segments to legacy Windows API calls",
+      "seed": "rich/console.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/_windows.py",
+        "rich/_windows_renderer.py",
+        "rich/segment.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "1a11ea3449d18549ab492312140bf350933245bb",
+      "commit_subject": "Conversion of Segments to legacy Windows API calls",
+      "seed": "rich/segment.py",
+      "targets": [
+        "rich/_win32_console.py",
+        "rich/_windows.py",
+        "rich/_windows_renderer.py",
+        "rich/console.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "902f7085edd97f88feda88f2ae95d834852c86d1",
+      "commit_subject": "Revert \"Stop using functools.lru_cache decorator on instance methods\"",
+      "seed": "rich/color.py",
+      "targets": [
+        "rich/palette.py",
+        "rich/progress_bar.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "902f7085edd97f88feda88f2ae95d834852c86d1",
+      "commit_subject": "Revert \"Stop using functools.lru_cache decorator on instance methods\"",
+      "seed": "rich/palette.py",
+      "targets": [
+        "rich/color.py",
+        "rich/progress_bar.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "902f7085edd97f88feda88f2ae95d834852c86d1",
+      "commit_subject": "Revert \"Stop using functools.lru_cache decorator on instance methods\"",
+      "seed": "rich/progress_bar.py",
+      "targets": [
+        "rich/color.py",
+        "rich/palette.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "902f7085edd97f88feda88f2ae95d834852c86d1",
+      "commit_subject": "Revert \"Stop using functools.lru_cache decorator on instance methods\"",
+      "seed": "rich/style.py",
+      "targets": [
+        "rich/color.py",
+        "rich/palette.py",
+        "rich/progress_bar.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5aa024276396ea7511450741c5349c57d586c42f",
+      "commit_subject": "Stop using functools.lru_cache decorator on instance methods",
+      "seed": "rich/color.py",
+      "targets": [
+        "rich/palette.py",
+        "rich/progress_bar.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5aa024276396ea7511450741c5349c57d586c42f",
+      "commit_subject": "Stop using functools.lru_cache decorator on instance methods",
+      "seed": "rich/palette.py",
+      "targets": [
+        "rich/color.py",
+        "rich/progress_bar.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5aa024276396ea7511450741c5349c57d586c42f",
+      "commit_subject": "Stop using functools.lru_cache decorator on instance methods",
+      "seed": "rich/progress_bar.py",
+      "targets": [
+        "rich/color.py",
+        "rich/palette.py",
+        "rich/style.py"
+      ]
+    },
+    {
+      "repo": "rich",
+      "commit_sha": "5aa024276396ea7511450741c5349c57d586c42f",
+      "commit_subject": "Stop using functools.lru_cache decorator on instance methods",
+      "seed": "rich/style.py",
+      "targets": [
+        "rich/color.py",
+        "rich/palette.py",
+        "rich/progress_bar.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "6c2c37b2c0d1d0bff180310a3257c4ad5d29e232",
+      "commit_subject": "fix: apply filterwarnings marks farthest node first (#10406)",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "6c2c37b2c0d1d0bff180310a3257c4ad5d29e232",
+      "commit_subject": "fix: apply filterwarnings marks farthest node first (#10406)",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "6c2c37b2c0d1d0bff180310a3257c4ad5d29e232",
+      "commit_subject": "fix: apply filterwarnings marks farthest node first (#10406)",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "6c2c37b2c0d1d0bff180310a3257c4ad5d29e232",
+      "commit_subject": "fix: apply filterwarnings marks farthest node first (#10406)",
+      "seed": "src/_pytest/warnings.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "acee034032730dd97de2d7cf37d95c72a36da552",
+      "commit_subject": "fix: harden closest-first MRO marker iteration on Class collectors",
+      "seed": "src/_pytest/compat.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "acee034032730dd97de2d7cf37d95c72a36da552",
+      "commit_subject": "fix: harden closest-first MRO marker iteration on Class collectors",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/compat.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "acee034032730dd97de2d7cf37d95c72a36da552",
+      "commit_subject": "fix: harden closest-first MRO marker iteration on Class collectors",
+      "seed": "src/_pytest/mark/structures.py",
+      "targets": [
+        "src/_pytest/compat.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "acee034032730dd97de2d7cf37d95c72a36da552",
+      "commit_subject": "fix: harden closest-first MRO marker iteration on Class collectors",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/compat.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "acee034032730dd97de2d7cf37d95c72a36da552",
+      "commit_subject": "fix: harden closest-first MRO marker iteration on Class collectors",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/compat.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/nodes.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9f6f9d3192274cbc0f6a51849cfc04f09a960e2c",
+      "commit_subject": "fix: iter_markers/get_closest_marker now correctly returns closest MRO marker",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9f6f9d3192274cbc0f6a51849cfc04f09a960e2c",
+      "commit_subject": "fix: iter_markers/get_closest_marker now correctly returns closest MRO marker",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9f6f9d3192274cbc0f6a51849cfc04f09a960e2c",
+      "commit_subject": "fix: iter_markers/get_closest_marker now correctly returns closest MRO marker",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/warnings.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9f6f9d3192274cbc0f6a51849cfc04f09a960e2c",
+      "commit_subject": "fix: iter_markers/get_closest_marker now correctly returns closest MRO marker",
+      "seed": "src/_pytest/warnings.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fd356839cbe402940c46ef50256b41b5ad0eb612",
+      "commit_subject": "Store a timing.Duration in CallInfo",
+      "seed": "src/_pytest/runner.py",
+      "targets": [
+        "src/_pytest/subtests.py",
+        "src/_pytest/timing.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fd356839cbe402940c46ef50256b41b5ad0eb612",
+      "commit_subject": "Store a timing.Duration in CallInfo",
+      "seed": "src/_pytest/subtests.py",
+      "targets": [
+        "src/_pytest/runner.py",
+        "src/_pytest/timing.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fd356839cbe402940c46ef50256b41b5ad0eb612",
+      "commit_subject": "Store a timing.Duration in CallInfo",
+      "seed": "src/_pytest/timing.py",
+      "targets": [
+        "src/_pytest/runner.py",
+        "src/_pytest/subtests.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fd356839cbe402940c46ef50256b41b5ad0eb612",
+      "commit_subject": "Store a timing.Duration in CallInfo",
+      "seed": "src/_pytest/unittest.py",
+      "targets": [
+        "src/_pytest/runner.py",
+        "src/_pytest/subtests.py",
+        "src/_pytest/timing.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "a9b505d042fe9e11ee639c3059ca5c004bc814f0",
+      "commit_subject": "Deprecate numeric strings for tmp_path_retention_count in TOML",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "a9b505d042fe9e11ee639c3059ca5c004bc814f0",
+      "commit_subject": "Deprecate numeric strings for tmp_path_retention_count in TOML",
+      "seed": "src/_pytest/deprecated.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "a9b505d042fe9e11ee639c3059ca5c004bc814f0",
+      "commit_subject": "Deprecate numeric strings for tmp_path_retention_count in TOML",
+      "seed": "src/_pytest/tmpdir.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/deprecated.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "69890d20bbed5cdfe3d7e29e2608d1679ace2441",
+      "commit_subject": "Accept native TOML types for the remaining built-in ini options",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/logging.py",
+        "src/_pytest/python.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "69890d20bbed5cdfe3d7e29e2608d1679ace2441",
+      "commit_subject": "Accept native TOML types for the remaining built-in ini options",
+      "seed": "src/_pytest/logging.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/python.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "69890d20bbed5cdfe3d7e29e2608d1679ace2441",
+      "commit_subject": "Accept native TOML types for the remaining built-in ini options",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/logging.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "69890d20bbed5cdfe3d7e29e2608d1679ace2441",
+      "commit_subject": "Accept native TOML types for the remaining built-in ini options",
+      "seed": "src/_pytest/tmpdir.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/logging.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/monkeypatch.py",
+        "src/_pytest/pastebin.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/deprecated.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/monkeypatch.py",
+        "src/_pytest/pastebin.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/deprecated.py",
+        "src/_pytest/monkeypatch.py",
+        "src/_pytest/pastebin.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/monkeypatch.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/pastebin.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/pastebin.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/monkeypatch.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "980445e88fae083d9ff91649bd22913a8abbaf18",
+      "commit_subject": "fix: stop reusing shared PytestWarning instances whose tracebacks grow under -W error (#14931)",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/monkeypatch.py",
+        "src/_pytest/pastebin.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f12c34b5efb3e2b0f349375c780dc3e6b462fa4f",
+      "commit_subject": "Clarify the relation between marks and keywords (#15011)",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f12c34b5efb3e2b0f349375c780dc3e6b462fa4f",
+      "commit_subject": "Clarify the relation between marks and keywords (#15011)",
+      "seed": "src/_pytest/mark/__init__.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f12c34b5efb3e2b0f349375c780dc3e6b462fa4f",
+      "commit_subject": "Clarify the relation between marks and keywords (#15011)",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f12c34b5efb3e2b0f349375c780dc3e6b462fa4f",
+      "commit_subject": "Clarify the relation between marks and keywords (#15011)",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/reports.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f12c34b5efb3e2b0f349375c780dc3e6b462fa4f",
+      "commit_subject": "Clarify the relation between marks and keywords (#15011)",
+      "seed": "src/_pytest/reports.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "5882c162f85daceb49fabd673b53510d71fb72ea",
+      "commit_subject": "[ruff] Enable FURB188 (use 'str.removeprefix()'/'removesuffix()')",
+      "seed": "src/_pytest/_code/code.py",
+      "targets": [
+        "src/_pytest/junitxml.py",
+        "src/_pytest/pathlib.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "5882c162f85daceb49fabd673b53510d71fb72ea",
+      "commit_subject": "[ruff] Enable FURB188 (use 'str.removeprefix()'/'removesuffix()')",
+      "seed": "src/_pytest/junitxml.py",
+      "targets": [
+        "src/_pytest/_code/code.py",
+        "src/_pytest/pathlib.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "5882c162f85daceb49fabd673b53510d71fb72ea",
+      "commit_subject": "[ruff] Enable FURB188 (use 'str.removeprefix()'/'removesuffix()')",
+      "seed": "src/_pytest/pathlib.py",
+      "targets": [
+        "src/_pytest/_code/code.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "5882c162f85daceb49fabd673b53510d71fb72ea",
+      "commit_subject": "[ruff] Enable FURB188 (use 'str.removeprefix()'/'removesuffix()')",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/_code/code.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/pathlib.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "cd1a87a9157a58f881e8be0c0bfdad65b3fca1b5",
+      "commit_subject": "assertion/rewrite: always use checked-hash pyc invalidation",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/rewrite.py",
+        "src/_pytest/main.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "cd1a87a9157a58f881e8be0c0bfdad65b3fca1b5",
+      "commit_subject": "assertion/rewrite: always use checked-hash pyc invalidation",
+      "seed": "src/_pytest/assertion/rewrite.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/main.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "cd1a87a9157a58f881e8be0c0bfdad65b3fca1b5",
+      "commit_subject": "assertion/rewrite: always use checked-hash pyc invalidation",
+      "seed": "src/_pytest/main.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/rewrite.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "32f60ccfed82ecbf8397acd9b3ad31d4d42124a2",
+      "commit_subject": "Add invalidation-mode option",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/rewrite.py",
+        "src/_pytest/main.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "32f60ccfed82ecbf8397acd9b3ad31d4d42124a2",
+      "commit_subject": "Add invalidation-mode option",
+      "seed": "src/_pytest/assertion/rewrite.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/main.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "32f60ccfed82ecbf8397acd9b3ad31d4d42124a2",
+      "commit_subject": "Add invalidation-mode option",
+      "seed": "src/_pytest/main.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/rewrite.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "4b5048b7a4ecb58fee453fa3a65dac3f173e3ff0",
+      "commit_subject": "refactor: centralize marker registration parsing in Config",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/mark/structures.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "4b5048b7a4ecb58fee453fa3a65dac3f173e3ff0",
+      "commit_subject": "refactor: centralize marker registration parsing in Config",
+      "seed": "src/_pytest/mark/__init__.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/mark/structures.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "4b5048b7a4ecb58fee453fa3a65dac3f173e3ff0",
+      "commit_subject": "refactor: centralize marker registration parsing in Config",
+      "seed": "src/_pytest/mark/structures.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/mark/__init__.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/hookspec.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/mark/structures.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/reports.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/runner.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/runner.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f86f2879e1fc74aa6b8db493b24a321711414565",
+      "commit_subject": "[pre-commit.ci] pre-commit autoupdate",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/hookspec.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/reports.py",
+        "src/_pytest/runner.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/terminal.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/terminal.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/junitxml.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/terminal.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/mark/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/terminal.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/tmpdir.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "13dd9d24529339b537b7070baebd127c373bdd7d",
+      "commit_subject": "Raise UsageError from getini for invalid configuration values",
+      "seed": "src/_pytest/tmpdir.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/junitxml.py",
+        "src/_pytest/mark/__init__.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f306da747e70403ca75ae6d9e1dd61f2ad1b8979",
+      "commit_subject": "Allow int for ``truncation_limit_lines`` and ``truncation_limit_chars`` in TOML (#14692)",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/truncate.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f306da747e70403ca75ae6d9e1dd61f2ad1b8979",
+      "commit_subject": "Allow int for ``truncation_limit_lines`` and ``truncation_limit_chars`` in TOML (#14692)",
+      "seed": "src/_pytest/assertion/_typing.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/truncate.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f306da747e70403ca75ae6d9e1dd61f2ad1b8979",
+      "commit_subject": "Allow int for ``truncation_limit_lines`` and ``truncation_limit_chars`` in TOML (#14692)",
+      "seed": "src/_pytest/assertion/truncate.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_typing.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/_compare_any.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/_compare_mapping.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/_compare_sequence.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/_typing.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/compare_text.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "fbdae4e7ef2bbb87a7e4b75f6bf445528c0c7157",
+      "commit_subject": "[perf] Cap all comparison formatting by the truncation budget",
+      "seed": "src/_pytest/assertion/util.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/_compare_sequence.py",
+        "src/_pytest/assertion/_typing.py",
+        "src/_pytest/assertion/compare_text.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e37541375cbd8abaa030f0989eb9b7624befbdaf",
+      "commit_subject": "[perf] Cap the dict extra-items diff by the truncation budget",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e37541375cbd8abaa030f0989eb9b7624befbdaf",
+      "commit_subject": "[perf] Cap the dict extra-items diff by the truncation budget",
+      "seed": "src/_pytest/assertion/_compare_any.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_mapping.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e37541375cbd8abaa030f0989eb9b7624befbdaf",
+      "commit_subject": "[perf] Cap the dict extra-items diff by the truncation budget",
+      "seed": "src/_pytest/assertion/_compare_mapping.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e37541375cbd8abaa030f0989eb9b7624befbdaf",
+      "commit_subject": "[perf] Cap the dict extra-items diff by the truncation budget",
+      "seed": "src/_pytest/assertion/util.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_mapping.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "344c23787cdb3431dcc441b8b63ee9950f04b921",
+      "commit_subject": "Accept type expressions in Parser.addini(type=...) (#14751)",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/config/argparsing.py",
+        "src/_pytest/helpconfig.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "344c23787cdb3431dcc441b8b63ee9950f04b921",
+      "commit_subject": "Accept type expressions in Parser.addini(type=...) (#14751)",
+      "seed": "src/_pytest/config/argparsing.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/helpconfig.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "344c23787cdb3431dcc441b8b63ee9950f04b921",
+      "commit_subject": "Accept type expressions in Parser.addini(type=...) (#14751)",
+      "seed": "src/_pytest/helpconfig.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/config/argparsing.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "03da9f0ccb88c27630146cfc296d51be4ad9d389",
+      "commit_subject": "Rename `python_api.py` to `approx.py`",
+      "seed": "src/_pytest/approx.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/doctest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "03da9f0ccb88c27630146cfc296d51be4ad9d389",
+      "commit_subject": "Rename `python_api.py` to `approx.py`",
+      "seed": "src/_pytest/assertion/_compare_any.py",
+      "targets": [
+        "src/_pytest/approx.py",
+        "src/_pytest/doctest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "03da9f0ccb88c27630146cfc296d51be4ad9d389",
+      "commit_subject": "Rename `python_api.py` to `approx.py`",
+      "seed": "src/_pytest/doctest.py",
+      "targets": [
+        "src/_pytest/approx.py",
+        "src/_pytest/assertion/_compare_any.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "ff77cd8b66b43a88c26ca54384bbcab72d079497",
+      "commit_subject": "[refactor] Make base assertion comparisons return an iterator instead of a list of string (#14546)",
+      "seed": "src/_pytest/assertion/__init__.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_set.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "ff77cd8b66b43a88c26ca54384bbcab72d079497",
+      "commit_subject": "[refactor] Make base assertion comparisons return an iterator instead of a list of string (#14546)",
+      "seed": "src/_pytest/assertion/_compare_any.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_set.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "ff77cd8b66b43a88c26ca54384bbcab72d079497",
+      "commit_subject": "[refactor] Make base assertion comparisons return an iterator instead of a list of string (#14546)",
+      "seed": "src/_pytest/assertion/_compare_set.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "ff77cd8b66b43a88c26ca54384bbcab72d079497",
+      "commit_subject": "[refactor] Make base assertion comparisons return an iterator instead of a list of string (#14546)",
+      "seed": "src/_pytest/assertion/util.py",
+      "targets": [
+        "src/_pytest/assertion/__init__.py",
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/_compare_set.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f52ff0c1778c15038cf2bbb00b7668dac674cc26",
+      "commit_subject": "Add `pytest.register_fixture`",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/python.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f52ff0c1778c15038cf2bbb00b7668dac674cc26",
+      "commit_subject": "Add `pytest.register_fixture`",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f52ff0c1778c15038cf2bbb00b7668dac674cc26",
+      "commit_subject": "Add `pytest.register_fixture`",
+      "seed": "src/_pytest/unittest.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9d3b7c18da6831469ac7b75859a7f126fa3110cc",
+      "commit_subject": "[refactor] Make text comparison helpers yield strings",
+      "seed": "src/_pytest/assertion/_compare_any.py",
+      "targets": [
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py",
+        "src/_pytest/raises.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9d3b7c18da6831469ac7b75859a7f126fa3110cc",
+      "commit_subject": "[refactor] Make text comparison helpers yield strings",
+      "seed": "src/_pytest/assertion/compare_text.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/util.py",
+        "src/_pytest/raises.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9d3b7c18da6831469ac7b75859a7f126fa3110cc",
+      "commit_subject": "[refactor] Make text comparison helpers yield strings",
+      "seed": "src/_pytest/assertion/util.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/raises.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "9d3b7c18da6831469ac7b75859a7f126fa3110cc",
+      "commit_subject": "[refactor] Make text comparison helpers yield strings",
+      "seed": "src/_pytest/raises.py",
+      "targets": [
+        "src/_pytest/assertion/_compare_any.py",
+        "src/_pytest/assertion/compare_text.py",
+        "src/_pytest/assertion/util.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "121d7a42a539cbda3fc1d0d53ba53901343a2e23",
+      "commit_subject": "deprecate: string-based nodeid/baseid fixture APIs with legacy fallback",
+      "seed": "src/_pytest/deprecated.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "121d7a42a539cbda3fc1d0d53ba53901343a2e23",
+      "commit_subject": "deprecate: string-based nodeid/baseid fixture APIs with legacy fallback",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/python.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "121d7a42a539cbda3fc1d0d53ba53901343a2e23",
+      "commit_subject": "deprecate: string-based nodeid/baseid fixture APIs with legacy fallback",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/unittest.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "121d7a42a539cbda3fc1d0d53ba53901343a2e23",
+      "commit_subject": "deprecate: string-based nodeid/baseid fixture APIs with legacy fallback",
+      "seed": "src/_pytest/unittest.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "90465694d3501267decade1ac0be988999940957",
+      "commit_subject": "Add `--max-warnings` option to fail test runs (#14372)",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/main.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "90465694d3501267decade1ac0be988999940957",
+      "commit_subject": "Add `--max-warnings` option to fail test runs (#14372)",
+      "seed": "src/_pytest/main.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "90465694d3501267decade1ac0be988999940957",
+      "commit_subject": "Add `--max-warnings` option to fail test runs (#14372)",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/main.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f93656d611f3c9cd22f346dfeda52cddb778c589",
+      "commit_subject": "Make ScopeName public to enable downstream type checking  (#14325)",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/scope.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f93656d611f3c9cd22f346dfeda52cddb778c589",
+      "commit_subject": "Make ScopeName public to enable downstream type checking  (#14325)",
+      "seed": "src/_pytest/mark/structures.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/python.py",
+        "src/_pytest/scope.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f93656d611f3c9cd22f346dfeda52cddb778c589",
+      "commit_subject": "Make ScopeName public to enable downstream type checking  (#14325)",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/scope.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "f93656d611f3c9cd22f346dfeda52cddb778c589",
+      "commit_subject": "Make ScopeName public to enable downstream type checking  (#14325)",
+      "seed": "src/_pytest/scope.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/mark/structures.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e96f81f4a651a89e02ae6475882c974bd212b05e",
+      "commit_subject": "fixtures: deprecate calling `request.getfixturevalue()` during teardown",
+      "seed": "src/_pytest/deprecated.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/runner.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e96f81f4a651a89e02ae6475882c974bd212b05e",
+      "commit_subject": "fixtures: deprecate calling `request.getfixturevalue()` during teardown",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/runner.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "e96f81f4a651a89e02ae6475882c974bd212b05e",
+      "commit_subject": "fixtures: deprecate calling `request.getfixturevalue()` during teardown",
+      "seed": "src/_pytest/runner.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/fixtures.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "d4907e8499fc4c36493b61437b56cf2eabfdcebf",
+      "commit_subject": "nodes: remove deprecated `fspath` Node constructor parameter",
+      "seed": "src/_pytest/deprecated.py",
+      "targets": [
+        "src/_pytest/nodes.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "d4907e8499fc4c36493b61437b56cf2eabfdcebf",
+      "commit_subject": "nodes: remove deprecated `fspath` Node constructor parameter",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/python.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "d4907e8499fc4c36493b61437b56cf2eabfdcebf",
+      "commit_subject": "nodes: remove deprecated `fspath` Node constructor parameter",
+      "seed": "src/_pytest/python.py",
+      "targets": [
+        "src/_pytest/deprecated.py",
+        "src/_pytest/nodes.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "966edc9d517cd092104028796b684fb1119a7c73",
+      "commit_subject": "Fix: assertrepr_compare respects dict insertion order (#14050)",
+      "seed": "src/_pytest/_io/pprint.py",
+      "targets": [
+        "src/_pytest/_io/saferepr.py",
+        "src/_pytest/pytester_assertions.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "966edc9d517cd092104028796b684fb1119a7c73",
+      "commit_subject": "Fix: assertrepr_compare respects dict insertion order (#14050)",
+      "seed": "src/_pytest/_io/saferepr.py",
+      "targets": [
+        "src/_pytest/_io/pprint.py",
+        "src/_pytest/pytester_assertions.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "966edc9d517cd092104028796b684fb1119a7c73",
+      "commit_subject": "Fix: assertrepr_compare respects dict insertion order (#14050)",
+      "seed": "src/_pytest/pytester_assertions.py",
+      "targets": [
+        "src/_pytest/_io/pprint.py",
+        "src/_pytest/_io/saferepr.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "3d27ab94849019eb8b3eaabac71c486f9edd4128",
+      "commit_subject": "add: nodes.norm_sep helper for nodeid path separator normalization (#14120)",
+      "seed": "src/_pytest/fixtures.py",
+      "targets": [
+        "src/_pytest/nodes.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "3d27ab94849019eb8b3eaabac71c486f9edd4128",
+      "commit_subject": "add: nodes.norm_sep helper for nodeid path separator normalization (#14120)",
+      "seed": "src/_pytest/nodes.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/terminal.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "3d27ab94849019eb8b3eaabac71c486f9edd4128",
+      "commit_subject": "add: nodes.norm_sep helper for nodeid path separator normalization (#14120)",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/fixtures.py",
+        "src/_pytest/nodes.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "2ffef56153c0e25330110cc32d046df6d395ad74",
+      "commit_subject": "terminal: disable OSC 9;4; terminal progress by default, except on Windows",
+      "seed": "src/_pytest/config/__init__.py",
+      "targets": [
+        "src/_pytest/terminal.py",
+        "src/_pytest/terminalprogress.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "2ffef56153c0e25330110cc32d046df6d395ad74",
+      "commit_subject": "terminal: disable OSC 9;4; terminal progress by default, except on Windows",
+      "seed": "src/_pytest/terminal.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/terminalprogress.py"
+      ]
+    },
+    {
+      "repo": "pytest",
+      "commit_sha": "2ffef56153c0e25330110cc32d046df6d395ad74",
+      "commit_subject": "terminal: disable OSC 9;4; terminal progress by default, except on Windows",
+      "seed": "src/_pytest/terminalprogress.py",
+      "targets": [
+        "src/_pytest/config/__init__.py",
+        "src/_pytest/terminal.py"
+      ]
+    }
+  ]
+}
