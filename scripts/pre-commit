@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+REPO_ROOT=$(git rev-parse --show-toplevel)
+cd "$REPO_ROOT"
+
+STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '\.py$' || true)
+if [ -z "$STAGED_PY" ]; then
+    exit 0
+fi
+
+if [ -n "${KG_MCP_PYTHON:-}" ]; then
+    PYTHON_BIN="$KG_MCP_PYTHON"
+elif [ -x "$REPO_ROOT/.venv/bin/python" ]; then
+    PYTHON_BIN="$REPO_ROOT/.venv/bin/python"
+else
+    PYTHON_BIN="python3"
+fi
+
+DB_PATH="${KG_MCP_DB_PATH:-self_audit_graph.json}"
+
+if ! "$PYTHON_BIN" -m kg_mcp.ast_sync --root "$REPO_ROOT" --db-path "$DB_PATH" --prune --strict-types >/dev/null; then
+    echo "kg-mcp pre-commit error: Python AST auto-sync failed for '$DB_PATH'. Commit aborted." >&2
+    exit 1
+fi
+
+if [ -f "$DB_PATH" ] && [ -n "$(git status --porcelain -- "$DB_PATH")" ]; then
+    git add -- "$DB_PATH"
+fi

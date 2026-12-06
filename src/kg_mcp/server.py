@@ -16,6 +16,7 @@ from kg_mcp.tools import MCPServer, ToolContext
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
+from kg_mcp.tools.sync_tools import register_sync_tools
 
 logger = logging.getLogger("kg_mcp")
 
@@ -55,6 +56,7 @@ def create_server(
     register_crud_tools(mcp, ctx)
     register_analysis_tools(mcp, ctx)
     register_context_tools(mcp, ctx)
+    register_sync_tools(mcp, ctx)
 
     return mcp, ctx
 

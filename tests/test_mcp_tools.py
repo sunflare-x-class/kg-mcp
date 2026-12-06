@@ -214,6 +214,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_graph_stats",
                     "kg_trace_requirement_coverage",
                     "kg_export_context",
+                    "kg_sync_python_ast",
                 }
                 assert tool_names == expected_tools
 

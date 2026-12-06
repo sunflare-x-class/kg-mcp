@@ -55,10 +55,27 @@ Environment variables:
 - **Traceability & Hub-Safe Context:**
   - `kg_trace_requirement_coverage(requirement_id, require_tests=False)`: optionally requires both `implements` and `supports` edges per leaf requirement, reporting `unimplemented_gaps` and `untested_gaps`.
   - `kg_export_context(seed_node_id, max_hops=2, relations=None, exclude_relations=None, direction="both", max_nodes=25)`: hub-safe neighborhood export with relation exclusion, traversal direction, and node budget cap.
+- **Python AST Auto-Sync:**
+  - `kg_sync_python_ast(root_dir=".", prune=False, dry_run=False, include_type_checking=False)`: deterministically syncs packages, files, classes, imports (`depends_on`), and internal class inheritance (`inherits_from`) while preserving all agent-authored semantic nodes and edges.
+  - CLI / Git-hook mode: `.venv/bin/python -m kg_mcp.ast_sync --root . --db-path ./kg_state.json [--prune] [--dry-run]`
 
 ## Node ID Conventions
 
 - `file` nodes use canonical repo-root-relative POSIX paths (e.g., `src/kg_mcp/engine.py`, `tests/test_engine.py`). Backslashes, leading `./`, and redundant slashes are normalized automatically.
+
+## Git Pre-Commit Auto-Sync Hook
+
+A tracked POSIX hook at [scripts/pre-commit](scripts/pre-commit) keeps `self_audit_graph.json` synchronized automatically whenever `.py` files are committed:
+
+- **One-line setup:**
+  ```bash
+  git config core.hooksPath scripts
+  ```
+- **Bypass for a single commit:**
+  ```bash
+  git commit --no-verify
+  ```
+- **Behavior:** Skips immediately on non-Python commits, skips rewriting `self_audit_graph.json` on comment/formatting-only `.py` edits (no-op diff protection), and automatically stages `self_audit_graph.json` when structural changes occur.
 
 ## Running Tests
 

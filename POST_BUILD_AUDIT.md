@@ -395,3 +395,256 @@ Relations: inherits_from, implements, depends_on, blocks, calls, notifies, cause
 
 Truncated at max_nodes=15 (additional nodes omitted)
 ````
+
+
+---
+
+## v0.2.1 AST Sync Verification
+
+Following the `v0.2.1` Python AST Auto-Syncer upgrade, the test suite and live stdio dogfooding gate were executed against [self_audit_graph.json](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/self_audit_graph.json):
+
+1. **Automated Test Suite (`.venv/bin/pytest -v`):**
+   - **50 passed** (`0` failed, `0` skipped) across [test_ast_sync.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_ast_sync.py), [test_engine.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_engine.py), [test_layers.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_layers.py), [test_storage.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_storage.py), and [test_mcp_tools.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_mcp_tools.py).
+
+2. **Live `kg_sync_python_ast` Output on `kg-mcp` (`root_dir="."`, `prune=False`, `dry_run=False`):**
+
+```json
+{
+  "ok": true,
+  "dry_run": false,
+  "files_scanned": 22,
+  "nodes_created": 13,
+  "nodes_updated": 31,
+  "edges_created": 32,
+  "edges_updated": 74,
+  "nodes_pruned": 0,
+  "edges_pruned": 0,
+  "warnings": []
+}
+```
+
+3. **Post-Sync Requirement Coverage & Graph Integrity:**
+   - `kg_trace_requirement_coverage("Req_KG_MCP", require_tests=True)` confirmed all manually authored requirements, `implements`, and `supports` edges survived untouched: `coverage_percent: 100.0`, `is_fully_covered: true`, `unimplemented_gaps: []`, `untested_gaps: []`, `uncovered_gaps: []`.
+   - `kg_graph_stats()` post-sync: `49` total nodes (`file`: 22, `class`: 18, `requirement`: 5, `module`: 4), `141` total edges (`depends_on`: 59, `part_of`: 46, `implements`: 17, `calls`: 10, `inherits_from`: 5, `supports`: 4), `0` orphan nodes.
+
+
+---
+
+## v0.2.1 Post-Upgrade Verification Pass
+
+A live post-upgrade verification pass was executed against `python -m kg_mcp.server --db-path self_audit_graph.json --strict-types` after fixing non-empty description preservation in [ast_sync.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/src/kg_mcp/ast_sync.py):
+
+1. **Description Preservation Fix & Regression Test:**
+   - **Finding:** `sync_python_project` previously overwrote existing non-empty agent-authored node descriptions with module/class docstrings or fallback placeholders.
+   - **Fix:** Updated `sync_python_project` in [ast_sync.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/src/kg_mcp/ast_sync.py) to omit `"description"` from node upsert payloads whenever an existing node already has a non-empty description, filling descriptions only for newly created or blank-description nodes.
+   - **Regression Test:** Added `test_sync_preserves_existing_non_empty_descriptions` in [test_ast_sync.py](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/tests/test_ast_sync.py) (all **51** `pytest -v` tests pass).
+   - **Verified Descriptions via `kg_get_node`:**
+     - `src/kg_mcp/engine.py`: `"LayeredKnowledgeGraph core graph algorithms, batch upsert, and hub-safe queries"`
+     - `LayeredKnowledgeGraph`: `"Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms"`
+
+2. **`prune=True` Idempotency Check (`kg_sync_python_ast(root_dir=".", prune=True, dry_run=False)`):**
+
+```json
+{
+  "ok": true,
+  "dry_run": false,
+  "files_scanned": 22,
+  "nodes_created": 0,
+  "nodes_updated": 44,
+  "edges_created": 0,
+  "edges_updated": 106,
+  "nodes_pruned": 0,
+  "edges_pruned": 0,
+  "warnings": []
+}
+```
+
+All `5` existing `requirement` nodes, `17` `implements` edges, `4` `supports` edges, and `10` `calls` edges remained intact (`49` nodes, `141` edges, `0` orphans).
+
+3. **Registered `Req_ASTAutoSync` (`kg_upsert_batch`) & Final `prune=True` Pass:**
+   - `kg_upsert_batch` result: `{"ok": true, "nodes_created": 1, "nodes_updated": 0, "edges_created": 5, "edges_updated": 0}` (`Req_ASTAutoSync --[part_of]--> Req_KG_MCP`, `src/kg_mcp/ast_sync.py`, `src/kg_mcp/tools/sync_tools.py`, `ScanResult --[implements]--> Req_ASTAutoSync`, and `tests/test_ast_sync.py --[supports]--> Req_ASTAutoSync`).
+   - Final `kg_sync_python_ast(root_dir=".", prune=True, dry_run=False)`: `nodes_created: 0`, `edges_created: 0`, `nodes_pruned: 0`, `edges_pruned: 0`, `warnings: []`.
+
+4. **Raw `kg_trace_requirement_coverage("Req_KG_MCP", require_tests=True)` Output:**
+
+```json
+{
+  "ok": true,
+  "root_requirement": "Req_KG_MCP",
+  "require_tests": true,
+  "total_requirements_in_tree": 6,
+  "leaf_requirements": [
+    "Req_ASTAutoSync",
+    "Req_AtomicPersistence",
+    "Req_MCPToolSurface",
+    "Req_ModularLayers",
+    "Req_PerLayerAcyclicity"
+  ],
+  "covered_requirements": [
+    "Req_ASTAutoSync",
+    "Req_AtomicPersistence",
+    "Req_MCPToolSurface",
+    "Req_ModularLayers",
+    "Req_PerLayerAcyclicity"
+  ],
+  "uncovered_gaps": [],
+  "unimplemented_gaps": [],
+  "untested_gaps": [],
+  "coverage_percent": 100.0,
+  "is_fully_covered": true,
+  "requirements": [
+    {
+      "id": "Req_KG_MCP",
+      "description": "Build modular local-first layered knowledge graph MCP server",
+      "sub_requirements": [
+        "Req_ASTAutoSync",
+        "Req_AtomicPersistence",
+        "Req_MCPToolSurface",
+        "Req_ModularLayers",
+        "Req_PerLayerAcyclicity"
+      ],
+      "implemented_by": [],
+      "supported_by": [],
+      "has_implementation": false,
+      "has_tests": false,
+      "is_leaf": false,
+      "covered": true
+    },
+    {
+      "id": "Req_ASTAutoSync",
+      "description": "Deterministic Python AST auto-syncer with non-destructive hybrid pruning",
+      "sub_requirements": [],
+      "implemented_by": [
+        "ScanResult",
+        "src/kg_mcp/ast_sync.py",
+        "src/kg_mcp/tools/sync_tools.py"
+      ],
+      "supported_by": [
+        "tests/test_ast_sync.py"
+      ],
+      "has_implementation": true,
+      "has_tests": true,
+      "is_leaf": true,
+      "covered": true
+    },
+    {
+      "id": "Req_AtomicPersistence",
+      "description": "Atomic JSON persistence with auto-load and auto-save",
+      "sub_requirements": [],
+      "implemented_by": [
+        "GraphStorage",
+        "src/kg_mcp/storage.py"
+      ],
+      "supported_by": [
+        "tests/test_storage.py"
+      ],
+      "has_implementation": true,
+      "has_tests": true,
+      "is_leaf": true,
+      "covered": true
+    },
+    {
+      "id": "Req_MCPToolSurface",
+      "description": "Modular MCPServer/FastMCP stdio tools with actionable errors, batch upserts, and hub-safe context export",
+      "sub_requirements": [],
+      "implemented_by": [
+        "src/kg_mcp/server.py",
+        "src/kg_mcp/tools/__init__.py",
+        "src/kg_mcp/tools/analysis_tools.py",
+        "src/kg_mcp/tools/context_tools.py",
+        "src/kg_mcp/tools/crud_tools.py"
+      ],
+      "supported_by": [
+        "tests/test_mcp_tools.py"
+      ],
+      "has_implementation": true,
+      "has_tests": true,
+      "is_leaf": true,
+      "covered": true
+    },
+    {
+      "id": "Req_ModularLayers",
+      "description": "Pluggable layer packs selectable via CLI/env",
+      "sub_requirements": [],
+      "implemented_by": [
+        "LayerRegistry",
+        "src/kg_mcp/layers/__init__.py",
+        "src/kg_mcp/layers/associative.py",
+        "src/kg_mcp/layers/dependency.py",
+        "src/kg_mcp/layers/reasoning.py",
+        "src/kg_mcp/layers/structural.py",
+        "src/kg_mcp/registry.py"
+      ],
+      "supported_by": [
+        "tests/test_layers.py"
+      ],
+      "has_implementation": true,
+      "has_tests": true,
+      "is_leaf": true,
+      "covered": true
+    },
+    {
+      "id": "Req_PerLayerAcyclicity",
+      "description": "Real-time per-layer cycle rejection while allowing cross-layer & cyclic loops",
+      "sub_requirements": [],
+      "implemented_by": [
+        "LayeredKnowledgeGraph",
+        "src/kg_mcp/engine.py",
+        "src/kg_mcp/models.py"
+      ],
+      "supported_by": [
+        "tests/test_engine.py"
+      ],
+      "has_implementation": true,
+      "has_tests": true,
+      "is_leaf": true,
+      "covered": true
+    }
+  ]
+}
+```
+
+5. **Raw `kg_graph_stats()` Output:**
+
+```json
+{
+  "ok": true,
+  "total_nodes": 50,
+  "total_edges": 146,
+  "nodes_by_type": {
+    "class": 18,
+    "requirement": 6,
+    "module": 4,
+    "file": 22
+  },
+  "edges_by_relation": {
+    "calls": 10,
+    "depends_on": 59,
+    "implements": 20,
+    "inherits_from": 5,
+    "part_of": 47,
+    "supports": 5
+  },
+  "orphan_nodes": [],
+  "active_packs": [
+    "structural",
+    "dependency",
+    "reasoning",
+    "associative"
+  ],
+  "active_relations": [
+    "part_of",
+    "inherits_from",
+    "implements",
+    "depends_on",
+    "blocks",
+    "calls",
+    "notifies",
+    "causes",
+    "supports",
+    "supersedes",
+    "conflicts_with",
+    "related_to"
+  ]
+}
+```

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T07:37:51.348128+00:00",
+  "saved_at": "2026-12-06T08:32:32.929012+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -10,45 +10,121 @@
   "strict_types": true,
   "nodes": [
     {
+      "id": "BatchValidationError",
+      "type": "class",
+      "description": "Raised when an item inside a transactional batch upsert fails validation.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "CycleDetectedError",
+      "type": "class",
+      "description": "Raised when adding an edge would introduce a cycle in an acyclic layer.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "Edge",
       "type": "class",
       "description": "Directed layer-scoped edge model",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "GraphStorage",
       "type": "class",
       "description": "Atomic JSON persistence and snapshotting handler",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "GraphValidationError",
+      "type": "class",
+      "description": "Raised when a graph mutation or query violates schema or integrity rules.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "KGError",
+      "type": "class",
+      "description": "Base exception for all knowledge graph errors.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "LayerPack",
       "type": "class",
       "description": "Named bundle of RelationSpecs",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "LayerRegistry",
       "type": "class",
       "description": "Registry managing active layer packs",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "LayeredKnowledgeGraph",
       "type": "class",
       "description": "Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "Node",
       "type": "class",
       "description": "Typed knowledge graph entity model with canonical file ID normalization",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "NodeNotFoundError",
+      "type": "class",
+      "description": "Raised when a referenced node id does not exist in the graph.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "NodeType",
+      "type": "class",
+      "description": "Supported semantic types for knowledge graph nodes.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "RelationNotFoundError",
+      "type": "class",
+      "description": "Raised when a referenced relation is unknown or not currently active.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "RelationSpec",
       "type": "class",
       "description": "Frozen relationship specification with acyclicity rules",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "Req_ASTAutoSync",
+      "type": "requirement",
+      "description": "Deterministic Python AST auto-syncer with non-destructive hybrid pruning",
       "metadata": {}
     },
     {
@@ -82,148 +158,244 @@
       "metadata": {}
     },
     {
+      "id": "ScanResult",
+      "type": "class",
+      "description": "Read-only result of scanning a Python codebase via AST.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "ToolContext",
       "type": "class",
       "description": "Shared graph and storage runtime context for MCP tools",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "TopologicalDirection",
+      "type": "class",
+      "description": "Ordering convention for Kahn's topological sort on an acyclic relation.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "_ParsedFile",
+      "type": "class",
+      "description": "Class _ParsedFile in src/kg_mcp/ast_sync.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "kg_mcp",
       "type": "module",
       "description": "Root package for Layered Knowledge Graph MCP server",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "kg_mcp.layers",
       "type": "module",
       "description": "Subpackage containing built-in relationship layer packs",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "kg_mcp.tools",
       "type": "module",
       "description": "Subpackage containing modular MCP tool registrations",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/__init__.py",
       "type": "file",
       "description": "Public package exports",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py",
+      "type": "file",
+      "description": "Deterministic Python AST scanner and non-destructive hybrid graph syncer.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/engine.py",
       "type": "file",
       "description": "LayeredKnowledgeGraph core graph algorithms, batch upsert, and hub-safe queries",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/layers/__init__.py",
       "type": "file",
       "description": "Registry of BUILTIN_PACKS",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/layers/associative.py",
       "type": "file",
       "description": "Pack 4: related_to",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/layers/dependency.py",
       "type": "file",
       "description": "Pack 2: depends_on, blocks, calls, notifies",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/layers/reasoning.py",
       "type": "file",
       "description": "Pack 3: causes, supports, supersedes, conflicts_with",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/layers/structural.py",
       "type": "file",
       "description": "Pack 1: part_of, inherits_from, implements",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/models.py",
       "type": "file",
       "description": "Pydantic Node/Edge/RelationSpec/LayerPack models, path normalizer, and exceptions",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/registry.py",
       "type": "file",
       "description": "LayerRegistry for toggling packs and inspecting schema",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/server.py",
       "type": "file",
       "description": "MCPServer stdio entry point and CLI/env configuration",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/storage.py",
       "type": "file",
       "description": "GraphStorage atomic JSON load, save, and snapshotting",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/tools/__init__.py",
       "type": "file",
       "description": "Shared ToolContext, MCPServer alias, and format_error",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/tools/analysis_tools.py",
       "type": "file",
       "description": "Topological sort, ancestry, blast radius, and stats MCP tools",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/tools/context_tools.py",
       "type": "file",
       "description": "Test-aware requirement coverage and hub-safe LLM context export MCP tools",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "src/kg_mcp/tools/crud_tools.py",
       "type": "file",
       "description": "CRUD, batch upsert, inspection, update, search, and schema MCP tools",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/tools/sync_tools.py",
+      "type": "file",
+      "description": "Python AST synchronization MCP tool for kg-mcp.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "tests",
       "type": "module",
       "description": "Pytest unit and live stdio integration test suite",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_ast_sync.py",
+      "type": "file",
+      "description": "Comprehensive unit, edge-case, and integration tests for Python AST auto-syncer.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "tests/test_engine.py",
       "type": "file",
       "description": "Unit tests for cycle prevention, batch upserts, normalization, and queries",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "tests/test_layers.py",
       "type": "file",
       "description": "Unit tests for LayerRegistry and built-in packs",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "tests/test_mcp_tools.py",
       "type": "file",
       "description": "Integration tests for all 16 tools and live stdio transport",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "id": "tests/test_storage.py",
       "type": "file",
       "description": "Unit tests for atomic persistence and snapshots",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     }
   ],
   "edges": [
@@ -289,273 +461,475 @@
     },
     {
       "source": "src/kg_mcp/__init__.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/storage.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/engine.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/engine.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "src/kg_mcp/layers/associative.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "src/kg_mcp/layers/dependency.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "src/kg_mcp/layers/reasoning.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "src/kg_mcp/layers/structural.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/associative.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/dependency.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/reasoning.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/structural.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/registry.py",
       "target": "src/kg_mcp/layers/__init__.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/registry.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/storage.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/analysis_tools.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/context_tools.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/crud_tools.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/sync_tools.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/storage.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/storage.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/storage.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/context_tools.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/context_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_layers.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_layers.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_mcp_tools.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_storage.py",
       "target": "src/kg_mcp/storage.py",
       "relation": "depends_on",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "GraphStorage",
@@ -572,6 +946,18 @@
     {
       "source": "LayeredKnowledgeGraph",
       "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "ScanResult",
+      "target": "Req_ASTAutoSync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "Req_ASTAutoSync",
       "relation": "implements",
       "metadata": {}
     },
@@ -660,44 +1046,166 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "Req_ASTAutoSync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "BatchValidationError",
+      "target": "GraphValidationError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "CycleDetectedError",
+      "target": "GraphValidationError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "GraphValidationError",
+      "target": "KGError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "NodeNotFoundError",
+      "target": "GraphValidationError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "RelationNotFoundError",
+      "target": "GraphValidationError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "BatchValidationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "CycleDetectedError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "Edge",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "GraphStorage",
       "target": "src/kg_mcp/storage.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "GraphValidationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "KGError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "LayerPack",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "LayerRegistry",
       "target": "src/kg_mcp/registry.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "LayeredKnowledgeGraph",
       "target": "src/kg_mcp/engine.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "Node",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "NodeNotFoundError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "NodeType",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "RelationNotFoundError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "RelationSpec",
       "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "Req_ASTAutoSync",
+      "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
     },
@@ -726,135 +1234,233 @@
       "metadata": {}
     },
     {
+      "source": "ScanResult",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "ToolContext",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "TopologicalDirection",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "_ParsedFile",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "kg_mcp.layers",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "kg_mcp.tools",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/engine.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/associative.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/dependency.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/reasoning.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/layers/structural.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/models.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/registry.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/server.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/storage.py",
       "target": "kg_mcp",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/context_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/sync_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_engine.py",
       "target": "tests",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_layers.py",
       "target": "tests",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_mcp_tools.py",
       "target": "tests",
       "relation": "part_of",
-      "metadata": {}
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "tests/test_storage.py",
       "target": "tests",
       "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_ast_sync.py",
+      "target": "Req_ASTAutoSync",
+      "relation": "supports",
       "metadata": {}
     },
     {
