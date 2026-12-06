@@ -350,4 +350,30 @@ def test_v2_mcp_tools_batch_rollback_and_node_ops(tmp_path: Path) -> None:
         assert "src/b.py" in exported
         assert "Req_Top" not in exported
 
+        # Actionable truncation footer and clean ranking_mode validation error via MCP tool
+        trunc_export = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "max_hops": 2,
+                "direction": "outgoing",
+                "max_nodes": 1,
+                "ranking_mode": "multipath",
+            },
+        )
+        assert "Truncated at max_nodes=1 (2 nodes omitted; top omitted: Req_Top, src/b.py)" in trunc_export
+
+        bad_rank = await _call_tool_in_process(
+            mcp,
+            "kg_export_context",
+            {
+                "seed_node_id": "src/a.py",
+                "ranking_mode": "invalid_rank",
+            },
+        )
+        assert isinstance(bad_rank, str)
+        assert bad_rank.startswith("Error (GraphValidationError):")
+        assert "Traceback" not in bad_rank
+
     asyncio.run(_run())

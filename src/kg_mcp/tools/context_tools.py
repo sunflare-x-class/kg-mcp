@@ -38,7 +38,7 @@ def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         max_nodes: int | None = 25,
         ranking_mode: str = "bfs",
     ) -> str:
-        """Export a compact, hub-safe k-hop Markdown subgraph around seed_node_id (ranking_mode: 'bfs' or 'dampened')."""
+        """Export a compact, hub-safe k-hop Markdown subgraph around seed_node_id (ranking_mode: 'bfs', 'dampened', or 'multipath')."""
         try:
             return ctx.graph.export_llm_context(
                 seed_node_id=seed_node_id,

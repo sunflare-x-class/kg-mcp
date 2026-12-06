@@ -308,7 +308,7 @@ def test_hub_safe_export_llm_context_v2() -> None:
         "src/a.py", max_hops=2, exclude_relations=["part_of"], max_nodes=2
     )
     assert "## Nodes (2)" in truncated
-    assert "Truncated at max_nodes=2 (additional nodes omitted)" in truncated
+    assert "Truncated at max_nodes=2 (2 nodes omitted; top omitted: src/c.py, src/d.py)" in truncated
 
 
 def test_canonical_file_path_normalization() -> None:
@@ -521,3 +521,61 @@ def test_export_llm_context_hub_dampening_and_validation() -> None:
     # Invalid ranking_mode raises GraphValidationError
     with pytest.raises(GraphValidationError, match="ranking_mode"):
         graph.export_llm_context("seed.py", ranking_mode="unknown_mode")  # type: ignore[arg-type]
+
+
+def test_export_llm_context_multipath_and_actionable_footer() -> None:
+    # Diamond / multi-bridge fixture:
+    # seed connects to 3 equal-degree bridges (b1, b2, b3, each active degree 2).
+    # a_single_target is reached only via b1 (1 bridge).
+    # z_multi_target is reached via both b2 and b3 (2 bridges).
+    graph = _make_graph(
+        ("seed.py", "file"),
+        ("b1.py", "file"),
+        ("b2.py", "file"),
+        ("b3.py", "file"),
+        ("a_single_target.py", "file"),
+        ("z_multi_target.py", "file"),
+    )
+    graph.add_edge("seed.py", "b1.py", "depends_on")
+    graph.add_edge("seed.py", "b2.py", "depends_on")
+    graph.add_edge("seed.py", "b3.py", "depends_on")
+    graph.add_edge("b1.py", "a_single_target.py", "depends_on")
+    graph.add_edge("b2.py", "z_multi_target.py", "depends_on")
+    graph.add_edge("b3.py", "z_multi_target.py", "depends_on")
+
+    # Under dampened (max-bridge), both hop-2 nodes have identical max score -> alphabetical tie-break
+    dampened = graph.export_llm_context("seed.py", max_hops=2, max_nodes=5, ranking_mode="dampened")
+    assert "`a_single_target.py` [file, hop=2]" in dampened
+    assert "`z_multi_target.py`" not in dampened
+    assert (
+        "Truncated at max_nodes=5 (1 nodes omitted; top omitted: z_multi_target.py)"
+        in dampened
+    )
+
+    # Under multipath (sum across bridges), z_multi_target.py has 2x score and outranks a_single_target.py
+    multipath = graph.export_llm_context("seed.py", max_hops=2, max_nodes=5, ranking_mode="multipath")
+    assert "`z_multi_target.py` [file, hop=2]" in multipath
+    assert "`a_single_target.py`" not in multipath
+    assert (
+        "Truncated at max_nodes=5 (1 nodes omitted; top omitted: a_single_target.py)"
+        in multipath
+    )
+
+    # Actionable footer with > 5 omitted candidates lists exact top 5 in ranking order and stays compact
+    footer_graph = _make_graph(("root.py", "file"), ("hub.py", "file"))
+    footer_graph.add_edge("root.py", "hub.py", "depends_on")
+    for idx in range(7):
+        nid = f"m{idx}.py"
+        footer_graph.add_node(nid, "file")
+        footer_graph.add_edge("hub.py", nid, "depends_on")
+
+    trunc = footer_graph.export_llm_context("root.py", max_hops=2, max_nodes=3, ranking_mode="multipath")
+    footer_line = trunc.splitlines()[-1]
+    expected_footer = (
+        "Truncated at max_nodes=3 "
+        "(6 nodes omitted; top omitted: m1.py, m2.py, m3.py, m4.py, m5.py)"
+    )
+    assert footer_line == expected_footer
+    old_footer = "Truncated at max_nodes=3 (additional nodes omitted)"
+    overhead_tokens = (len(footer_line) - len(old_footer)) / 4.0
+    assert overhead_tokens <= 25.0
