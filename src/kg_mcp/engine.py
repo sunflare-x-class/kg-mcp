@@ -64,15 +64,27 @@ class LayeredKnowledgeGraph:
             ) from exc
 
     def _resolve_node_id(self, node_id: str) -> str:
-        """Resolve a node ID, normalizing file paths when matching an existing FILE node."""
+        """Resolve a node ID, normalizing file and file-qualified class IDs on lookup."""
         if not isinstance(node_id, str):
             return ""
         trimmed = node_id.strip()
         if trimmed in self._nodes:
             return trimmed
-        candidate = normalize_node_id(trimmed, NodeType.FILE)
-        if candidate and candidate in self._nodes and self._nodes[candidate].type == NodeType.FILE:
-            return candidate
+        file_candidate = normalize_node_id(trimmed, NodeType.FILE)
+        if (
+            file_candidate
+            and file_candidate in self._nodes
+            and self._nodes[file_candidate].type == NodeType.FILE
+        ):
+            return file_candidate
+        if ":" in trimmed:
+            class_candidate = normalize_node_id(trimmed, NodeType.CLASS)
+            if (
+                class_candidate
+                and class_candidate in self._nodes
+                and self._nodes[class_candidate].type == NodeType.CLASS
+            ):
+                return class_candidate
         return trimmed
 
     def clone(self) -> LayeredKnowledgeGraph:

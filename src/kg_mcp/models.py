@@ -36,16 +36,31 @@ def normalize_node_id(node_id: str, node_type: NodeType) -> str:
 
     For ``NodeType.FILE``, backslashes are converted to POSIX ``/``, redundant
     slashes are collapsed, and leading ``./`` prefixes are normalized via
-    ``posixpath.normpath``. Other node types are only stripped of surrounding
-    whitespace.
+    ``posixpath.normpath``.
+
+    For ``NodeType.CLASS`` containing ``":"`` (``<file_path>:<ClassName>``),
+    the left-hand file path is normalized using the ``FILE`` rules while
+    preserving bare class IDs without ``":"``. Other node types are stripped of
+    surrounding whitespace only.
     """
     stripped = node_id.strip()
-    if not stripped or node_type != NodeType.FILE:
+    if not stripped:
         return stripped
 
-    posix_path = re.sub(r"/+", "/", stripped.replace("\\", "/"))
-    normalized = posixpath.normpath(posix_path)
-    return "" if normalized == "." else normalized
+    if node_type == NodeType.FILE:
+        posix_path = re.sub(r"/+", "/", stripped.replace("\\", "/"))
+        normalized = posixpath.normpath(posix_path)
+        return "" if normalized == "." else normalized
+
+    if node_type == NodeType.CLASS and ":" in stripped:
+        raw_file, raw_cls = stripped.rsplit(":", 1)
+        norm_file = normalize_node_id(raw_file, NodeType.FILE)
+        clean_cls = raw_cls.strip()
+        if not norm_file or not clean_cls:
+            return ""
+        return f"{norm_file}:{clean_cls}"
+
+    return stripped
 
 
 class Node(BaseModel):

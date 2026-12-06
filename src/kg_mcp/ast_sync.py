@@ -323,45 +323,21 @@ def scan_python_project(
             )
         )
 
-    # First pass over parsed files: count top-level ClassDefs for collision-safe IDs
+    # Extract top-level ClassDefs using always-canonical <file_path>:<ClassName> IDs
     raw_class_defs: list[tuple[_ParsedFile, ast.ClassDef]] = []
-    class_name_counts: dict[str, int] = defaultdict(int)
     for pf in parsed_files:
         for stmt in pf.tree.body:
             if isinstance(stmt, ast.ClassDef):
                 raw_class_defs.append((pf, stmt))
-                class_name_counts[stmt.name] += 1
 
-    # Assign unique class node IDs
     local_classes: dict[str, dict[str, str]] = defaultdict(dict)
-    assigned_class_ids: set[str] = set()
     class_nodes: list[dict[str, Any]] = []
     class_part_of_edges: list[dict[str, Any]] = []
 
     for pf, cls_node in raw_class_defs:
-        if class_name_counts[cls_node.name] > 1:
-            stem = Path(pf.rel_posix).stem
-            candidate = f"{stem}.{cls_node.name}"
-            if candidate in assigned_class_ids:
-                dotted = pf.rel_posix[:-3].replace("/", ".")
-                candidate = f"{dotted}.{cls_node.name}"
-            cls_id = candidate
-            warnings.append(
-                {
-                    "kind": "class_name_collision",
-                    "class_name": cls_node.name,
-                    "qualified_id": cls_id,
-                    "file": pf.rel_posix,
-                    "message": (
-                        f"Class '{cls_node.name}' appears in multiple files; "
-                        f"qualified as '{cls_id}'."
-                    ),
-                }
-            )
-        else:
-            cls_id = cls_node.name
-
-        assigned_class_ids.add(cls_id)
+        if cls_node.name in local_classes[pf.rel_posix]:
+            continue
+        cls_id = f"{pf.rel_posix}:{cls_node.name}"
         local_classes[pf.rel_posix][cls_node.name] = cls_id
         cls_desc = _first_docstring_line(
             cls_node, fallback=f"Class {cls_node.name} in {pf.rel_posix}"
@@ -563,14 +539,124 @@ def _apply_edges_with_cycle_resilience(
     return edges_created, edges_updated, applied_keys
 
 
-def _graph_state_snapshot(
+def _find_legacy_class_migrations(
     graph: LayeredKnowledgeGraph,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return deterministic serialized nodes and edges for no-op diff detection."""
-    return (
-        [node.model_dump(mode="json") for node in graph.list_nodes()],
-        [edge.model_dump(mode="json") for edge in graph.list_edges()],
-    )
+    scan_nodes: list[dict[str, Any]],
+) -> dict[str, str]:
+    """Identify bare legacy CLASS nodes that map to canonical <file>:<ClassName> nodes."""
+    scanned_by_file_and_name: dict[tuple[str, str], str] = {}
+    for item in scan_nodes:
+        if item["node_type"] != NodeType.CLASS.value:
+            continue
+        cid = item["node_id"]
+        if ":" not in cid:
+            continue
+        file_part, cls_name = cid.rsplit(":", 1)
+        scanned_by_file_and_name[(file_part, cls_name)] = cid
+
+    part_of_out = graph._outgoing.get("part_of", {})
+    migrations: dict[str, str] = {}
+    for nid, node in graph._nodes.items():
+        if node.type != NodeType.CLASS or ":" in nid:
+            continue
+        for target_file in sorted(part_of_out.get(nid, ())):
+            canon = scanned_by_file_and_name.get((target_file, nid))
+            if canon is not None:
+                migrations[nid] = canon
+                break
+    return migrations
+
+
+def _compute_sync_diff(
+    graph: LayeredKnowledgeGraph,
+    scan_nodes: list[dict[str, Any]],
+    active_edges: list[dict[str, Any]],
+    legacy_migrations: dict[str, str],
+    prune: bool,
+) -> dict[str, Any]:
+    """Compute minimal node/edge delta in memory prior to cloning the graph."""
+    migrating_to_legacy = {canon: legacy for legacy, canon in legacy_migrations.items()}
+    nodes_to_create: list[dict[str, Any]] = []
+    nodes_to_update: list[dict[str, Any]] = []
+    desired_node_ids: set[str] = set()
+
+    for item in scan_nodes:
+        ntype = NodeType(item["node_type"])
+        cid = normalize_node_id(item["node_id"], ntype)
+        desired_node_ids.add(cid)
+        item_meta = item.get("metadata") or {}
+        existing = graph._nodes.get(cid)
+
+        if existing is None:
+            node_copy = dict(item)
+            legacy_id = migrating_to_legacy.get(cid)
+            if legacy_id is not None and legacy_id in graph._nodes:
+                legacy_node = graph._nodes[legacy_id]
+                if legacy_node.description.strip():
+                    node_copy["description"] = legacy_node.description
+                node_copy["metadata"] = {**legacy_node.metadata, **item_meta}
+            nodes_to_create.append(node_copy)
+        else:
+            effective_desc = (
+                existing.description
+                if existing.description.strip()
+                else item.get("description", "")
+            )
+            merged_meta = {**existing.metadata, **item_meta}
+            if (
+                existing.type != ntype
+                or existing.description != effective_desc
+                or existing.metadata != merged_meta
+            ):
+                node_copy = dict(item)
+                if existing.description.strip():
+                    node_copy.pop("description", None)
+                nodes_to_update.append(node_copy)
+
+    edges_to_create: list[dict[str, Any]] = []
+    edges_to_update: list[dict[str, Any]] = []
+    desired_edge_keys: set[tuple[str, str, str]] = set()
+
+    for item in active_edges:
+        key = (item["source"], item["target"], item["relation"])
+        desired_edge_keys.add(key)
+        item_meta = item.get("metadata") or {}
+        existing_edge = graph._edges.get(key)
+
+        if existing_edge is None:
+            edges_to_create.append(dict(item))
+        else:
+            merged_meta = {**existing_edge.metadata, **item_meta}
+            if existing_edge.metadata != merged_meta:
+                edges_to_update.append(dict(item))
+
+    edges_to_prune: list[tuple[str, str, str]] = []
+    nodes_to_prune: list[str] = []
+    if prune:
+        for key, edge in graph._edges.items():
+            if (
+                edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
+                and key not in desired_edge_keys
+                and key[0] not in legacy_migrations
+                and key[1] not in legacy_migrations
+            ):
+                edges_to_prune.append(key)
+        for nid, node in graph._nodes.items():
+            if (
+                node.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
+                and nid not in desired_node_ids
+                and nid not in legacy_migrations
+            ):
+                nodes_to_prune.append(nid)
+
+    return {
+        "nodes_to_create": nodes_to_create,
+        "nodes_to_update": nodes_to_update,
+        "edges_to_create": edges_to_create,
+        "edges_to_update": edges_to_update,
+        "edges_to_prune": edges_to_prune,
+        "nodes_to_prune": nodes_to_prune,
+    }
 
 
 def sync_python_project(
@@ -580,6 +666,7 @@ def sync_python_project(
     prune: bool = False,
     dry_run: bool = False,
     include_type_checking: bool = False,
+    migrate_legacy_class_ids: bool = True,
 ) -> dict[str, Any]:
     """Synchronize Python AST code skeleton into graph, preserving semantic knowledge."""
     scan = scan_python_project(
@@ -588,24 +675,11 @@ def sync_python_project(
     )
     warnings = list(scan.warnings)
 
-    before_snapshot = _graph_state_snapshot(graph)
-    staged = graph.clone()
-    prepared_nodes: list[dict[str, Any]] = []
-    for item in scan.nodes:
-        node_copy = dict(item)
-        canonical_id = normalize_node_id(
-            node_copy["node_id"], NodeType(node_copy["node_type"])
-        )
-        existing = staged._nodes.get(canonical_id)
-        if existing is not None and existing.description.strip():
-            node_copy.pop("description", None)
-        prepared_nodes.append(node_copy)
-
     active_edges: list[dict[str, Any]] = []
     skipped_inactive: set[str] = set()
     for edge in scan.edges:
         rel = edge["relation"]
-        if staged.registry.is_relation_active(rel):
+        if graph.registry.is_relation_active(rel):
             active_edges.append(edge)
         else:
             skipped_inactive.add(rel)
@@ -619,57 +693,107 @@ def sync_python_project(
             }
         )
 
-    applied_edge_keys: set[tuple[str, str, str]] = set()
+    legacy_migrations = (
+        _find_legacy_class_migrations(graph, scan.nodes)
+        if migrate_legacy_class_ids
+        else {}
+    )
+    diff = _compute_sync_diff(
+        graph=graph,
+        scan_nodes=scan.nodes,
+        active_edges=active_edges,
+        legacy_migrations=legacy_migrations,
+        prune=prune,
+    )
+
+    nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
+    edges_to_upsert = [*diff["edges_to_create"], *diff["edges_to_update"]]
+    edges_to_prune: list[tuple[str, str, str]] = diff["edges_to_prune"]
+    nodes_to_prune: list[str] = diff["nodes_to_prune"]
+
+    # Zero-clone fast path when nothing needs to be created, updated, migrated, or pruned
+    if (
+        not nodes_to_upsert
+        and not edges_to_upsert
+        and not legacy_migrations
+        and not edges_to_prune
+        and not nodes_to_prune
+    ):
+        if not dry_run and storage is not None and not storage.path.exists():
+            storage.save(graph)
+        return {
+            "ok": True,
+            "dry_run": dry_run,
+            "changed": False,
+            "files_scanned": scan.files_scanned,
+            "nodes_created": 0,
+            "nodes_updated": 0,
+            "edges_created": 0,
+            "edges_updated": 0,
+            "nodes_pruned": 0,
+            "edges_pruned": 0,
+            "warnings": warnings,
+        }
+
+    staged = graph.clone()
     try:
-        batch_counts = staged.upsert_batch(nodes=prepared_nodes, edges=active_edges)
+        batch_counts = staged.upsert_batch(nodes=nodes_to_upsert, edges=edges_to_upsert)
         nodes_created = batch_counts["nodes_created"]
         nodes_updated = batch_counts["nodes_updated"]
         edges_created = batch_counts["edges_created"]
         edges_updated = batch_counts["edges_updated"]
-        for edge in active_edges:
-            src_id = staged.get_node(edge["source"]).id
-            tgt_id = staged.get_node(edge["target"]).id
-            applied_edge_keys.add((src_id, tgt_id, edge["relation"]))
     except BatchValidationError as exc:
         if not isinstance(exc.cause, CycleDetectedError):
             raise
-        node_counts = staged.upsert_batch(nodes=prepared_nodes, edges=[])
+        node_counts = staged.upsert_batch(nodes=nodes_to_upsert, edges=[])
         nodes_created = node_counts["nodes_created"]
         nodes_updated = node_counts["nodes_updated"]
-        edges_created, edges_updated, applied_edge_keys = _apply_edges_with_cycle_resilience(
-            staged, active_edges, warnings
+        edges_created, edges_updated, _applied = _apply_edges_with_cycle_resilience(
+            staged, edges_to_upsert, warnings
         )
+
+    # Migrate semantic edges from legacy bare class nodes to canonical <file>:<ClassName> IDs
+    if legacy_migrations:
+        semantic_rewires: list[tuple[str, str, str, dict[str, Any]]] = []
+        for edge in staged.list_edges():
+            if edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE:
+                continue
+            if edge.source in legacy_migrations or edge.target in legacy_migrations:
+                new_src = legacy_migrations.get(edge.source, edge.source)
+                new_tgt = legacy_migrations.get(edge.target, edge.target)
+                semantic_rewires.append((new_src, new_tgt, edge.relation, dict(edge.metadata)))
+
+        for legacy_id in sorted(legacy_migrations):
+            if legacy_id in staged._nodes:
+                staged.remove_node(legacy_id)
+
+        for new_src, new_tgt, rel, meta in semantic_rewires:
+            if (new_src, new_tgt, rel) not in staged._edges:
+                staged.add_edge(new_src, new_tgt, rel, metadata=meta)
 
     nodes_pruned = 0
     edges_pruned = 0
     if prune:
-        scanned_node_ids = {
-            normalize_node_id(item["node_id"], NodeType(item["node_type"]))
-            for item in scan.nodes
-        }
-        stale_edges = [
-            edge
-            for edge in staged.list_edges()
-            if edge.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
-            and (edge.source, edge.target, edge.relation) not in applied_edge_keys
-        ]
-        for edge in stale_edges:
-            staged.remove_edge(edge.source, edge.target, edge.relation)
-            edges_pruned += 1
+        for src, tgt, rel in sorted(edges_to_prune):
+            if (src, tgt, rel) in staged._edges:
+                staged.remove_edge(src, tgt, rel)
+                edges_pruned += 1
 
-        stale_nodes = [
-            node
-            for node in staged.list_nodes()
-            if node.metadata.get(MANAGED_BY_KEY) == MANAGED_BY_VALUE
-            and node.id not in scanned_node_ids
-        ]
-        for node in stale_nodes:
-            rem = staged.remove_node(node.id)
-            nodes_pruned += 1
-            edges_pruned += rem["removed_edges_count"]
+        for nid in sorted(nodes_to_prune):
+            if nid in staged._nodes:
+                rem = staged.remove_node(nid)
+                nodes_pruned += 1
+                edges_pruned += rem["removed_edges_count"]
 
-    after_snapshot = _graph_state_snapshot(staged)
-    changed = after_snapshot != before_snapshot
+    changed = (
+        nodes_created > 0
+        or nodes_updated > 0
+        or edges_created > 0
+        or edges_updated > 0
+        or nodes_pruned > 0
+        or edges_pruned > 0
+        or bool(legacy_migrations)
+    )
 
     if not dry_run:
         if changed:

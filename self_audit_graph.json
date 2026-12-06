@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-06T08:32:32.929012+00:00",
+  "saved_at": "2026-12-06T11:20:42.923717+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -9,118 +9,6 @@
   ],
   "strict_types": true,
   "nodes": [
-    {
-      "id": "BatchValidationError",
-      "type": "class",
-      "description": "Raised when an item inside a transactional batch upsert fails validation.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "CycleDetectedError",
-      "type": "class",
-      "description": "Raised when adding an edge would introduce a cycle in an acyclic layer.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "Edge",
-      "type": "class",
-      "description": "Directed layer-scoped edge model",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "GraphStorage",
-      "type": "class",
-      "description": "Atomic JSON persistence and snapshotting handler",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "GraphValidationError",
-      "type": "class",
-      "description": "Raised when a graph mutation or query violates schema or integrity rules.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "KGError",
-      "type": "class",
-      "description": "Base exception for all knowledge graph errors.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "LayerPack",
-      "type": "class",
-      "description": "Named bundle of RelationSpecs",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "LayerRegistry",
-      "type": "class",
-      "description": "Registry managing active layer packs",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "LayeredKnowledgeGraph",
-      "type": "class",
-      "description": "Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "Node",
-      "type": "class",
-      "description": "Typed knowledge graph entity model with canonical file ID normalization",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "NodeNotFoundError",
-      "type": "class",
-      "description": "Raised when a referenced node id does not exist in the graph.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "NodeType",
-      "type": "class",
-      "description": "Supported semantic types for knowledge graph nodes.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "RelationNotFoundError",
-      "type": "class",
-      "description": "Raised when a referenced relation is unknown or not currently active.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "RelationSpec",
-      "type": "class",
-      "description": "Frozen relationship specification with acyclicity rules",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
     {
       "id": "Req_ASTAutoSync",
       "type": "requirement",
@@ -156,38 +44,6 @@
       "type": "requirement",
       "description": "Real-time per-layer cycle rejection while allowing cross-layer & cyclic loops",
       "metadata": {}
-    },
-    {
-      "id": "ScanResult",
-      "type": "class",
-      "description": "Read-only result of scanning a Python codebase via AST.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "ToolContext",
-      "type": "class",
-      "description": "Shared graph and storage runtime context for MCP tools",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "TopologicalDirection",
-      "type": "class",
-      "description": "Ordering convention for Kahn's topological sort on an acyclic relation.",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "id": "_ParsedFile",
-      "type": "class",
-      "description": "Class _ParsedFile in src/kg_mcp/ast_sync.py",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
     },
     {
       "id": "kg_mcp",
@@ -230,9 +86,33 @@
       }
     },
     {
+      "id": "src/kg_mcp/ast_sync.py:ScanResult",
+      "type": "class",
+      "description": "Read-only result of scanning a Python codebase via AST.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:_ParsedFile",
+      "type": "class",
+      "description": "Class _ParsedFile in src/kg_mcp/ast_sync.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/engine.py",
       "type": "file",
       "description": "LayeredKnowledgeGraph core graph algorithms, batch upsert, and hub-safe queries",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
+      "type": "class",
+      "description": "Core engine with partitioned adjacency, batch transactions, and BFS/Kahn algorithms",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -286,9 +166,113 @@
       }
     },
     {
+      "id": "src/kg_mcp/models.py:BatchValidationError",
+      "type": "class",
+      "description": "Raised when an item inside a transactional batch upsert fails validation.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:CycleDetectedError",
+      "type": "class",
+      "description": "Raised when adding an edge would introduce a cycle in an acyclic layer.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:Edge",
+      "type": "class",
+      "description": "Directed layer-scoped edge model",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:GraphValidationError",
+      "type": "class",
+      "description": "Raised when a graph mutation or query violates schema or integrity rules.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:KGError",
+      "type": "class",
+      "description": "Base exception for all knowledge graph errors.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:LayerPack",
+      "type": "class",
+      "description": "Named bundle of RelationSpecs",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:Node",
+      "type": "class",
+      "description": "Typed knowledge graph entity model with canonical file ID normalization",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:NodeNotFoundError",
+      "type": "class",
+      "description": "Raised when a referenced node id does not exist in the graph.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:NodeType",
+      "type": "class",
+      "description": "Supported semantic types for knowledge graph nodes.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:RelationNotFoundError",
+      "type": "class",
+      "description": "Raised when a referenced relation is unknown or not currently active.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:RelationSpec",
+      "type": "class",
+      "description": "Frozen relationship specification with acyclicity rules",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:TopologicalDirection",
+      "type": "class",
+      "description": "Ordering convention for Kahn's topological sort on an acyclic relation.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/registry.py",
       "type": "file",
       "description": "LayerRegistry for toggling packs and inspecting schema",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/registry.py:LayerRegistry",
+      "type": "class",
+      "description": "Registry managing active layer packs",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -310,9 +294,25 @@
       }
     },
     {
+      "id": "src/kg_mcp/storage.py:GraphStorage",
+      "type": "class",
+      "description": "Atomic JSON persistence and snapshotting handler",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/__init__.py",
       "type": "file",
       "description": "Shared ToolContext, MCPServer alias, and format_error",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/tools/__init__.py:ToolContext",
+      "type": "class",
+      "description": "Shared graph and storage runtime context for MCP tools",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -932,37 +932,25 @@
       }
     },
     {
-      "source": "GraphStorage",
-      "target": "Req_AtomicPersistence",
-      "relation": "implements",
-      "metadata": {}
-    },
-    {
-      "source": "LayerRegistry",
-      "target": "Req_ModularLayers",
-      "relation": "implements",
-      "metadata": {}
-    },
-    {
-      "source": "LayeredKnowledgeGraph",
-      "target": "Req_PerLayerAcyclicity",
-      "relation": "implements",
-      "metadata": {}
-    },
-    {
-      "source": "ScanResult",
-      "target": "Req_ASTAutoSync",
-      "relation": "implements",
-      "metadata": {}
-    },
-    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/ast_sync.py:ScanResult",
+      "target": "Req_ASTAutoSync",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/engine.py",
+      "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
       "target": "Req_PerLayerAcyclicity",
       "relation": "implements",
       "metadata": {}
@@ -1010,6 +998,12 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/registry.py:LayerRegistry",
+      "target": "Req_ModularLayers",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/server.py",
       "target": "Req_MCPToolSurface",
       "relation": "implements",
@@ -1017,6 +1011,12 @@
     },
     {
       "source": "src/kg_mcp/storage.py",
+      "target": "Req_AtomicPersistence",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/storage.py:GraphStorage",
       "target": "Req_AtomicPersistence",
       "relation": "implements",
       "metadata": {}
@@ -1052,153 +1052,41 @@
       "metadata": {}
     },
     {
-      "source": "BatchValidationError",
-      "target": "GraphValidationError",
+      "source": "src/kg_mcp/models.py:BatchValidationError",
+      "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
       "metadata": {
         "managed_by": "ast_sync"
       }
     },
     {
-      "source": "CycleDetectedError",
-      "target": "GraphValidationError",
+      "source": "src/kg_mcp/models.py:CycleDetectedError",
+      "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
       "metadata": {
         "managed_by": "ast_sync"
       }
     },
     {
-      "source": "GraphValidationError",
-      "target": "KGError",
+      "source": "src/kg_mcp/models.py:GraphValidationError",
+      "target": "src/kg_mcp/models.py:KGError",
       "relation": "inherits_from",
       "metadata": {
         "managed_by": "ast_sync"
       }
     },
     {
-      "source": "NodeNotFoundError",
-      "target": "GraphValidationError",
+      "source": "src/kg_mcp/models.py:NodeNotFoundError",
+      "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
       "metadata": {
         "managed_by": "ast_sync"
       }
     },
     {
-      "source": "RelationNotFoundError",
-      "target": "GraphValidationError",
+      "source": "src/kg_mcp/models.py:RelationNotFoundError",
+      "target": "src/kg_mcp/models.py:GraphValidationError",
       "relation": "inherits_from",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "BatchValidationError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "CycleDetectedError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "Edge",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "GraphStorage",
-      "target": "src/kg_mcp/storage.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "GraphValidationError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "KGError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "LayerPack",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "LayerRegistry",
-      "target": "src/kg_mcp/registry.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "LayeredKnowledgeGraph",
-      "target": "src/kg_mcp/engine.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "Node",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "NodeNotFoundError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "NodeType",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "RelationNotFoundError",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "RelationSpec",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1234,38 +1122,6 @@
       "metadata": {}
     },
     {
-      "source": "ScanResult",
-      "target": "src/kg_mcp/ast_sync.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "ToolContext",
-      "target": "src/kg_mcp/tools/__init__.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "TopologicalDirection",
-      "target": "src/kg_mcp/models.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
-      "source": "_ParsedFile",
-      "target": "src/kg_mcp/ast_sync.py",
-      "relation": "part_of",
-      "metadata": {
-        "managed_by": "ast_sync"
-      }
-    },
-    {
       "source": "kg_mcp.layers",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -1298,8 +1154,32 @@
       }
     },
     {
+      "source": "src/kg_mcp/ast_sync.py:ScanResult",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:_ParsedFile",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/engine.py",
       "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
+      "target": "src/kg_mcp/engine.py",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1354,8 +1234,112 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:BatchValidationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:CycleDetectedError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:Edge",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:GraphValidationError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:KGError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:LayerPack",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:Node",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:NodeNotFoundError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:NodeType",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:RelationNotFoundError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:RelationSpec",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:TopologicalDirection",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/registry.py",
       "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/registry.py:LayerRegistry",
+      "target": "src/kg_mcp/registry.py",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1378,8 +1362,24 @@
       }
     },
     {
+      "source": "src/kg_mcp/storage.py:GraphStorage",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py:ToolContext",
+      "target": "src/kg_mcp/tools/__init__.py",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"

@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,7 @@ import pytest
 from kg_mcp.ast_sync import main as ast_sync_cli_main
 from kg_mcp.ast_sync import scan_python_project, sync_python_project
 from kg_mcp.engine import LayeredKnowledgeGraph
-from kg_mcp.models import NodeType
+from kg_mcp.models import NodeType, normalize_node_id
 from kg_mcp.server import create_server
 from kg_mcp.storage import GraphStorage
 
@@ -79,18 +80,19 @@ def test_hierarchy_docstrings_and_class_collision_safety(tmp_path: Path) -> None
     assert nodes["src/demo/sub/alpha.py"]["description"] == "Alpha module docstring."
     assert nodes["src/demo/sub/beta.py"]["description"] == "Python module src/demo/sub/beta.py"
 
-    # Colliding Config classes are qualified instead of colliding
-    assert "alpha.Config" in nodes
-    assert "beta.Config" in nodes
-    assert nodes["alpha.Config"]["description"] == "Alpha config."
-    assert any(w["kind"] == "class_name_collision" for w in scan.warnings)
+    # Always-canonical <file_path>:<ClassName> IDs without collision warnings
+    assert "src/demo/sub/alpha.py:Config" in nodes
+    assert "src/demo/sub/beta.py:Config" in nodes
+    assert "tests/test_alpha.py:TestAlpha" in nodes
+    assert nodes["src/demo/sub/alpha.py:Config"]["description"] == "Alpha config."
+    assert scan.warnings == []
 
     edge_set = {(e["source"], e["target"], e["relation"]) for e in scan.edges}
     assert ("demo.sub", "demo", "part_of") in edge_set
     assert ("src/demo/sub/alpha.py", "demo.sub", "part_of") in edge_set
     assert ("tests/test_alpha.py", "tests", "part_of") in edge_set
-    assert ("alpha.Config", "src/demo/sub/alpha.py", "part_of") in edge_set
-    assert ("TestAlpha", "tests/test_alpha.py", "part_of") in edge_set
+    assert ("src/demo/sub/alpha.py:Config", "src/demo/sub/alpha.py", "part_of") in edge_set
+    assert ("tests/test_alpha.py:TestAlpha", "tests/test_alpha.py", "part_of") in edge_set
 
 
 def test_import_resolution_absolute_init_and_relative(tmp_path: Path) -> None:
@@ -184,9 +186,9 @@ def test_internal_inheritance_same_file_and_cross_file(tmp_path: Path) -> None:
         if e["relation"] == "inherits_from"
     }
     assert inherits == {
-        ("ValidationError", "CoreError"),
-        ("CustomError", "CoreError"),
-        ("SpecificValidationError", "ValidationError"),
+        ("src/lib/base.py:ValidationError", "src/lib/base.py:CoreError"),
+        ("src/lib/derived.py:CustomError", "src/lib/base.py:CoreError"),
+        ("src/lib/derived.py:SpecificValidationError", "src/lib/base.py:ValidationError"),
     }
 
 
@@ -275,7 +277,7 @@ def test_syntax_error_resilience(tmp_path: Path) -> None:
         for w in res["warnings"]
     )
     assert graph.get_node("src/pkg/valid.py").type == NodeType.FILE
-    assert graph.get_node("Healthy").type == NodeType.CLASS
+    assert graph.get_node("src/pkg/valid.py:Healthy").type == NodeType.CLASS
 
 
 def test_sync_idempotency(tmp_path: Path) -> None:
@@ -298,10 +300,11 @@ def test_sync_idempotency(tmp_path: Path) -> None:
     first_stats = graph.graph_stats()
 
     second = sync_python_project(graph, storage, tmp_path)
+    assert second["changed"] is False
     assert second["nodes_created"] == 0
     assert second["edges_created"] == 0
-    assert second["nodes_updated"] == first["nodes_created"]
-    assert second["edges_updated"] == first["edges_created"]
+    assert second["nodes_updated"] == 0
+    assert second["edges_updated"] == 0
     assert graph.graph_stats() == first_stats
 
 
@@ -415,14 +418,14 @@ def test_sync_preserves_existing_non_empty_descriptions(tmp_path: Path) -> None:
     graph = LayeredKnowledgeGraph(strict_types=True)
     graph.add_node("pres", "module", description="Curated package description")
     graph.add_node("src/pres/engine.py", "file", description="Curated file description")
-    graph.add_node("Engine", "class", description="Curated class description")
+    graph.add_node("src/pres/engine.py:Engine", "class", description="Curated class description")
     graph.add_node("src/pres/blank.py", "file", description="   ")
 
     res = sync_python_project(graph, None, tmp_path)
     assert res["ok"] is True
     assert graph.get_node("pres").description == "Curated package description"
     assert graph.get_node("src/pres/engine.py").description == "Curated file description"
-    assert graph.get_node("Engine").description == "Curated class description"
+    assert graph.get_node("src/pres/engine.py:Engine").description == "Curated class description"
     assert graph.get_node("src/pres/blank.py").description == "Filled from AST."
 
 
@@ -524,7 +527,7 @@ def test_pre_commit_hook_end_to_end(tmp_path: Path) -> None:
     persisted = json.loads(graph_path.read_text(encoding="utf-8"))
     node_ids = {n["id"] for n in persisted["nodes"]}
     assert "src/sample/widget.py" in node_ids
-    assert "Widget" in node_ids
+    assert "src/sample/widget.py:Widget" in node_ids
 
     # (c) Re-running hook on a comment-only edit leaves self_audit_graph.json untouched
     before_text = graph_path.read_text(encoding="utf-8")
@@ -543,3 +546,219 @@ def test_pre_commit_hook_end_to_end(tmp_path: Path) -> None:
         run_git("show", "--name-only", "--pretty=", "HEAD").stdout.splitlines()
     )
     assert comment_commit_files == {"src/sample/widget.py"}
+
+
+def test_canonical_class_id_normalization() -> None:
+    assert (
+        normalize_node_id("./src\\kg_mcp//./engine.py:LayeredKnowledgeGraph", NodeType.CLASS)
+        == "src/kg_mcp/engine.py:LayeredKnowledgeGraph"
+    )
+    assert normalize_node_id("  BareManualClass  ", NodeType.CLASS) == "BareManualClass"
+
+    graph = LayeredKnowledgeGraph()
+    node = graph.add_node("./src\\kg_mcp/engine.py:LayeredKnowledgeGraph", NodeType.CLASS)
+    assert node.id == "src/kg_mcp/engine.py:LayeredKnowledgeGraph"
+    assert graph.get_node("src/kg_mcp/engine.py:LayeredKnowledgeGraph").id == node.id
+    assert graph.get_node(".\\src/kg_mcp/./engine.py:LayeredKnowledgeGraph").id == node.id
+
+
+def test_collision_proof_stable_class_ids(tmp_path: Path) -> None:
+    _write_files(
+        tmp_path,
+        {
+            "src/pkg/__init__.py": "",
+            "src/pkg/a.py": "class Config:\n    pass\n",
+        },
+    )
+
+    graph = LayeredKnowledgeGraph(strict_types=True)
+    sync_python_project(graph, None, tmp_path, prune=True)
+    graph.add_node("Req_Config", "requirement", description="Configuration schema")
+    graph.add_edge("src/pkg/a.py:Config", "Req_Config", "implements")
+
+    # Adding duplicate Config class in pkg/b.py must NOT rename pkg/a.py:Config or break its link
+    _write_files(tmp_path, {"src/pkg/b.py": "class Config:\n    pass\n"})
+    res = sync_python_project(graph, None, tmp_path, prune=True)
+    assert res["ok"] is True
+    assert res["warnings"] == []
+    assert graph.get_node("src/pkg/a.py:Config").type == NodeType.CLASS
+    assert graph.get_node("src/pkg/b.py:Config").type == NodeType.CLASS
+    cov = graph.trace_requirement_coverage("Req_Config")
+    assert cov["is_fully_covered"] is True
+    assert cov["requirements"][0]["implemented_by"] == ["src/pkg/a.py:Config"]
+
+
+def test_legacy_bare_class_migration(tmp_path: Path) -> None:
+    _write_files(
+        tmp_path,
+        {
+            "src/pkg/__init__.py": "",
+            "src/pkg/engine.py": '"""Engine module."""\nclass Engine:\n    """AST doc."""\n    pass\n',
+        },
+    )
+
+    graph = LayeredKnowledgeGraph(strict_types=True)
+    graph.add_node("pkg", "module", metadata={"managed_by": "ast_sync"})
+    graph.add_node("src/pkg/__init__.py", "file", metadata={"managed_by": "ast_sync"})
+    graph.add_node("src/pkg/engine.py", "file", metadata={"managed_by": "ast_sync"})
+    graph.add_node(
+        "Engine",
+        "class",
+        description="Curated engine docs",
+        metadata={"managed_by": "ast_sync", "owner": "core"},
+    )
+    graph.add_node("Req_Core", "requirement", description="Core requirement")
+    graph.add_edge("src/pkg/__init__.py", "pkg", "part_of", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("src/pkg/engine.py", "pkg", "part_of", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("Engine", "src/pkg/engine.py", "part_of", metadata={"managed_by": "ast_sync"})
+    graph.add_edge("Engine", "Req_Core", "implements")
+
+    res = sync_python_project(graph, None, tmp_path, prune=True)
+    assert res["ok"] is True
+    assert res["changed"] is True
+
+    node_ids = {n.id for n in graph.list_nodes()}
+    assert "Engine" not in node_ids
+    assert "src/pkg/engine.py:Engine" in node_ids
+
+    migrated = graph.get_node("src/pkg/engine.py:Engine")
+    assert migrated.description == "Curated engine docs"
+    assert migrated.metadata == {"managed_by": "ast_sync", "owner": "core"}
+    assert graph.graph_stats()["orphan_nodes"] == []
+
+    cov = graph.trace_requirement_coverage("Req_Core")
+    assert cov["is_fully_covered"] is True
+    assert cov["requirements"][0]["implemented_by"] == ["src/pkg/engine.py:Engine"]
+
+
+def test_true_zero_clone_warm_noop(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_files(
+        tmp_path,
+        {
+            "src/fast/__init__.py": "",
+            "src/fast/core.py": "class Core:\n    pass\n",
+        },
+    )
+
+    db_path = tmp_path / "fast.json"
+    storage = GraphStorage(db_path)
+    graph = LayeredKnowledgeGraph(strict_types=True)
+    first = sync_python_project(graph, storage, tmp_path, prune=True)
+    assert first["changed"] is True
+
+    clone_calls = 0
+    save_calls = 0
+    orig_clone = LayeredKnowledgeGraph.clone
+    orig_save = storage.save
+
+    def spy_clone(self: LayeredKnowledgeGraph) -> LayeredKnowledgeGraph:
+        nonlocal clone_calls
+        clone_calls += 1
+        return orig_clone(self)
+
+    def spy_save(g: LayeredKnowledgeGraph) -> Path:
+        nonlocal save_calls
+        save_calls += 1
+        return orig_save(g)
+
+    monkeypatch.setattr(LayeredKnowledgeGraph, "clone", spy_clone)
+    monkeypatch.setattr(storage, "save", spy_save)
+
+    second = sync_python_project(graph, storage, tmp_path, prune=True)
+    assert second["changed"] is False
+    assert second["nodes_created"] == 0
+    assert second["nodes_updated"] == 0
+    assert second["edges_created"] == 0
+    assert second["edges_updated"] == 0
+    assert clone_calls == 0
+    assert save_calls == 0
+
+
+def test_partial_edit_precision(tmp_path: Path) -> None:
+    files: dict[str, str] = {"src/many/__init__.py": ""}
+    for i in range(19):
+        files[f"src/many/m_{i}.py"] = f"class Item_{i}:\n    pass\n"
+    _write_files(tmp_path, files)
+
+    graph = LayeredKnowledgeGraph(strict_types=True)
+    first = sync_python_project(graph, None, tmp_path, prune=True)
+    assert first["files_scanned"] == 20
+
+    # Add 1 class to 1 file
+    (tmp_path / "src/many/m_0.py").write_text(
+        "class Item_0:\n    pass\n\nclass Extra_0:\n    pass\n",
+        encoding="utf-8",
+    )
+    second = sync_python_project(graph, None, tmp_path, prune=True)
+    assert second["changed"] is True
+    assert second["nodes_created"] == 1
+    assert second["nodes_updated"] == 0
+    assert second["edges_created"] == 1
+    assert second["edges_updated"] == 0
+
+
+def test_dense_hub_and_diamond_stress(tmp_path: Path) -> None:
+    # 100-file package with shared hub modules (models, utils, exceptions), diamond imports, and inheritance
+    files: dict[str, str] = {
+        "src/dense/__init__.py": "",
+        "src/dense/exceptions.py": "class DenseError(Exception):\n    pass\n",
+        "src/dense/models.py": (
+            "from dense.exceptions import DenseError\n"
+            "class BaseModelNode:\n    pass\n"
+            "class ModelError(DenseError):\n    pass\n"
+        ),
+        "src/dense/utils.py": (
+            "from dense.exceptions import DenseError\n"
+            "from dense.models import BaseModelNode\n"
+            "class HelperBase(BaseModelNode):\n    pass\n"
+        ),
+    }
+
+    # Build 96 feature modules across 4 layers forming dense diamonds + multi-hop inheritance
+    for i in range(96):
+        layer = i // 24
+        if layer == 0:
+            content = (
+                "from dense.exceptions import DenseError\n"
+                "from dense.models import BaseModelNode\n"
+                "from dense.utils import HelperBase\n"
+                f"class Feature_{i}(HelperBase):\n    pass\n"
+            )
+        else:
+            p1 = (layer - 1) * 24 + (i % 24)
+            p2 = (layer - 1) * 24 + ((i + 1) % 24)
+            content = (
+                "from dense.exceptions import DenseError\n"
+                "from dense.models import BaseModelNode\n"
+                "from dense.utils import HelperBase\n"
+                f"from dense.feat_{p1} import Feature_{p1}\n"
+                f"from dense.feat_{p2} import Feature_{p2}\n"
+                f"class Feature_{i}(Feature_{p1}):\n    pass\n"
+            )
+        files[f"src/dense/feat_{i}.py"] = content
+
+    _write_files(tmp_path, files)
+    db_path = tmp_path / "dense.json"
+    storage = GraphStorage(db_path)
+    graph = LayeredKnowledgeGraph(strict_types=True)
+
+    t0 = time.perf_counter()
+    cold = sync_python_project(graph, storage, tmp_path, prune=True)
+    cold_ms = (time.perf_counter() - t0) * 1000.0
+
+    assert cold["ok"] is True
+    assert cold["files_scanned"] == 100
+    assert cold["warnings"] == []
+    assert cold["changed"] is True
+
+    t0 = time.perf_counter()
+    warm = sync_python_project(graph, storage, tmp_path, prune=True)
+    warm_ms = (time.perf_counter() - t0) * 1000.0
+
+    assert warm["ok"] is True
+    assert warm["changed"] is False
+    assert warm["nodes_updated"] == 0
+    assert warm["edges_updated"] == 0
+    assert warm_ms < cold_ms

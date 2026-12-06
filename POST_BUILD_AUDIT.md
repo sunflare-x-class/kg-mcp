@@ -648,3 +648,63 @@ All `5` existing `requirement` nodes, `17` `implements` edges, `4` `supports` ed
   ]
 }
 ```
+
+
+---
+
+## v0.2.2 Hardening Verification
+
+Following the `v0.2.2` hardening release (always-canonical `<file_path>:<ClassName>` class IDs, legacy bare-class migration, pre-clone no-op diffing, and dense-topology stress testing), all checks passed against [self_audit_graph.json](file:///home/huzaifayaqob/Desktop/Projects/kg-mcp/self_audit_graph.json):
+
+1. **Automated Test Suite (`.venv/bin/pytest -v`):**
+   - **59 passed** (`0` failed, `0` skipped), including new tests for canonical class ID normalization, collision-proof stable class IDs, legacy bare-class migration, zero-clone warm no-op (`0` `clone()` / `0` `save()` calls), partial-edit precision (`nodes_created: 1`, `nodes_updated: 0`), and `100`-file dense hub/diamond topologies.
+
+2. **Pass 1 — Live Migration (`kg_sync_python_ast(root_dir=".", prune=True, dry_run=False)`):**
+   Migrated all `18` legacy bare class nodes to `<file_path>:<ClassName>` while preserving curated descriptions and `implements` links (`src/kg_mcp/engine.py:LayeredKnowledgeGraph --[implements]--> Req_PerLayerAcyclicity`, `src/kg_mcp/ast_sync.py:ScanResult --[implements]--> Req_ASTAutoSync`, etc.):
+
+```json
+{
+  "ok": true,
+  "dry_run": false,
+  "changed": true,
+  "files_scanned": 22,
+  "nodes_created": 18,
+  "nodes_updated": 0,
+  "edges_created": 23,
+  "edges_updated": 0,
+  "nodes_pruned": 0,
+  "edges_pruned": 0,
+  "warnings": []
+}
+```
+
+3. **Pass 2 — Warm No-Op (`kg_sync_python_ast(root_dir=".", prune=True, dry_run=False)`):**
+
+```json
+{
+  "ok": true,
+  "dry_run": false,
+  "changed": false,
+  "files_scanned": 22,
+  "nodes_created": 0,
+  "nodes_updated": 0,
+  "edges_created": 0,
+  "edges_updated": 0,
+  "nodes_pruned": 0,
+  "edges_pruned": 0,
+  "warnings": []
+}
+```
+
+4. **Post-Migration Coverage & Graph Integrity:**
+   - `kg_trace_requirement_coverage("Req_KG_MCP", require_tests=True)`: `100.0%` coverage (`is_fully_covered: true`, `unimplemented_gaps: []`, `untested_gaps: []`, all `5` leaf requirements covered).
+   - `kg_graph_stats()`: `50` nodes (`file`: 22, `class`: 18, `requirement`: 6, `module`: 4), `146` edges (`depends_on`: 59, `part_of`: 47, `implements`: 20, `calls`: 10, `inherits_from`: 5, `supports`: 5), `0` orphan nodes.
+
+5. **Cold vs. Warm No-Op Benchmarks (Pre-Clone Diffing Verification):**
+
+| Workload | Files | Nodes / Edges | Cold Sync | Warm No-Op Sync | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Linear Monorepo (`50`) | `50` | `100` / `185` | `23.17 ms` | **`13.95 ms`** | `1.66x` |
+| Linear Monorepo (`200`) | `200` | `400` / `755` | `59.76 ms` | **`22.68 ms`** | `2.64x` |
+| Linear Monorepo (`500`) | `500` | `1,000` / `1,895` | `117.22 ms` | **`80.76 ms`** | `1.45x` |
+| Dense Hub & Diamond (`100`) | `100` | `201` / `733` | `29.65 ms` | **`12.97 ms`** | `2.29x` |

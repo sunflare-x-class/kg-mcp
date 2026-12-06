@@ -168,6 +168,12 @@ class LayerRegistry:
                     "automatically normalized (backslashes to '/', leading './' stripped, "
                     "redundant slashes collapsed)."
                 ),
+                "class": (
+                    "AST-synced classes use '<canonical_file_path>:<ClassName>' (e.g., "
+                    "'src/kg_mcp/engine.py:LayeredKnowledgeGraph'). When ':' is present, "
+                    "the left-hand file path is normalized automatically; bare class names "
+                    "without ':' are preserved for manually authored nodes."
+                ),
                 "other": "Trimmed of leading and trailing whitespace only.",
             },
             "relations": relations_info,

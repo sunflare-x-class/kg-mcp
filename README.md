@@ -62,6 +62,7 @@ Environment variables:
 ## Node ID Conventions
 
 - `file` nodes use canonical repo-root-relative POSIX paths (e.g., `src/kg_mcp/engine.py`, `tests/test_engine.py`). Backslashes, leading `./`, and redundant slashes are normalized automatically.
+- `class` nodes synced from AST use file-qualified canonical IDs `<canonical_file_path>:<ClassName>` (e.g., `src/kg_mcp/engine.py:LayeredKnowledgeGraph`) so duplicate class names in different files never collide or trigger renames. Manual bare class names without `:` are preserved.
 
 ## Git Pre-Commit Auto-Sync Hook
 
