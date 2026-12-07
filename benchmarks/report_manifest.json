@@ -1,0 +1,71 @@
+{
+  "tier1": [
+    {"label": "v0.2.3 bfs baseline (frozen v0.2.3 graphs)", "file": "benchmarks/results/v023_tier1.json", "config_key": "no_part_of"},
+    {"label": "v0.2.4 dampened (frozen)", "file": "benchmarks/results/v024.json", "config_key": "no_part_of"},
+    {"label": "v0.2.5 multipath (frozen)", "file": "benchmarks/results/v025.json", "config_key": "no_part_of"},
+    {"label": "v0.2.6 multipath, focus=default (frozen)", "file": "benchmarks/results/v026.json", "config_key": "no_part_of"},
+    {"label": "v0.2.9-A affinity alpha=0.50 (frozen)", "file": "benchmarks/results/v029_stepA_a050.json", "config_key": "no_part_of"},
+    {"label": "v0.2.9-A affinity alpha=0.75 (frozen)", "file": "benchmarks/results/v029_stepA_a075.json", "config_key": "no_part_of"},
+    {"label": "v0.2.9-A affinity alpha=1.00 (frozen)", "file": "benchmarks/results/v029_stepA_a100.json", "config_key": "no_part_of"},
+    {"label": "v0.2.9-B bfs + cycle_fallback edges (graphs_v029)", "file": "benchmarks/results/v029_stepB.json", "variant": "bfs", "config_key": "no_part_of"},
+    {"label": "v0.2.9-B affinity alpha=1.00, cycle_fallback_weight=0.5 (graphs_v029; engine-only, not reachable through MCP)", "file": "benchmarks/results/v029_stepB.json", "variant": "affinity_a100_cf05", "config_key": "no_part_of"},
+    {"label": "v0.3.0 bfs release default (frozen)", "file": "benchmarks/results/v030_tier1.json", "config_key": "no_part_of"},
+    {"label": "v0.3.0 bfs release default (graphs_v029)", "file": "benchmarks/results/v030_tier1_v029graphs.json", "config_key": "no_part_of"},
+    {"label": "v0.3.1 bfs release default (frozen)", "file": "benchmarks/results/v031_tier1.json", "config_key": "no_part_of"}
+  ],
+  "gates": {
+    "hub_pollution_rate_k25": ["<=", 0.066],
+    "recall_at_k25": [">=", 0.756],
+    "precision_at_k25": [">=", 0.113],
+    "recall_at_k15": [">", 0.616],
+    "precision_at_k15": [">", 0.147],
+    "mean_tokens_k15": ["<=", 1016]
+  },
+  "gate_fields": {
+    "hub_pollution_rate_k25": {"k": "k25", "field": "hub_pollution_rate"},
+    "recall_at_k25": {"k": "k25", "field": "recall_at_k"},
+    "precision_at_k25": {"k": "k25", "field": "precision_at_k"},
+    "recall_at_k15": {"k": "k15", "field": "recall_at_k"},
+    "precision_at_k15": {"k": "k15", "field": "precision_at_k"},
+    "mean_tokens_k15": {"k": "k15", "field": "mean_tokens"}
+  },
+  "tier2": [
+    {"label": "v0.2.3", "graded": "benchmarks/results/v023_tier2.json", "raw": "benchmarks/results/v023_tier2_raw.json", "telemetry_dir": "benchmarks/telemetry"},
+    {"label": "v0.2.7 (T3 only)", "graded": "benchmarks/results/v027.json", "raw": "benchmarks/results/v027_tier2_t3_raw.json", "telemetry_dir": "benchmarks/telemetry/v027"},
+    {"label": "v0.2.8 (16 targeted tasks)", "graded": "benchmarks/results/v028.json", "raw": "benchmarks/results/v028_tier2_raw.json", "telemetry_dir": "benchmarks/telemetry/v028"},
+    {"label": "v0.3.0", "graded": "benchmarks/results/v030_tier2.json", "raw": "benchmarks/results/v030_tier2_raw.json", "telemetry_dir": "benchmarks/telemetry/v030"}
+  ],
+  "sync": [
+    {"label": "v0.2.3 (single sample, manifest.json)", "file": "benchmarks/manifest.json", "kind": "manifest", "measured": false},
+    {"label": "v0.3.0 (measured)", "file": "benchmarks/results/v030_sync_measured.json", "kind": "bench_sync", "measured": true},
+    {"label": "v0.3.1 (measured)", "file": "benchmarks/results/v031_sync.json", "kind": "bench_sync", "measured": true}
+  ],
+  "targets": [
+    {
+      "doc": "BENCHMARK_V030_ABLATION.md",
+      "blocks": [
+        {"id": "tier1_table"},
+        {"id": "tier2_overall"},
+        {"id": "tier2_by_repo", "params": {"labels": ["v0.3.0"]}},
+        {"id": "tier2_by_archetype", "params": {"label": "v0.3.0"}},
+        {"id": "tier2_tool_attribution", "params": {"label": "v0.3.0"}},
+        {"id": "tier2_task_detail", "params": {"label": "v0.3.0"}},
+        {"id": "sync_table"},
+        {"id": "gates"},
+        {"id": "token_units", "params": {"from": "v0.2.3", "to": "v0.3.0"}}
+      ]
+    },
+    {
+      "doc": "BENCHMARK_V031.md",
+      "blocks": [
+        {"id": "tier1_table"},
+        {"id": "gates"},
+        {"id": "sync_table"},
+        {"id": "tier2_overall"},
+        {"id": "tier2_by_archetype", "params": {"label": "v0.3.0"}},
+        {"id": "tier2_tool_attribution", "params": {"label": "v0.3.0"}},
+        {"id": "token_units", "params": {"from": "v0.2.3", "to": "v0.3.0"}}
+      ]
+    }
+  ]
+}

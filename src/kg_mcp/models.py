@@ -144,6 +144,39 @@ class KGError(Exception):
     """Base exception for all knowledge graph errors."""
 
 
+class InternalToolError(KGError):
+    """Typing marker for unexpected (non-KGError) tool failures.
+
+    Clients see these as ``error_type == "InternalError"``; the original exception
+    class name is reported separately as ``exception_type``.
+    """
+
+
+class PersistenceError(KGError):
+    """Raised when persisting the graph fails; the in-memory change has been rolled back."""
+
+    def __init__(self, path: str, cause: BaseException) -> None:
+        super().__init__(
+            f"Failed to persist graph to '{path}': {type(cause).__name__}: {cause}. "
+            "In-memory change was rolled back."
+        )
+        self.path = path
+        self.cause_type = type(cause).__name__
+
+
+#: Characters forbidden in new node IDs and escaped in Markdown export: C0/C1 controls,
+#: DEL, and the Unicode line/paragraph separators (U+2028, U+2029).
+CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+class ResponseTooLargeError(KGError):
+    """Raised when a tool response cannot be brought within the configured size budget."""
+
+
+class WorkspaceViolationError(KGError):
+    """Raised when a filesystem path argument resolves outside the server's workspace root."""
+
+
 class GraphValidationError(KGError):
     """Raised when a graph mutation or query violates schema or integrity rules."""
 

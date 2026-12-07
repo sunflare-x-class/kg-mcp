@@ -20,9 +20,13 @@ description: Project invariants, MCP SDK v2 compatibility, AST sync rules, and g
   - AST-synced `class` nodes always use `<canonical_file_path>:<ClassName>` (`src/kg_mcp/engine.py:LayeredKnowledgeGraph`); manual bare class names without `:` are preserved.
 - **Hybrid Ownership:** Tag AST-managed entities with `metadata={"managed_by": "ast_sync"}`. Never overwrite existing non-empty node descriptions and never prune non-`ast_sync` semantic nodes/edges (`requirement`, `implements`, `supports`, `calls`).
 - **No-Op Diff Safety:** Preserve the in-memory pre-clone diff in `sync_python_project` so warm no-op syncs perform zero `graph.clone()` and zero `storage.save()` calls.
+- **Locking & Persistence:** All graph mutation and persistence happen under `LayeredKnowledgeGraph.lock`; persist before swap; single-op CRUD must register an undo.
+- **No Adoption / Tombstones:** AST sync never adopts or retypes manual nodes; missing AST nodes with manual edges become `status=missing_on_disk` tombstones and are never deleted by prune.
+- **Workspace Confinement:** `kg_sync_python_ast` is confined to `--workspace-root`.
 - **Stdlib AST Traversal:** Handle `ast.With` / `ast.AsyncWith` separately from `ast.For` / `ast.AsyncFor` / `ast.While` (with-blocks do not have `.orelse`).
 
 ## Git & Repository Hygiene
 - Keep `resources/` ignored in `.gitignore` (do not force-add specification files unless explicitly requested).
 - Ensure `scripts/pre-commit` remains executable and enabled locally via `git config core.hooksPath scripts`.
 - Keep tests isolated in `tmp_path`; never mutate `self_audit_graph.json` inside `pytest`.
+- Benchmark tables live in GENERATED blocks; edit `benchmarks/report_manifest.json` and run `python -m benchmarks.render_reports --write`, never hand-edit.

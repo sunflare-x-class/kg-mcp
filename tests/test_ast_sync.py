@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import os
 import subprocess
@@ -392,7 +393,7 @@ def test_mcp_tool_and_cli_integration(tmp_path: Path) -> None:
     db_path = tmp_path / "tool_sync.json"
 
     async def _run() -> None:
-        mcp, _ctx = create_server(db_path=db_path, strict_types=True)
+        mcp, _ctx = create_server(db_path=db_path, strict_types=True, workspace_root=tmp_path)
         raw = await mcp.call_tool(
             "kg_sync_python_ast",
             {"root_dir": str(tmp_path), "prune": False, "dry_run": False},
@@ -756,18 +757,30 @@ def test_dense_hub_and_diamond_stress(tmp_path: Path) -> None:
     storage = GraphStorage(db_path)
     graph = LayeredKnowledgeGraph(strict_types=True)
 
-    t0 = time.perf_counter()
-    cold = sync_python_project(graph, storage, tmp_path, prune=True)
-    cold_ms = (time.perf_counter() - t0) * 1000.0
+    # Full (gen-2) GC pauses scale with the whole test session's heap, not with this sync;
+    # keep them out of the timed regions so warm-vs-cold compares sync work only.
+    gc.collect()
+    gc.disable()
+    try:
+        t0 = time.perf_counter()
+        cold = sync_python_project(graph, storage, tmp_path, prune=True)
+        cold_ms = (time.perf_counter() - t0) * 1000.0
+    finally:
+        gc.enable()
 
     assert cold["ok"] is True
     assert cold["files_scanned"] == 100
     assert cold["warnings"] == []
     assert cold["changed"] is True
 
-    t0 = time.perf_counter()
-    warm = sync_python_project(graph, storage, tmp_path, prune=True)
-    warm_ms = (time.perf_counter() - t0) * 1000.0
+    gc.collect()
+    gc.disable()
+    try:
+        t0 = time.perf_counter()
+        warm = sync_python_project(graph, storage, tmp_path, prune=True)
+        warm_ms = (time.perf_counter() - t0) * 1000.0
+    finally:
+        gc.enable()
 
     assert warm["ok"] is True
     assert warm["changed"] is False

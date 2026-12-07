@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import copy
+import functools
 import heapq
 import math
+import re
+import threading
 from collections import defaultdict, deque
-from collections.abc import Sequence
-from typing import Any, Literal
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Literal, TypeVar
 
+from kg_mcp.limits import DESC_PREVIEW_CHARS, EXPORT_DESC_CHARS
 from kg_mcp.models import (
+    CONTROL_CHAR_RE,
     BatchValidationError,
     CycleDetectedError,
     Edge,
@@ -20,10 +26,96 @@ from kg_mcp.models import (
     NodeType,
     RelationNotFoundError,
     RelationSpec,
+    ResponseTooLargeError,
     TopologicalDirection,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry
+
+_M = TypeVar("_M", bound=Callable[..., Any])
+
+
+def _synchronized(method: _M) -> _M:
+    """Run a public graph method while holding the graph's re-entrant lock."""
+
+    @functools.wraps(method)
+    def wrapper(self: LayeredKnowledgeGraph, *a: Any, **kw: Any) -> Any:
+        with self._lock:
+            return method(self, *a, **kw)
+
+    return wrapper  # type: ignore[return-value]
+
+
+#: Any whitespace other than a single inner space (what " ".join(text.split()) would change).
+_NEEDS_FLATTEN_RE = re.compile(r"[^\S ]|  |^ | $")
+
+
+def _escape_controls(text: str) -> str:
+    """Render control characters visibly (\\n, \\t, \\uXXXX) so they cannot break lines."""
+    if CONTROL_CHAR_RE.search(text) is None:
+        return text
+    out = []
+    for ch in text:
+        if ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif CONTROL_CHAR_RE.match(ch):
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _md_code_span(text: str) -> str:
+    """Render text as a valid Markdown code span, whatever backticks it contains."""
+    text = _escape_controls(text)
+    if "`" not in text:
+        return f"`{text}`"
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _md_single_line(text: str, limit: int) -> str:
+    """Collapse text to one whitespace-normalized line of at most ``limit`` characters."""
+    if (
+        len(text) <= limit
+        and _NEEDS_FLATTEN_RE.search(text) is None
+        and CONTROL_CHAR_RE.search(text) is None
+    ):
+        return text  # already a single, normalized line
+    flat = " ".join(CONTROL_CHAR_RE.sub(" ", text).split())
+    return flat if len(flat) <= limit else flat[: limit - 3] + "..."
+
+
+MANAGED_BY_KEY = "managed_by"
+MANAGED_BY_AST = "ast_sync"
+STATUS_KEY = "status"
+STATUS_MISSING_ON_DISK = "missing_on_disk"
+
+
+def is_ast_managed(metadata: dict[str, Any]) -> bool:
+    """Return whether an entity's metadata marks it as created/owned by AST sync."""
+    return metadata.get(MANAGED_BY_KEY) == MANAGED_BY_AST
+
+
+def is_tombstone(node: Node) -> bool:
+    """Return whether node is an AST-managed tombstone (missing on disk, kept for manual edges)."""
+    return is_ast_managed(node.metadata) and node.metadata.get(STATUS_KEY) == STATUS_MISSING_ON_DISK
+
+
+@dataclass(frozen=True)
+class NodeSnapshot:
+    """Exact pre-removal state of a node and its incident edges, used for undo."""
+
+    node: Node
+    edges: tuple[Edge, ...]
+    dormant: tuple[Edge, ...] = ()
+    violations: tuple[tuple[tuple[str, str, str], str], ...] = ()
 
 
 class LayeredKnowledgeGraph:
@@ -89,6 +181,28 @@ class LayeredKnowledgeGraph:
         self._edges: dict[tuple[str, str, str], Edge] = {}
         self._outgoing: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._incoming: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        # Edges whose relation is inactive (disabled pack) or unknown: preserved verbatim
+        # and written back on save, never traversed.
+        self._dormant_edges: dict[tuple[str, str, str], Edge] = {}
+        # Pre-existing live edges that violate strict endpoint types (grandfathered on load).
+        self._strict_violations: dict[tuple[str, str, str], str] = {}
+        self._lock = threading.RLock()
+        self.revision: int = 0
+
+    #: Mutable state swapped atomically by ``commit_staged``.
+    _STATE_FIELDS: tuple[str, ...] = (
+        "_nodes",
+        "_edges",
+        "_outgoing",
+        "_incoming",
+        "_dormant_edges",
+        "_strict_violations",
+    )
+
+    @property
+    def lock(self) -> threading.RLock:
+        """The graph's single re-entrant lock guarding all reads, mutations, and swaps."""
+        return self._lock
 
     # ------------------------------------------------------------------
     # Node & Edge CRUD
@@ -135,9 +249,11 @@ class LayeredKnowledgeGraph:
                 return class_candidate
         return trimmed
 
+    @_synchronized
     def clone(self) -> LayeredKnowledgeGraph:
-        """Return an isolated deep copy of this graph sharing the same LayerRegistry."""
+        """Return an isolated deep copy (with its own new lock) sharing the same LayerRegistry."""
         cloned = LayeredKnowledgeGraph(registry=self.registry, strict_types=self.strict_types)
+        cloned.revision = self.revision
         cloned._nodes = {nid: node.model_copy(deep=True) for nid, node in self._nodes.items()}
         cloned._edges = {key: edge.model_copy(deep=True) for key, edge in self._edges.items()}
         for rel, adj in self._outgoing.items():
@@ -146,18 +262,33 @@ class LayeredKnowledgeGraph:
         for rel, adj in self._incoming.items():
             for tgt, sources in adj.items():
                 cloned._incoming[rel][tgt] = set(sources)
+        cloned._dormant_edges = {
+            key: edge.model_copy(deep=True) for key, edge in self._dormant_edges.items()
+        }
+        cloned._strict_violations = dict(self._strict_violations)
         return cloned
 
+    @_synchronized
     def add_node(
         self,
         node_id: str,
         node_type: NodeType | str,
         description: str = "",
         metadata: dict[str, Any] | None = None,
+        *,
+        _from_storage: bool = False,
     ) -> Node:
-        """Validate and add a new node to the graph, normalizing FILE node IDs."""
+        """Validate and add a new node to the graph, normalizing FILE node IDs.
+
+        New IDs must not contain control characters; IDs loaded from storage
+        (``_from_storage=True``) are grandfathered and escaped on export instead.
+        """
         if not isinstance(node_id, str) or not node_id.strip():
             raise GraphValidationError("node_id must be a non-empty string.")
+        if not _from_storage and CONTROL_CHAR_RE.search(node_id):
+            raise GraphValidationError(
+                "node_id must not contain control characters (newline, tab, etc.)."
+            )
 
         resolved_type = self._parse_node_type(node_type)
         clean_id = normalize_node_id(node_id, resolved_type)
@@ -173,8 +304,10 @@ class LayeredKnowledgeGraph:
             metadata=copy.deepcopy(metadata) if metadata is not None else {},
         )
         self._nodes[node.id] = node
+        self.revision += 1
         return node
 
+    @_synchronized
     def get_node(self, node_id: str) -> Node:
         """Return an existing node or raise NodeNotFoundError."""
         resolved_id = self._resolve_node_id(node_id)
@@ -187,6 +320,7 @@ class LayeredKnowledgeGraph:
     def _is_boilerplate_edge_meta(metadata: dict[str, Any]) -> bool:
         return not metadata or metadata == {"managed_by": "ast_sync"}
 
+    @_synchronized
     def get_node_details(
         self,
         node_id: str,
@@ -283,6 +417,7 @@ class LayeredKnowledgeGraph:
             },
         }
 
+    @_synchronized
     def update_node(
         self,
         node_id: str,
@@ -308,6 +443,7 @@ class LayeredKnowledgeGraph:
             metadata=new_metadata,
         )
         self._nodes[existing.id] = updated
+        self.revision += 1
         return updated
 
     @staticmethod
@@ -326,6 +462,7 @@ class LayeredKnowledgeGraph:
             return []
         return [str(value)]
 
+    @_synchronized
     def search_nodes(
         self,
         query: str | None = None,
@@ -426,6 +563,7 @@ class LayeredKnowledgeGraph:
             "total_matches": len(matched),
         }
 
+    @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
         """Remove a node and cleanly delete all of its incident edges across all layers."""
         target_id = self.get_node(node_id).id
@@ -438,9 +576,23 @@ class LayeredKnowledgeGraph:
         for source, target, relation in incident_keys:
             self._unlink_edge(source, target, relation)
 
-        del self._nodes[target_id]
-        return {"removed_node": target_id, "removed_edges_count": len(incident_keys)}
+        dormant_keys = [
+            key
+            for key in self._dormant_edges
+            if key[0] == target_id or key[1] == target_id
+        ]
+        for key in dormant_keys:
+            del self._dormant_edges[key]
 
+        del self._nodes[target_id]
+        self.revision += 1
+        return {
+            "removed_node": target_id,
+            "removed_edges_count": len(incident_keys),
+            "removed_dormant_edges_count": len(dormant_keys),
+        }
+
+    @_synchronized
     def add_edge(
         self,
         source: str,
@@ -474,8 +626,10 @@ class LayeredKnowledgeGraph:
         self._edges[edge_key] = edge
         self._outgoing[spec.name][source_node.id].add(target_node.id)
         self._incoming[spec.name][target_node.id].add(source_node.id)
+        self.revision += 1
         return edge
 
+    @_synchronized
     def remove_edge(self, source: str, target: str, relation: str) -> Edge:
         """Remove an existing directed edge and clean up partitioned adjacency indices."""
         resolved_source = self._resolve_node_id(source)
@@ -487,14 +641,34 @@ class LayeredKnowledgeGraph:
                 f"Edge '{resolved_source} --[{relation}]--> {resolved_target}' does not exist."
             )
         self._unlink_edge(resolved_source, resolved_target, relation)
+        self.revision += 1
         return edge
 
+    @_synchronized
     def upsert_batch(
         self,
         nodes: Sequence[dict[str, Any]] = (),
         edges: Sequence[dict[str, Any]] = (),
     ) -> dict[str, int]:
         """Atomically upsert nodes and edges in one transaction; rolls back on any error."""
+        staged, counts = self.stage_upsert_batch(nodes, edges)
+        self.commit_staged(staged)
+        return counts
+
+    @_synchronized
+    def commit_staged(self, staged: LayeredKnowledgeGraph) -> None:
+        """Swap a fully validated staged graph's state into this graph in one step."""
+        for field_name in self._STATE_FIELDS:
+            setattr(self, field_name, getattr(staged, field_name))
+        self.revision += 1
+
+    @_synchronized
+    def stage_upsert_batch(
+        self,
+        nodes: Sequence[dict[str, Any]] = (),
+        edges: Sequence[dict[str, Any]] = (),
+    ) -> tuple[LayeredKnowledgeGraph, dict[str, int]]:
+        """Validate and apply a batch to a cloned staged graph; the live graph is untouched."""
         staged = self.clone()
         nodes_created = 0
         nodes_updated = 0
@@ -511,6 +685,10 @@ class LayeredKnowledgeGraph:
                     raise GraphValidationError("Node entry requires a non-empty 'node_id' (or 'id').")
                 if raw_type is None:
                     raise GraphValidationError("Node entry requires 'node_type' (or 'type').")
+                if CONTROL_CHAR_RE.search(raw_id):
+                    raise GraphValidationError(
+                        "node_id must not contain control characters (newline, tab, etc.)."
+                    )
 
                 resolved_type = staged._parse_node_type(raw_type)
                 canonical_id = normalize_node_id(raw_id, resolved_type)
@@ -547,12 +725,17 @@ class LayeredKnowledgeGraph:
                     )
                     staged._nodes[canonical_id] = updated_node
                     if staged.strict_types and existing.type != resolved_type:
+                        revalidated: list[tuple[str, str, str]] = []
                         for edge_key in staged._edges:
                             if edge_key[0] == canonical_id or edge_key[1] == canonical_id:
                                 src_n = staged._nodes[edge_key[0]]
                                 tgt_n = staged._nodes[edge_key[1]]
                                 spec = staged.registry.get_relation(edge_key[2])
                                 staged._validate_endpoint_types(src_n, tgt_n, spec)
+                                revalidated.append(edge_key)
+                        # The retyped node may have resolved grandfathered violations.
+                        for edge_key in revalidated:
+                            staged._strict_violations.pop(edge_key, None)
                     nodes_updated += 1
                 else:
                     desc = item.get("description")
@@ -618,21 +801,19 @@ class LayeredKnowledgeGraph:
                     cause=exc,
                 ) from exc
 
-        self._nodes = staged._nodes
-        self._edges = staged._edges
-        self._outgoing = staged._outgoing
-        self._incoming = staged._incoming
-        return {
+        return staged, {
             "nodes_created": nodes_created,
             "nodes_updated": nodes_updated,
             "edges_created": edges_created,
             "edges_updated": edges_updated,
         }
 
+    @_synchronized
     def list_nodes(self) -> list[Node]:
         """Return all nodes sorted deterministically by node id."""
         return [self._nodes[nid] for nid in sorted(self._nodes)]
 
+    @_synchronized
     def list_edges(self) -> list[Edge]:
         """Return all edges sorted deterministically by (relation, source, target)."""
         return [self._edges[key] for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))]
@@ -707,6 +888,7 @@ class LayeredKnowledgeGraph:
 
     def _unlink_edge(self, source: str, target: str, relation: str) -> None:
         del self._edges[(source, target, relation)]
+        self._strict_violations.pop((source, target, relation), None)
         out_map = self._outgoing.get(relation)
         if out_map is not None and source in out_map:
             out_map[source].discard(target)
@@ -722,6 +904,343 @@ class LayeredKnowledgeGraph:
                 del in_map[target]
             if not in_map:
                 del self._incoming[relation]
+
+    # ------------------------------------------------------------------
+    # Undo helpers (private; never bump ``revision``; caller holds the lock)
+    # ------------------------------------------------------------------
+
+    def _discard_node(self, node_id: str) -> None:
+        """Delete a node that has no incident edges (undo of add_node)."""
+        del self._nodes[node_id]
+
+    def _restore_edge(self, edge: Edge, violation: str | None = None) -> None:
+        """Reinsert a previously removed edge object (and its strict violation) without validation."""
+        key = (edge.source, edge.target, edge.relation)
+        self._edges[key] = edge
+        self._outgoing[edge.relation][edge.source].add(edge.target)
+        self._incoming[edge.relation][edge.target].add(edge.source)
+        if violation is not None:
+            self._strict_violations[key] = violation
+
+    def _replace_node(self, node: Node) -> None:
+        """Put a previous Node object back in place (undo of update_node)."""
+        self._nodes[node.id] = node
+
+    def _capture_node(self, node_id: str) -> NodeSnapshot:
+        """Capture a node and all incident live edges before removal."""
+        with self._lock:
+            node = self.get_node(node_id)
+            edges = tuple(
+                self._edges[key]
+                for key in sorted(self._edges, key=lambda k: (k[2], k[0], k[1]))
+                if key[0] == node.id or key[1] == node.id
+            )
+            dormant = tuple(
+                self._dormant_edges[key]
+                for key in sorted(self._dormant_edges, key=lambda k: (k[2], k[0], k[1]))
+                if key[0] == node.id or key[1] == node.id
+            )
+            violations = tuple(
+                ((e.source, e.target, e.relation), self._strict_violations[(e.source, e.target, e.relation)])
+                for e in edges
+                if (e.source, e.target, e.relation) in self._strict_violations
+            )
+            return NodeSnapshot(node=node, edges=edges, dormant=dormant, violations=violations)
+
+    def _restore_node(self, snapshot: NodeSnapshot) -> None:
+        """Restore a node, its incident live/dormant edges, and their violations exactly."""
+        self._nodes[snapshot.node.id] = snapshot.node
+        for edge in snapshot.edges:
+            self._restore_edge(edge)
+        for key, message in snapshot.violations:
+            self._strict_violations[key] = message
+        for edge in snapshot.dormant:
+            self._dormant_edges[(edge.source, edge.target, edge.relation)] = edge
+
+    # ------------------------------------------------------------------
+    # Semantic edges, tombstones & relinking
+    # ------------------------------------------------------------------
+
+    def _semantic_incident_edges(self, node_id: str) -> list[Edge]:
+        """Return live and dormant non-AST (manual) edges incident to node_id, sorted."""
+        found = [
+            edge
+            for key, edge in self._edges.items()
+            if (key[0] == node_id or key[1] == node_id) and not is_ast_managed(edge.metadata)
+        ]
+        found.extend(
+            edge
+            for key, edge in self._dormant_edges.items()
+            if (key[0] == node_id or key[1] == node_id) and not is_ast_managed(edge.metadata)
+        )
+        found.sort(key=lambda e: (e.relation, e.source, e.target))
+        return found
+
+    @_synchronized
+    def stage_relink_node(
+        self,
+        old_node_id: str,
+        new_node_id: str,
+        remove_old: bool = True,
+    ) -> tuple[LayeredKnowledgeGraph, dict[str, Any]]:
+        """Move old's semantic (manual) edges onto new in a staged clone; live graph untouched.
+
+        Live semantic edges are re-added through add_edge (acyclicity and strict types apply);
+        dormant semantic edges are moved directly. Edges that would become self-loops stay on
+        old and are reported in ``edges_skipped``. Any KGError aborts the whole operation.
+        """
+        old_id = self.get_node(old_node_id).id
+        new_id = self.get_node(new_node_id).id
+        if old_id == new_id:
+            raise GraphValidationError(
+                "old_node_id and new_node_id resolve to the same node; nothing to relink."
+            )
+
+        def _semantic(edges: dict[tuple[str, str, str], Edge]) -> list[Edge]:
+            return sorted(
+                (
+                    edge
+                    for key, edge in edges.items()
+                    if (key[0] == old_id or key[1] == old_id) and not is_ast_managed(edge.metadata)
+                ),
+                key=lambda e: (e.relation, e.source, e.target),
+            )
+
+        live_sem = _semantic(self._edges)
+        dormant_sem = _semantic(self._dormant_edges)
+        staged = self.clone()
+
+        edges_moved = 0
+        edges_merged = 0
+        dormant_moved = 0
+        edges_skipped: list[dict[str, str]] = []
+
+        def _rewrite(edge: Edge) -> tuple[str, str]:
+            new_src = new_id if edge.source == old_id else edge.source
+            new_tgt = new_id if edge.target == old_id else edge.target
+            return new_src, new_tgt
+
+        for edge in live_sem:
+            new_src, new_tgt = _rewrite(edge)
+            if new_src == new_tgt:
+                edges_skipped.append(
+                    {
+                        "source": edge.source,
+                        "relation": edge.relation,
+                        "target": edge.target,
+                        "reason": "self_loop",
+                    }
+                )
+                continue
+            staged._unlink_edge(edge.source, edge.target, edge.relation)
+            new_key = (new_src, new_tgt, edge.relation)
+            existing = staged._edges.get(new_key)
+            if existing is not None:
+                staged._edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata={**copy.deepcopy(edge.metadata), **copy.deepcopy(existing.metadata)},
+                )
+                edges_merged += 1
+            else:
+                staged.add_edge(new_src, new_tgt, edge.relation, metadata=edge.metadata)
+                edges_moved += 1
+
+        for edge in dormant_sem:
+            new_src, new_tgt = _rewrite(edge)
+            if new_src == new_tgt:
+                edges_skipped.append(
+                    {
+                        "source": edge.source,
+                        "relation": edge.relation,
+                        "target": edge.target,
+                        "reason": "self_loop",
+                    }
+                )
+                continue
+            del staged._dormant_edges[(edge.source, edge.target, edge.relation)]
+            new_key = (new_src, new_tgt, edge.relation)
+            existing = staged._dormant_edges.get(new_key)
+            if existing is not None:
+                staged._dormant_edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata={**copy.deepcopy(edge.metadata), **copy.deepcopy(existing.metadata)},
+                )
+                edges_merged += 1
+            else:
+                staged._dormant_edges[new_key] = Edge(
+                    source=new_src,
+                    target=new_tgt,
+                    relation=edge.relation,
+                    metadata=copy.deepcopy(edge.metadata),
+                )
+                edges_moved += 1
+                dormant_moved += 1
+
+        if remove_old:
+            staged.remove_node(old_id)
+
+        return staged, {
+            "old_node_id": old_id,
+            "new_node_id": new_id,
+            "edges_moved": edges_moved,
+            "edges_merged": edges_merged,
+            "dormant_edges_moved": dormant_moved,
+            "edges_skipped": edges_skipped,
+            "old_removed": bool(remove_old),
+        }
+
+    @_synchronized
+    def relink_node(
+        self,
+        old_node_id: str,
+        new_node_id: str,
+        remove_old: bool = True,
+    ) -> dict[str, Any]:
+        """Atomically move old's semantic edges onto new (see stage_relink_node)."""
+        staged, summary = self.stage_relink_node(old_node_id, new_node_id, remove_old)
+        self.commit_staged(staged)
+        return summary
+
+    # ------------------------------------------------------------------
+    # Storage loading (validated, dormant-aware)
+    # ------------------------------------------------------------------
+
+    def _load_node(self, entry_index: int, raw: Any) -> Node:
+        """Validate a raw JSON node entry and add it to the graph."""
+        if not isinstance(raw, dict):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: expected a JSON object."
+            )
+        raw_id = raw.get("id")
+        raw_type = raw.get("type")
+        if not isinstance(raw_id, str) or not isinstance(raw_type, str):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'id' and 'type' must be strings."
+            )
+        description = raw.get("description", "")
+        metadata = raw.get("metadata", {})
+        if description is None:
+            description = ""
+        if not isinstance(description, str):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'description' must be a string."
+            )
+        if metadata is None:
+            metadata = {}
+        if not isinstance(metadata, dict):
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: 'metadata' must be an object."
+            )
+        try:
+            return self.add_node(
+                node_id=raw_id,
+                node_type=raw_type,
+                description=description,
+                metadata=metadata,
+                _from_storage=True,
+            )
+        except KGError as exc:
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: {exc}"
+            ) from exc
+        except (ValueError, TypeError) as exc:
+            raise GraphValidationError(
+                f"Invalid node entry at index {entry_index}: {exc}"
+            ) from exc
+
+    def _load_edge(self, entry_index: int, raw: Any) -> str:
+        """Validate a raw JSON edge entry and insert it live, or preserve it as dormant.
+
+        Returns ``"live"``, ``"dormant"`` (inactive pack), or ``"unknown"`` (relation not
+        defined in any pack; also preserved as dormant). Cycles in active acyclic layers still
+        raise CycleDetectedError. Under strict_types, endpoint-type violations are
+        grandfathered: the edge is inserted and the violation recorded.
+        """
+        if not isinstance(raw, dict):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: expected a JSON object."
+            )
+        raw_source = raw.get("source")
+        raw_target = raw.get("target")
+        relation = raw.get("relation")
+        if (
+            not isinstance(raw_source, str)
+            or not isinstance(raw_target, str)
+            or not isinstance(relation, str)
+            or not relation.strip()
+        ):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: 'source', 'target' and "
+                "'relation' must be non-empty strings."
+            )
+        metadata = raw.get("metadata", {})
+        if metadata is None:
+            metadata = {}
+        if not isinstance(metadata, dict):
+            raise GraphValidationError(
+                f"Invalid edge entry at index {entry_index}: 'metadata' must be an object."
+            )
+        relation = relation.strip()
+
+        endpoints: list[Node] = []
+        for raw_id in (raw_source, raw_target):
+            node = self._nodes.get(self._resolve_node_id(raw_id))
+            if node is None:
+                raise GraphValidationError(
+                    f"Edge at index {entry_index} references missing node '{raw_id}'"
+                )
+            endpoints.append(node)
+        source_node, target_node = endpoints
+        key = (source_node.id, target_node.id, relation)
+        if key in self._edges or key in self._dormant_edges:
+            raise GraphValidationError(
+                f"Edge at index {entry_index} '{source_node.id} --[{relation}]--> "
+                f"{target_node.id}' is duplicated."
+            )
+
+        if not self.registry.is_relation_active(relation):
+            self._dormant_edges[key] = Edge(
+                source=source_node.id,
+                target=target_node.id,
+                relation=relation,
+                metadata=copy.deepcopy(metadata),
+            )
+            return "dormant" if self.registry.is_known_relation(relation) else "unknown"
+
+        spec = self.registry.get_relation(relation)
+        violation: str | None = None
+        if self.strict_types:
+            try:
+                self._validate_endpoint_types(source_node, target_node, spec)
+            except GraphValidationError as exc:
+                violation = str(exc)
+        if spec.acyclic:
+            self._check_acyclic_constraint(source_node.id, target_node.id, spec.name)
+
+        edge = Edge(
+            source=source_node.id,
+            target=target_node.id,
+            relation=spec.name,
+            metadata=copy.deepcopy(metadata),
+        )
+        self._edges[key] = edge
+        self._outgoing[spec.name][source_node.id].add(target_node.id)
+        self._incoming[spec.name][target_node.id].add(source_node.id)
+        if violation is not None:
+            self._strict_violations[key] = violation
+        return "live"
+
+    @_synchronized
+    def list_dormant_edges(self) -> list[Edge]:
+        """Return preserved dormant edges sorted by (relation, source, target)."""
+        return [
+            self._dormant_edges[key]
+            for key in sorted(self._dormant_edges, key=lambda k: (k[2], k[0], k[1]))
+        ]
 
     def _bfs_layer(self, start: str, adjacency: dict[str, set[str]]) -> list[str]:
         """Traverse a single-layer adjacency map deterministically without revisiting nodes."""
@@ -742,6 +1261,7 @@ class LayeredKnowledgeGraph:
     # Analytical & Multi-Hop Reasoning Queries
     # ------------------------------------------------------------------
 
+    @_synchronized
     def topological_sort(
         self,
         relation: str,
@@ -809,12 +1329,14 @@ class LayeredKnowledgeGraph:
         missing_isolated = sorted(subset_ids - set(scoped))
         return [*scoped, *missing_isolated]
 
+    @_synchronized
     def get_ancestors(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes with a directed path into node_id within relation."""
         resolved_id = self.get_node(node_id).id
         spec = self.registry.get_relation(relation)
         return self._bfs_layer(resolved_id, self._incoming.get(spec.name, {}))
 
+    @_synchronized
     def get_descendants(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes reachable from node_id within relation."""
         resolved_id = self.get_node(node_id).id
@@ -849,6 +1371,7 @@ class LayeredKnowledgeGraph:
 
         return list(dict.fromkeys(selected))
 
+    @_synchronized
     def find_path(
         self,
         source: str,
@@ -1028,10 +1551,28 @@ class LayeredKnowledgeGraph:
         node_stack: list[str] = [src_id]
         edge_stack: list[tuple[str, str, str]] = []
 
-        def _dfs(u: str, depth: int) -> None:
-            if len(collected) >= max_paths:
-                return
-            if depth == shortest_hops:
+        def _flat_pairs(u: str) -> list[tuple[str, tuple[str, str, str]]]:
+            trans_u = adj_cache.get(u, {})
+            return [(v, e) for v in dag_next.get(u, ()) for e in trans_u[v]]
+
+        # Iterative DFS over the shortest-path DAG; emits paths in exactly the order of
+        # the former recursive implementation (dag_next order, then sorted edge tuples).
+        frames: list[tuple[str, int, list[tuple[str, tuple[str, str, str]]], int]] = [
+            (src_id, 0, _flat_pairs(src_id), 0)
+        ]
+        while frames and len(collected) < max_paths:
+            u, depth, pairs, i = frames[-1]
+            if i >= len(pairs):
+                frames.pop()
+                if frames:
+                    node_stack.pop()
+                    edge_stack.pop()
+                continue
+            frames[-1] = (u, depth, pairs, i + 1)
+            v, edge_tuple = pairs[i]
+            node_stack.append(v)
+            edge_stack.append(edge_tuple)
+            if depth + 1 == shortest_hops:
                 collected.append(
                     {
                         "length": shortest_hops,
@@ -1042,22 +1583,10 @@ class LayeredKnowledgeGraph:
                         ],
                     }
                 )
-                return
-
-            trans = adj_cache[u]
-            for v in dag_next.get(u, ()):
-                node_stack.append(v)
-                for edge_tuple in trans[v]:
-                    if len(collected) >= max_paths:
-                        break
-                    edge_stack.append(edge_tuple)
-                    _dfs(v, depth + 1)
-                    edge_stack.pop()
                 node_stack.pop()
-                if len(collected) >= max_paths:
-                    break
-
-        _dfs(src_id, 0)
+                edge_stack.pop()
+            else:
+                frames.append((v, depth + 1, _flat_pairs(v), 0))
 
         return {
             "found": True,
@@ -1070,6 +1599,7 @@ class LayeredKnowledgeGraph:
             "exhausted": False,
         }
 
+    @_synchronized
     def trace_requirement_coverage(
         self,
         requirement_id: str,
@@ -1109,20 +1639,75 @@ class LayeredKnowledgeGraph:
                     tree_ids.append(child_id)
                     queue.append(child_id)
 
+        def _split_sources(sources: Any) -> tuple[list[str], list[str]]:
+            live: list[str] = []
+            tombstoned: list[str] = []
+            for src in sorted(sources):
+                if is_tombstone(self._nodes[src]):
+                    tombstoned.append(src)
+                else:
+                    live.append(src)
+            return live, tombstoned
+
+        impl_split: dict[str, tuple[list[str], list[str]]] = {
+            req_id: _split_sources(implements_in.get(req_id, ())) for req_id in tree_ids
+        }
+        supp_split: dict[str, tuple[list[str], list[str]]] = {
+            req_id: _split_sources(supports_in.get(req_id, ())) for req_id in tree_ids
+        }
+
         def _is_directly_covered(req_id: str) -> bool:
-            has_impl = bool(implements_in.get(req_id, set()))
+            # Tombstoned (missing-on-disk) sources never count as coverage.
+            has_impl = bool(impl_split[req_id][0])
             if not require_tests:
                 return has_impl
-            has_tests = bool(supports_in.get(req_id, set()))
+            has_tests = bool(supp_split[req_id][0])
             return has_impl and has_tests
 
-        def _is_covered(req_id: str) -> bool:
-            if _is_directly_covered(req_id):
-                return True
-            sub_reqs = children_map.get(req_id, [])
-            if sub_reqs:
-                return all(_is_covered(sub_id) for sub_id in sub_reqs)
-            return False
+        def _would_be_covered_with_tombstones(req_id: str) -> bool:
+            live_impl, tomb_impl = impl_split[req_id]
+            has_impl = bool(live_impl or tomb_impl)
+            if not require_tests:
+                return has_impl
+            live_supp, tomb_supp = supp_split[req_id]
+            return has_impl and bool(live_supp or tomb_supp)
+
+        def _compute_coverage(
+            tree_ids: list[str],
+            children_map: dict[str, list[str]],
+            is_direct: Any,
+        ) -> dict[str, bool]:
+            """Iterative post-order coverage over the requirement DAG in O(V + E)."""
+            covered: dict[str, bool] = {}
+            state: dict[str, int] = {}  # 0/absent=new, 1=on stack, 2=done
+            for start in tree_ids:
+                if state.get(start) == 2:
+                    continue
+                stack: list[tuple[str, int]] = [(start, 0)]  # (node, next-child-index)
+                state[start] = 1
+                while stack:
+                    node, idx = stack[-1]
+                    kids = children_map.get(node, [])
+                    if idx < len(kids):
+                        stack[-1] = (node, idx + 1)
+                        child = kids[idx]
+                        st = state.get(child, 0)
+                        if st == 0:
+                            state[child] = 1
+                            stack.append((child, 0))
+                        # st == 1 (cycle; impossible while part_of is acyclic) -> uncovered below
+                        continue
+                    stack.pop()
+                    if is_direct(node):
+                        covered[node] = True
+                    elif kids:
+                        covered[node] = all(covered.get(k, False) for k in kids)
+                    else:
+                        covered[node] = False
+                    state[node] = 2
+            return covered
+
+        coverage = _compute_coverage(tree_ids, children_map, _is_directly_covered)
 
         breakdown: list[dict[str, Any]] = []
         leaf_ids: list[str] = []
@@ -1130,15 +1715,16 @@ class LayeredKnowledgeGraph:
         uncovered_gaps: list[str] = []
         unimplemented_gaps: list[str] = []
         untested_gaps: list[str] = []
+        tombstoned_gaps: list[str] = []
 
         for req_id in tree_ids:
             node = self._nodes[req_id]
             sub_reqs = children_map.get(req_id, [])
-            direct_impls = sorted(implements_in.get(req_id, ()))
-            direct_supports = sorted(supports_in.get(req_id, ()))
+            direct_impls, tombstoned_impls = impl_split[req_id]
+            direct_supports, tombstoned_supports = supp_split[req_id]
             has_impl = len(direct_impls) > 0
             has_tests = len(direct_supports) > 0
-            covered = _is_covered(req_id)
+            covered = coverage[req_id]
 
             is_leaf = len(sub_reqs) == 0
             if is_leaf:
@@ -1151,11 +1737,13 @@ class LayeredKnowledgeGraph:
                     covered_leaves.append(req_id)
                 else:
                     uncovered_gaps.append(req_id)
+                    if _would_be_covered_with_tombstones(req_id):
+                        tombstoned_gaps.append(req_id)
 
             breakdown.append(
                 {
                     "id": req_id,
-                    "description": node.description,
+                    "description": _md_single_line(node.description, DESC_PREVIEW_CHARS),
                     "sub_requirements": sub_reqs,
                     "implemented_by": direct_impls,
                     "supported_by": direct_supports,
@@ -1163,6 +1751,8 @@ class LayeredKnowledgeGraph:
                     "has_tests": has_tests,
                     "is_leaf": is_leaf,
                     "covered": covered,
+                    "tombstoned_implementers": tombstoned_impls,
+                    "tombstoned_supporters": tombstoned_supports,
                 }
             )
 
@@ -1178,11 +1768,13 @@ class LayeredKnowledgeGraph:
             "uncovered_gaps": uncovered_gaps,
             "unimplemented_gaps": unimplemented_gaps,
             "untested_gaps": untested_gaps,
+            "tombstoned_gaps": tombstoned_gaps,
             "coverage_percent": coverage_pct,
             "is_fully_covered": len(uncovered_gaps) == 0 and total_leaves > 0,
             "requirements": breakdown,
         }
 
+    @_synchronized
     def analyze_blast_radius(
         self,
         node_id: str,
@@ -1242,7 +1834,9 @@ class LayeredKnowledgeGraph:
                 {
                     "id": nid,
                     "type": self._nodes[nid].type.value,
-                    "description": self._nodes[nid].description,
+                    "description": _md_single_line(
+                        self._nodes[nid].description, DESC_PREVIEW_CHARS
+                    ),
                     "hop": distances[nid],
                     "via": sorted(
                         via_edges[nid], key=lambda item: (item["relation"], item["via"])
@@ -1324,6 +1918,7 @@ class LayeredKnowledgeGraph:
                         best_weights[nxt] = w
         return best_weights
 
+    @_synchronized
     def export_llm_context(
         self,
         seed_node_id: str,
@@ -1336,9 +1931,20 @@ class LayeredKnowledgeGraph:
         focus: Literal["default", "runtime", "requirements", "impact"] = "default",
         target_dampening_alpha: float = 0.75,
         cycle_fallback_weight: float | None = None,
+        max_chars: int | None = None,
     ) -> str:
-        """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id."""
+        """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id.
+
+        IDs are rendered as escaped code spans and descriptions are collapsed to one line
+        (at most EXPORT_DESC_CHARS), so node text cannot forge Markdown structure. With
+        ``max_chars`` set (>= 1000), the result, footer included, never exceeds it: triples
+        are dropped from the end first, then node lines (the seed is always kept).
+        """
         seed_id = self.get_node(seed_node_id).id
+        if max_chars is not None and (
+            isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars < 1000
+        ):
+            raise GraphValidationError("max_chars must be an integer >= 1000 when specified.")
         if max_hops < 0:
             raise GraphValidationError("max_hops must be >= 0.")
         if direction not in ("both", "outgoing", "incoming"):
@@ -1487,9 +2093,13 @@ class LayeredKnowledgeGraph:
 
                 if ranking_mode == "affinity":
                     alpha = target_dampening_alpha
-                    hop2_scores = {
-                        v: raw / ((get_degree(v) + 1) ** alpha) for v, raw in hop2_raw.items()
-                    }
+                    hop2_scores = {}
+                    for v, raw in hop2_raw.items():
+                        try:
+                            denom = (get_degree(v) + 1) ** alpha
+                        except OverflowError:
+                            denom = math.inf
+                        hop2_scores[v] = 0.0 if math.isinf(denom) else raw / denom
                 else:
                     hop2_scores = hop2_raw
 
@@ -1549,38 +2159,105 @@ class LayeredKnowledgeGraph:
                 for tgt in sorted(targets & visited_set):
                     triples.append((src, rel, tgt))
 
-        lines: list[str] = [
-            f"# Context Subgraph: {seed_id} (max_hops={max_hops})",
-            (
-                f"Relations: {', '.join(selected_relations) if selected_relations else 'none'} "
-                f"| Direction: {direction}"
-            ),
+        relations_line = (
+            f"Relations: {', '.join(selected_relations) if selected_relations else 'none'} "
+            f"| Direction: {direction}"
+        )
+        if not use_plain_bfs:
+            effective = ranking_mode if ranking_mode != "bfs" else f"weighted-sum(focus={focus})"
+            relations_line += f" | Ranking: {effective}"
+        header_lines = [
+            f"# Context Subgraph: {_escape_controls(seed_id)} (max_hops={max_hops})",
+            relations_line,
             "",
-            f"## Nodes ({len(ordered_nodes)})",
         ]
+
+        node_lines: list[str] = []
         for nid in ordered_nodes:
             node = self._nodes[nid]
-            desc = f": {node.description}" if node.description else ""
-            lines.append(f"- `{node.id}` [{node.type.value}, hop={all_distances[nid]}]{desc}")
-
-        lines.append("")
-        lines.append(f"## Triples ({len(triples)})")
-        if triples:
-            for src, rel, tgt in triples:
-                lines.append(f"- {src} --[{rel}]--> {tgt}")
-        else:
-            lines.append("- (none)")
-
+            d = _md_single_line(node.description, EXPORT_DESC_CHARS)
+            desc = f": {d}" if d else ""
+            node_lines.append(
+                f"- {_md_code_span(node.id)} [{node.type.value}, hop={all_distances[nid]}]{desc}"
+            )
+        escaped_ids = {nid: _escape_controls(nid) for nid in visited_set}
+        triple_lines = [
+            f"- {escaped_ids[src]} --[{rel}]--> {escaped_ids[tgt]}" for src, rel, tgt in triples
+        ]
+        max_nodes_footer: str | None = None
         if truncated:
-            top_omitted = ", ".join(omitted_nodes[:5])
-            lines.append("")
-            lines.append(
+            top_omitted = ", ".join(_escape_controls(nid) for nid in omitted_nodes[:5])
+            max_nodes_footer = (
                 f"Truncated at max_nodes={max_nodes} "
                 f"({len(omitted_nodes)} nodes omitted; top omitted: {top_omitted})"
             )
 
-        return "\n".join(lines)
+        def _render(kept_n: int, kept_t: int, char_footer: str | None) -> str:
+            lines = [*header_lines, f"## Nodes ({kept_n})", *node_lines[:kept_n]]
+            lines.append("")
+            lines.append(f"## Triples ({kept_t})")
+            if kept_t:
+                lines.extend(triple_lines[:kept_t])
+            else:
+                lines.append("- (none)")
+            if max_nodes_footer is not None:
+                lines.append("")
+                lines.append(max_nodes_footer)
+            if char_footer is not None:
+                lines.append("")
+                lines.append(char_footer)
+            return "\n".join(lines)
 
+        total_n = len(node_lines)
+        total_t = len(triple_lines)
+        full = _render(total_n, total_t, None)
+        if max_chars is None or len(full) <= max_chars:
+            return full
+
+        node_prefix = [0]
+        for line in node_lines:
+            node_prefix.append(node_prefix[-1] + len(line))
+        triple_prefix = [0]
+        for line in triple_lines:
+            triple_prefix.append(triple_prefix[-1] + len(line))
+        fixed_chars = sum(len(line) for line in header_lines)
+        if max_nodes_footer is not None:
+            fixed_chars += len(max_nodes_footer)
+        fixed_line_count = len(header_lines) + 2 + 2 + (2 if max_nodes_footer is not None else 0)
+
+        def _char_footer(kept_n: int, kept_t: int) -> str:
+            return (
+                f"Output truncated at max_chars={max_chars} "
+                f"({total_t - kept_t} triples, {total_n - kept_n} nodes omitted)"
+            )
+
+        def _rendered_len(kept_n: int, kept_t: int) -> int:
+            chars = (
+                fixed_chars
+                + len(f"## Nodes ({kept_n})")
+                + len(f"## Triples ({kept_t})")
+                + node_prefix[kept_n]
+                + (triple_prefix[kept_t] if kept_t else len("- (none)"))
+                + len(_char_footer(kept_n, kept_t))
+            )
+            line_count = fixed_line_count + kept_n + (kept_t if kept_t else 1) + 1
+            return chars + line_count - 1
+
+        kept_n, kept_t = total_n, total_t
+        while kept_t > 0 and _rendered_len(kept_n, kept_t) > max_chars:
+            kept_t -= 1
+        while kept_n > 1 and _rendered_len(kept_n, kept_t) > max_chars:
+            kept_n -= 1
+        if _rendered_len(kept_n, kept_t) > max_chars:
+            raise ResponseTooLargeError(
+                f"Export cannot fit max_chars={max_chars}: the seed-only rendering needs "
+                f"{_rendered_len(kept_n, kept_t)} chars. Restrict relations or raise the budget."
+            )
+        result = _render(kept_n, kept_t, _char_footer(kept_n, kept_t))
+        assert len(result) <= max_chars
+        return result
+
+    @_synchronized
     def graph_stats(self) -> dict[str, Any]:
         """Return summary statistics of nodes, edges, orphans, and active schema."""
         nodes_by_type: dict[str, int] = {}
@@ -1598,7 +2275,7 @@ class LayeredKnowledgeGraph:
 
         orphan_nodes = sorted(nid for nid in self._nodes if nid not in connected_nodes)
 
-        return {
+        stats: dict[str, Any] = {
             "total_nodes": len(self._nodes),
             "total_edges": len(self._edges),
             "nodes_by_type": nodes_by_type,
@@ -1607,3 +2284,21 @@ class LayeredKnowledgeGraph:
             "active_packs": self.registry.active_pack_names(),
             "active_relations": [spec.name for spec in self.registry.active_relations()],
         }
+        tombstoned_nodes = sorted(nid for nid, node in self._nodes.items() if is_tombstone(node))
+        if tombstoned_nodes:
+            stats["tombstoned_nodes"] = tombstoned_nodes
+        if self._dormant_edges:
+            dormant_by_relation: dict[str, int] = {}
+            for _src, _tgt, rel in self._dormant_edges:
+                dormant_by_relation[rel] = dormant_by_relation.get(rel, 0) + 1
+            stats["dormant_edges_by_relation"] = dict(sorted(dormant_by_relation.items()))
+        if self._strict_violations:
+            examples = [
+                {"source": src, "target": tgt, "relation": rel, "error": message}
+                for (src, tgt, rel), message in sorted(self._strict_violations.items())[:20]
+            ]
+            stats["strict_type_violations"] = {
+                "count": len(self._strict_violations),
+                "examples": examples,
+            }
+        return stats

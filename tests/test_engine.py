@@ -42,7 +42,11 @@ def test_node_and_edge_crud_and_cleanup() -> None:
         graph.add_edge("A", "B", "depends_on")
 
     removed = graph.remove_node("B")
-    assert removed == {"removed_node": "B", "removed_edges_count": 2}
+    assert removed == {
+        "removed_node": "B",
+        "removed_edges_count": 2,
+        "removed_dormant_edges_count": 0,
+    }
     assert len(graph.list_nodes()) == 2
     assert [(e.source, e.target, e.relation) for e in graph.list_edges()] == [
         ("A", "C", "calls")

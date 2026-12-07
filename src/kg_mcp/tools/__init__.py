@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import functools
 import inspect
+import json
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
+
+from pydantic import Field
 
 try:
     from mcp.server.mcpserver import MCPServer
@@ -16,7 +20,21 @@ except ImportError:  # pragma: no cover - compatibility with mcp<2
     from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
 
 from kg_mcp.engine import LayeredKnowledgeGraph
-from kg_mcp.models import BatchValidationError, CycleDetectedError, KGError
+from kg_mcp.limits import (
+    DEFAULT_MAX_RESPONSE_CHARS,
+    INTERNAL_ERROR_MESSAGE_CHARS,
+    MAX_METADATA_JSON_CHARS,
+    MAX_NODE_ID_CHARS,
+    MAX_RELATION_LIST_ITEMS,
+)
+from kg_mcp.models import (
+    BatchValidationError,
+    CycleDetectedError,
+    GraphValidationError,
+    InternalToolError,
+    KGError,
+    PersistenceError,
+)
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
     TelemetryLogger,
@@ -26,6 +44,25 @@ from kg_mcp.telemetry import (
 )
 
 _F = TypeVar("_F", bound=Callable[..., Any])
+_T = TypeVar("_T")
+
+logger = logging.getLogger("kg_mcp")
+
+#: Node-ID tool parameter: non-empty, at most MAX_NODE_ID_CHARS characters.
+NodeIdParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)]
+#: Optional relation-name list tool parameter, at most MAX_RELATION_LIST_ITEMS entries.
+RelationListParam = Annotated[list[str], Field(max_length=MAX_RELATION_LIST_ITEMS)] | None
+
+
+def check_metadata_size(metadata: dict[str, Any] | None) -> None:
+    """Reject metadata whose JSON encoding exceeds MAX_METADATA_JSON_CHARS."""
+    if metadata is None:
+        return
+    size = len(json.dumps(metadata, default=str))
+    if size > MAX_METADATA_JSON_CHARS:
+        raise GraphValidationError(
+            f"metadata is {size} JSON chars; the limit is {MAX_METADATA_JSON_CHARS}."
+        )
 
 
 @dataclass
@@ -35,10 +72,32 @@ class ToolContext:
     graph: LayeredKnowledgeGraph
     storage: GraphStorage
     telemetry: TelemetryLogger = field(default_factory=TelemetryLogger)
+    workspace_root: Path = field(default_factory=lambda: Path.cwd().resolve())
+    max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS
 
-    def persist(self) -> Path:
-        """Atomically persist the current graph state to disk."""
-        return self.storage.save(self.graph)
+    def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
+        """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
+
+        The graph is persisted right after the mutation; if persisting fails, ``undo`` restores
+        the exact previous in-memory state (including ``revision``) and PersistenceError is raised.
+        """
+        revision_before = self.graph.revision
+        result, undo = apply()
+        try:
+            self.storage.save(self.graph)
+        except Exception as exc:
+            undo()
+            self.graph.revision = revision_before
+            raise PersistenceError(str(self.storage.path), exc) from exc
+        return result
+
+    def commit_staged(self, staged: LayeredKnowledgeGraph) -> None:
+        """Caller holds ctx.graph.lock. Persist the staged graph first, then swap it in."""
+        try:
+            self.storage.save(staged)
+        except Exception as exc:
+            raise PersistenceError(str(self.storage.path), exc) from exc
+        self.graph.commit_staged(staged)
 
     def record_tool_call(
         self,
@@ -124,6 +183,57 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
     return decorator
 
 
+def guarded_tool(
+    ctx: ToolContext,
+    *,
+    output: Literal["json", "markdown"] = "json",
+    hold_lock: bool = True,
+    budget: bool = True,
+) -> Callable[[_F], _F]:
+    """Single JSON error contract for every MCP tool body.
+
+    ``KGError`` subclasses become ``format_error`` payloads; any other ``Exception``
+    (including ``MemoryError``, ``RecursionError``, ``OverflowError`` and ``OSError``)
+    becomes a structured ``InternalError`` payload, logged to stderr only.
+    ``BaseException`` subclasses that are not ``Exception`` propagate unchanged.
+    For ``output="markdown"`` tools the error payload is returned as a compact JSON string.
+    With ``budget=True``, successful dict results are passed through ``apply_response_budget``
+    (after the graph lock is released) so they fit ``ctx.max_response_chars``.
+    """
+
+    def decorator(fn: _F) -> _F:
+        tool_name = fn.__name__
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                if hold_lock:
+                    with ctx.graph.lock:
+                        result = fn(*args, **kwargs)
+                else:
+                    result = fn(*args, **kwargs)
+                if budget and isinstance(result, dict):
+                    result = apply_response_budget(tool_name, result, ctx.max_response_chars)
+                return result
+            except KGError as exc:
+                payload = format_error(exc)
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("kg-mcp tool %s raised an unexpected exception", fn.__name__)
+                payload = {
+                    "ok": False,
+                    "error_type": "InternalError",
+                    "exception_type": type(exc).__name__,
+                    "error": f"{type(exc).__name__}: {str(exc)[:INTERNAL_ERROR_MESSAGE_CHARS]}",
+                }
+            if output == "json":
+                return payload
+            return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+        return wrapper  # type: ignore[return-value]
+
+    return decorator
+
+
 def format_error(exc: Exception) -> dict[str, Any]:
     """Convert an exception into a structured, actionable error payload without tracebacks."""
     payload: dict[str, Any] = {
@@ -131,7 +241,13 @@ def format_error(exc: Exception) -> dict[str, Any]:
         "error_type": type(exc).__name__,
         "error": str(exc),
     }
-    if isinstance(exc, BatchValidationError):
+    if isinstance(exc, InternalToolError):
+        payload["error_type"] = "InternalError"
+    elif isinstance(exc, PersistenceError):
+        payload["persisted"] = False
+        payload["rolled_back"] = True
+        payload["path"] = exc.path
+    elif isinstance(exc, BatchValidationError):
         payload["batch_item_kind"] = exc.item_kind
         payload["batch_item_index"] = exc.item_index
         if exc.cause is not None:
@@ -148,4 +264,17 @@ def format_error(exc: Exception) -> dict[str, Any]:
     return payload
 
 
-__all__ = ["KGError", "MCPServer", "ToolContext", "format_error", "instrument_tool"]
+from kg_mcp.tools._budget import apply_response_budget  # noqa: E402
+
+__all__ = [
+    "KGError",
+    "MCPServer",
+    "NodeIdParam",
+    "RelationListParam",
+    "ToolContext",
+    "apply_response_budget",
+    "check_metadata_size",
+    "format_error",
+    "guarded_tool",
+    "instrument_tool",
+]

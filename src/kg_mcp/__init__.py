@@ -9,20 +9,24 @@ from kg_mcp.models import (
     CycleDetectedError,
     Edge,
     GraphValidationError,
+    InternalToolError,
     KGError,
     LayerPack,
     Node,
     NodeNotFoundError,
     NodeType,
+    PersistenceError,
+    ResponseTooLargeError,
     RelationNotFoundError,
     RelationSpec,
     TopologicalDirection,
+    WorkspaceViolationError,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = [
     "BatchValidationError",
@@ -30,6 +34,7 @@ __all__ = [
     "Edge",
     "GraphStorage",
     "GraphValidationError",
+    "InternalToolError",
     "KGError",
     "LayerPack",
     "LayerRegistry",
@@ -37,11 +42,14 @@ __all__ = [
     "Node",
     "NodeNotFoundError",
     "NodeType",
+    "PersistenceError",
+    "ResponseTooLargeError",
     "RelationNotFoundError",
     "RelationSpec",
     "ScanResult",
     "TelemetryLogger",
     "TopologicalDirection",
+    "WorkspaceViolationError",
     "__version__",
     "normalize_node_id",
     "parse_layers_spec",

@@ -139,8 +139,9 @@ def test_valid_jsonl_schema_and_metrics(tmp_path: Path) -> None:
                 "kg_export_context",
                 {"seed_node_id": "missing.py"},
             )
-            assert isinstance(missing_export, str)
-            assert missing_export.startswith("Error (NodeNotFoundError):")
+            assert isinstance(missing_export, dict)
+            assert missing_export["ok"] is False
+            assert missing_export["error_type"] == "NodeNotFoundError"
         finally:
             ctx.telemetry.close()
 
@@ -224,16 +225,26 @@ def test_verbose_vs_default_privacy(tmp_path: Path) -> None:
                 "kg_add_node",
                 {"node_id": "big.py", "node_type": "file", "description": long_desc},
             )
+            # A long non-free-text argument is still capped at MAX_ARGS_PREVIEW_CHARS.
+            long_id = "d/" + "y" * 400 + ".py"
+            await _call_tool_in_process(
+                mcp_verbose,
+                "kg_add_node",
+                {"node_id": long_id, "node_type": "file"},
+            )
         finally:
             ctx_verbose.telemetry.close()
 
         verbose_events = _read_jsonl(verbose_log)
-        assert len(verbose_events) == 1
+        assert len(verbose_events) == 2
         preview = verbose_events[0]["args_preview"]
         assert isinstance(preview, str)
-        assert len(preview) == MAX_ARGS_PREVIEW_CHARS
-        assert preview.endswith("...")
         assert "big.py" in preview
+        assert "<redacted:600 chars>" in preview
+        assert "XXX" not in preview
+        capped = verbose_events[1]["args_preview"]
+        assert len(capped) == MAX_ARGS_PREVIEW_CHARS
+        assert capped.endswith("...")
 
     asyncio.run(_run())
 
@@ -242,12 +253,12 @@ def test_log_rotation_without_corruption(tmp_path: Path) -> None:
     log_path = tmp_path / "rotate.jsonl"
     telemetry = TelemetryLogger(
         log_path=log_path,
-        max_bytes=512,
+        max_bytes=512,  # raised to the TELEMETRY_MIN_MAX_BYTES floor (64 KiB)
         backup_count=2,
         session_id="deadbeef",
     )
     try:
-        for idx in range(25):
+        for idx in range(1500):
             telemetry.log_event(
                 tool="kg_search_nodes",
                 duration_ms=0.25 + idx * 0.01,
@@ -533,3 +544,58 @@ def test_summary_analyzer_and_cli_accuracy(tmp_path: Path) -> None:
     assert cli_md.stderr == ""
     assert "kg_add_edge" in cli_md.stdout
     assert "CycleDetectedError" in cli_md.stdout
+
+
+def test_telemetry_rotation_floor(tmp_path: Path) -> None:
+    log_path = tmp_path / "floor.jsonl"
+    telemetry = TelemetryLogger(log_path=log_path, max_bytes=0, backup_count=0)
+    try:
+        assert telemetry.max_bytes == 65536
+        assert telemetry.backup_count == 1
+        written = 0
+        idx = 0
+        while written <= 70 * 1024:
+            telemetry.log_event(
+                tool="kg_search_nodes",
+                duration_ms=0.5,
+                ok=True,
+                error_type=None,
+                response_chars=100 + idx,
+                summary={"count": idx, "total_matches": idx},
+            )
+            written = log_path.stat().st_size + (
+                (tmp_path / "floor.jsonl.1").stat().st_size
+                if (tmp_path / "floor.jsonl.1").exists()
+                else 0
+            )
+            idx += 1
+    finally:
+        telemetry.close()
+    assert (tmp_path / "floor.jsonl.1").exists()
+    assert not (tmp_path / "floor.jsonl.2").exists()
+
+
+def test_args_preview_redacts_free_text(tmp_path: Path) -> None:
+    async def _run() -> None:
+        log = tmp_path / "redact.jsonl"
+        mcp, ctx = create_server(db_path=tmp_path / "r.json", log_path=log, log_verbose=True)
+        try:
+            await _call_tool_in_process(
+                mcp,
+                "kg_add_node",
+                {"node_id": "a.py", "node_type": "file", "description": "SECRET token abc"},
+            )
+            await _call_tool_in_process(
+                mcp, "kg_get_node", {"node_id": "a.py", "edge_limit": 500}
+            )
+        finally:
+            ctx.telemetry.close()
+        events = _read_jsonl(log)
+        assert len(events) == 2
+        add_preview = events[0]["args_preview"]
+        assert "<redacted:" in add_preview
+        assert "SECRET" not in add_preview
+        assert '"edge_limit":500' in events[1]["args_preview"]
+
+    asyncio.run(_run())
+

@@ -10,6 +10,12 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from kg_mcp.engine import LayeredKnowledgeGraph
+from kg_mcp.limits import (
+    DEFAULT_MAX_RESPONSE_CHARS,
+    MAX_MAX_RESPONSE_CHARS,
+    MIN_MAX_RESPONSE_CHARS,
+)
+from kg_mcp.models import GraphValidationError, KGError
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
@@ -52,8 +58,17 @@ def create_server(
     log_max_bytes: int = DEFAULT_LOG_MAX_BYTES,
     log_backup_count: int = DEFAULT_LOG_BACKUP_COUNT,
     log_verbose: bool = False,
+    workspace_root: str | Path | None = None,
+    max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
 ) -> tuple[MCPServer, ToolContext]:
-    """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage."""
+    """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
+
+    ``workspace_root`` confines ``kg_sync_python_ast``; it defaults to the current working
+    directory and must be an existing directory. ``max_response_chars`` (clamped to
+    [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]) bounds every tool response.
+    """
+    resolved_workspace = _resolve_workspace_root(workspace_root)
+    resolved_max_chars = _clamp_max_response_chars(max_response_chars)
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
     registry = LayerRegistry(enabled_packs=layers)
     graph = LayeredKnowledgeGraph(registry=registry, strict_types=strict_types)
@@ -83,7 +98,13 @@ def create_server(
             telemetry.verbose,
         )
 
-    ctx = ToolContext(graph=graph, storage=storage, telemetry=telemetry)
+    ctx = ToolContext(
+        graph=graph,
+        storage=storage,
+        telemetry=telemetry,
+        workspace_root=resolved_workspace,
+        max_response_chars=resolved_max_chars,
+    )
     mcp = MCPServer("kg-mcp")
 
     register_crud_tools(mcp, ctx)
@@ -92,6 +113,58 @@ def create_server(
     register_sync_tools(mcp, ctx)
 
     return mcp, ctx
+
+
+def _clamp_max_response_chars(value: int) -> int:
+    """Clamp the response budget to [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]."""
+    clamped = min(MAX_MAX_RESPONSE_CHARS, max(MIN_MAX_RESPONSE_CHARS, int(value)))
+    if clamped != value:
+        logger.warning(
+            "max_response_chars=%s is outside [%d, %d]; using %d.",
+            value,
+            MIN_MAX_RESPONSE_CHARS,
+            MAX_MAX_RESPONSE_CHARS,
+            clamped,
+        )
+    return clamped
+
+
+def _resolve_workspace_root(workspace_root: str | Path | None) -> Path:
+    """Resolve the workspace root strictly; it must be an existing directory."""
+    raw = Path(workspace_root) if workspace_root is not None else Path.cwd()
+    try:
+        resolved = raw.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise GraphValidationError(
+            f"Workspace root '{raw}' does not exist or cannot be resolved: {exc}"
+        ) from exc
+    if not resolved.is_dir():
+        raise GraphValidationError(f"Workspace root '{resolved}' is not a directory.")
+    if resolved == Path(resolved.anchor):
+        logger.warning(
+            "Workspace root is the filesystem root '%s'; kg_sync_python_ast confinement is "
+            "ineffective.",
+            resolved,
+        )
+    return resolved
+
+
+def _log_startup_warnings(graph: LayeredKnowledgeGraph) -> None:
+    """Report preserved dormant edges and grandfathered strict-type violations on stderr."""
+    if graph._dormant_edges:
+        relations = sorted({rel for _src, _tgt, rel in graph._dormant_edges})
+        logger.warning(
+            "Preserved %d dormant edge(s) from inactive/unknown relations %s; they are written "
+            "back on save. Enable the pack(s) to use them.",
+            len(graph._dormant_edges),
+            relations,
+        )
+    if graph._strict_violations:
+        logger.warning(
+            "%d pre-existing edge(s) violate strict endpoint types and were grandfathered; "
+            "inspect kg_graph_stats.strict_type_violations. New edges are still validated.",
+            len(graph._strict_violations),
+        )
 
 
 def _build_arg_parser() -> argparse.ArgumentParser:
@@ -119,6 +192,14 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Enforce allowed_sources and allowed_targets NodeTypes on edges. Overrides KG_MCP_STRICT_TYPES.",
     )
     parser.add_argument(
+        "--workspace-root",
+        default=None,
+        help=(
+            "Directory that kg_sync_python_ast root_dir must resolve inside. Overrides "
+            "KG_MCP_WORKSPACE_ROOT (default: the current working directory)."
+        ),
+    )
+    parser.add_argument(
         "--log-path",
         default=None,
         help="Optional JSONL telemetry log path. Overrides KG_MCP_LOG_PATH (default: disabled).",
@@ -134,6 +215,16 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help=f"Number of rotated telemetry backup files to retain. Overrides KG_MCP_LOG_BACKUP_COUNT (default: {DEFAULT_LOG_BACKUP_COUNT}).",
+    )
+    parser.add_argument(
+        "--max-response-chars",
+        type=int,
+        default=None,
+        help=(
+            "Maximum size of any tool response in compact-JSON characters, clamped to "
+            f"[{MIN_MAX_RESPONSE_CHARS}, {MAX_MAX_RESPONSE_CHARS}]. Overrides "
+            f"KG_MCP_MAX_RESPONSE_CHARS (default: {DEFAULT_MAX_RESPONSE_CHARS})."
+        ),
     )
     parser.add_argument(
         "--log-verbose",
@@ -189,15 +280,36 @@ def main(argv: list[str] | None = None) -> None:
     else:
         resolved_log_verbose = _parse_bool_env(os.environ.get("KG_MCP_LOG_VERBOSE"))
 
-    mcp, ctx = create_server(
-        db_path=resolved_db_path,
-        layers=enabled_layers,
-        strict_types=strict_types,
-        log_path=resolved_log_path,
-        log_max_bytes=resolved_log_max_bytes,
-        log_backup_count=resolved_log_backup_count,
-        log_verbose=resolved_log_verbose,
+    resolved_max_response_chars = (
+        args.max_response_chars
+        if args.max_response_chars is not None
+        else _parse_int_env(
+            os.environ.get("KG_MCP_MAX_RESPONSE_CHARS"), DEFAULT_MAX_RESPONSE_CHARS
+        )
     )
+
+    resolved_workspace_root = (
+        args.workspace_root
+        if args.workspace_root is not None
+        else (os.environ.get("KG_MCP_WORKSPACE_ROOT") or None)
+    )
+
+    try:
+        mcp, ctx = create_server(
+            db_path=resolved_db_path,
+            layers=enabled_layers,
+            strict_types=strict_types,
+            log_path=resolved_log_path,
+            log_max_bytes=resolved_log_max_bytes,
+            log_backup_count=resolved_log_backup_count,
+            log_verbose=resolved_log_verbose,
+            workspace_root=resolved_workspace_root,
+            max_response_chars=resolved_max_response_chars,
+        )
+    except KGError as exc:
+        logger.error("kg-mcp failed to start: %s", exc)
+        sys.exit(2)
+    _log_startup_warnings(ctx.graph)
     try:
         mcp.run(transport="stdio")
     finally:
