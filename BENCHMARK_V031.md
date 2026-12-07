@@ -40,6 +40,7 @@ edit them by hand.
 | v0.3.0 bfs release default (frozen) | `v030_tier1.json` | 0.7562 | 0.1132 | 0.1100 | 0.354 | 0.6160 | 0.1473 | 0.0624 | 1044.87 |
 | v0.3.0 bfs release default (graphs_v029) | `v030_tier1_v029graphs.json` | 0.7701 | 0.1142 | 0.0977 | 0.394 | 0.6222 | 0.1478 | 0.0552 | 1108.15 |
 | v0.3.1 bfs release default (frozen) | `v031_tier1.json` | 0.7562 | 0.1132 | 0.1100 | 0.633 | 0.6160 | 0.1473 | 0.0624 | 1044.87 |
+| v0.3.2 bfs release default (frozen) | `v032_tier1.json` | 0.7562 | 0.1132 | 0.1100 | 0.178 | 0.6160 | 0.1473 | 0.0624 | 1044.87 |
 <!-- END GENERATED: tier1_table -->
 
 ## 3. Gates
@@ -59,6 +60,7 @@ edit them by hand.
 | v0.3.0 bfs release default (frozen) | FAIL (0.1100) | FAIL (1044.87) | PASS (0.1473) | PASS (0.1132) | FAIL (0.6160) | PASS (0.7562) | FAIL |
 | v0.3.0 bfs release default (graphs_v029) | FAIL (0.0977) | FAIL (1108.15) | PASS (0.1478) | PASS (0.1142) | PASS (0.6222) | PASS (0.7701) | FAIL |
 | v0.3.1 bfs release default (frozen) | FAIL (0.1100) | FAIL (1044.87) | PASS (0.1473) | PASS (0.1132) | FAIL (0.6160) | PASS (0.7562) | FAIL |
+| v0.3.2 bfs release default (frozen) | FAIL (0.1100) | FAIL (1044.87) | PASS (0.1473) | PASS (0.1132) | FAIL (0.6160) | PASS (0.7562) | FAIL |
 
 Configurations meeting all gates jointly: none.
 <!-- END GENERATED: gates -->
@@ -71,18 +73,21 @@ Configurations meeting all gates jointly: none.
 | `fastapi` | v0.2.3 (single sample, manifest.json) | 2883.990 (single sample) | 335.840 (single sample) | — | — |
 | `fastapi` | v0.3.0 (measured) | 274.170 (259.340–310.440) | 273.130 (250.580–347.710) | False | 0 / 0 |
 | `fastapi` | v0.3.1 (measured) | 291.830 (240.900–324.610) | 269.450 (268.570–365.970) | False | 0 / 0 |
+| `fastapi` | v0.3.2 (measured) | 82.660 (81.100–108.650) | 79.930 (74.200–110.580) | False | 0 / 0 |
 | `pytest` | v0.2.3 (single sample, manifest.json) | 7758.170 (single sample) | 872.360 (single sample) | — | — |
 | `pytest` | v0.3.0 (measured) | 688.660 (629.600–878.090) | 661.710 (645.660–761.810) | False | 0 / 0 |
 | `pytest` | v0.3.1 (measured) | 673.980 (659.370–828.930) | 651.260 (611.720–698.720) | False | 0 / 0 |
+| `pytest` | v0.3.2 (measured) | 233.580 (210.910–277.690) | 198.330 (197.420–221.260) | False | 0 / 0 |
 | `rich` | v0.2.3 (single sample, manifest.json) | 6418.460 (single sample) | 1260.440 (single sample) | — | — |
 | `rich` | v0.3.0 (measured) | 588.780 (571.600–679.220) | 557.650 (481.910–756.950) | False | 0 / 0 |
 | `rich` | v0.3.1 (measured) | 574.360 (543.480–720.790) | 522.760 (484.880–588.770) | False | 0 / 0 |
+| `rich` | v0.3.2 (measured) | 172.900 (167.640–243.120) | 159.840 (149.410–189.770) | False | 0 / 0 |
 
-| Repository | Cold median Δ (v0.3.0 (measured) → v0.3.1 (measured)) | Warm median Δ (v0.3.0 (measured) → v0.3.1 (measured)) |
+| Repository | Cold median Δ (v0.3.0 (measured) → v0.3.2 (measured)) | Warm median Δ (v0.3.0 (measured) → v0.3.2 (measured)) |
 | :--- | ---: | ---: |
-| `fastapi` | +6.44% | -1.35% |
-| `pytest` | -2.13% | -1.58% |
-| `rich` | -2.45% | -6.26% |
+| `fastapi` | -69.85% | -70.74% |
+| `pytest` | -66.08% | -70.03% |
+| `rich` | -70.63% | -71.34% |
 <!-- END GENERATED: sync_table -->
 
 Both versions build identical graphs on all three repositories and take the zero-clone,

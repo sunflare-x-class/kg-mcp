@@ -16,6 +16,7 @@ from kg_mcp.limits import (
 from kg_mcp.tools import (
     MCPServer,
     NodeIdParam,
+    PrefixParam,
     RelationListParam,
     ToolContext,
     check_metadata_size,
@@ -220,14 +221,27 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         sort_by: str = "id",
         include_parent: bool = True,
         limit: Annotated[int, Field(ge=1, le=200)] = 25,
+        relations: RelationListParam = None,
+        id_prefix: PrefixParam = None,
+        neighbor_prefix: PrefixParam = None,
+        include_description: bool = True,
     ) -> dict[str, Any]:
         """Search nodes by text and structural predicates, returning compact summaries with parent_id and total_degree.
 
         query matches against the FULL untruncated id, description, and metadata of every node
-        (only the returned description preview is truncated to 120 chars). include_parent=True
-        (default) returns each match's outgoing part_of parent_id directly. When count == total_matches,
-        all matching nodes are already returned—no query=None full scan or follow-up kg_get_node needed.
-        sort_by: one of 'id' (default), 'degree'.
+        (only the returned description preview is truncated to 120 chars when include_description=True).
+        include_parent=True (default) returns each match's outgoing part_of parent_id directly.
+        When count == total_matches, all matching nodes are already returned—no query=None full
+        scan or follow-up kg_get_node needed.
+        sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.
+        When relations or neighbor_prefix is set, degree counts (total_degree, in_degree,
+        out_degree) are scoped to those relations and neighbors matching neighbor_prefix.
+        min_degree/max_degree filter on in_degree (when sort_by='in_degree'), out_degree (when
+        sort_by='out_degree'), or total_degree otherwise. Pass include_description=False on large
+        inventories to omit description previews.
+        For hub/coupling audits, pass relations=['depends_on'], id_prefix, optional neighbor_prefix,
+        and sort_by='in_degree' or 'out_degree' with limit=5 to get exact top-K hubs in a single
+        call (no bulk limit=200 scan or per-node kg_get_node loop needed).
         """
         results = ctx.graph.search_nodes(
             query=query,
@@ -239,5 +253,9 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             sort_by=sort_by,  # type: ignore[arg-type]
             include_parent=include_parent,
             limit=limit,
+            relations=relations,
+            id_prefix=id_prefix,
+            neighbor_prefix=neighbor_prefix,
+            include_description=include_description,
         )
         return {"ok": True, **results}

@@ -21,7 +21,7 @@ fi
 if [ -n "$STAGED_PY" ]; then
     DB_PATH="${KG_MCP_DB_PATH:-self_audit_graph.json}"
 
-    if ! "$PYTHON_BIN" -m kg_mcp.ast_sync --root "$REPO_ROOT" --db-path "$DB_PATH" --exclude-dir benchmarks --prune --strict-types >/dev/null; then
+    if ! "$PYTHON_BIN" -m kg_mcp.ast_sync --root "$REPO_ROOT" --db-path "$DB_PATH" --exclude-dir benchmarks --exclude-dir .claude --prune --strict-types >/dev/null; then
         echo "kg-mcp pre-commit error: Python AST auto-sync failed for '$DB_PATH'. Commit aborted." >&2
         exit 1
     fi

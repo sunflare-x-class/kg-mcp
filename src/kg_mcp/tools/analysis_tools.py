@@ -6,10 +6,11 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from kg_mcp.limits import MAX_SUBSET_NODES
+from kg_mcp.limits import MAX_HOPS, MAX_SUBSET_NODES
 from kg_mcp.tools import (
     MCPServer,
     NodeIdParam,
+    PrefixParam,
     RelationListParam,
     ToolContext,
     guarded_tool,
@@ -31,17 +32,29 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         When subset_nodes is provided, computes the topological order on the FULL relation layer
         first and filters to subset_nodes, strictly preserving ALL transitive dependencies across
-        omitted intermediate nodes (no follow-up kg_get_descendants checks needed).
+        omitted intermediate nodes (no follow-up kg_get_descendants checks needed). If AST sync
+        recorded circular dependencies as related_to (reason='cycle_fallback') edges for
+        relation, recorded_cycles_detected=True, cycle_fallback_edges, and cycle_groups are
+        automatically included in the response (no separate scan of related_to needed).
         """
-        order = ctx.graph.topological_sort(relation, subset_nodes=subset_nodes)
-        spec = ctx.graph.registry.get_relation(relation)
-        return {
+        with ctx.graph.lock:
+            order = ctx.graph.topological_sort(relation, subset_nodes=subset_nodes)
+            spec = ctx.graph.registry.get_relation(relation)
+            cycle_info = ctx.graph.get_cycle_fallback_analysis(
+                relation, subset_nodes=subset_nodes
+            )
+        payload: dict[str, Any] = {
             "ok": True,
             "relation": relation,
             "topological_direction": spec.topological_direction.value,
             "order": order,
             "count": len(order),
         }
+        if cycle_info["cycle_fallback_edges"]:
+            payload["recorded_cycles_detected"] = True
+            payload["cycle_fallback_edges"] = cycle_info["cycle_fallback_edges"]
+            payload["cycle_groups"] = cycle_info["cycle_groups"]
+        return payload
 
     @mcp.tool()
     @instrument_tool(ctx)
@@ -83,21 +96,35 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_analyze_blast_radius(node_id: NodeIdParam, compact: bool = True) -> dict[str, Any]:
-        """Analyze complete transitive downstream impact if node_id changes across depends_on, calls, and inherits_from.
+    def kg_analyze_blast_radius(
+        node_id: NodeIdParam,
+        compact: bool = True,
+        relations: RelationListParam = None,
+        id_prefix: PrefixParam = None,
+        max_hops: Annotated[int, Field(ge=1, le=MAX_HOPS)] | None = None,
+    ) -> dict[str, Any]:
+        """Analyze transitive downstream impact if node_id changes across depends_on, calls, and inherits_from.
 
-        Directly resolves node_id and computes the full transitive closure across all active impact
-        relations (no follow-up kg_get_ancestors, kg_search_nodes, or kg_list_schema needed).
+        Directly resolves node_id and computes the transitive closure across active impact
+        relations (or the explicit relations subset; no follow-up kg_get_ancestors, kg_search_nodes,
+        or kg_list_schema needed). Pass id_prefix to scope affected callers (e.g. 'pkg/' to
+        exclude tests/) and max_hops (1-32) to cap traversal depth (returns max_hops_reached).
         compact=True (default) returns concise affected_by_hop entries with each node's id, type, and relations.
         """
-        report = ctx.graph.analyze_blast_radius(node_id, compact=compact)
+        report = ctx.graph.analyze_blast_radius(
+            node_id,
+            compact=compact,
+            relations=relations,
+            id_prefix=id_prefix,
+            max_hops=max_hops,
+        )
         return {"ok": True, **report}
 
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_graph_stats() -> dict[str, Any]:
-        """Return node counts by type, edge counts by relation, and orphan node IDs."""
+        """Return node counts by type, edge counts by relation, orphan node IDs, and cycle_fallback_edges_by_relation when present."""
         stats = ctx.graph.graph_stats()
         return {"ok": True, **stats}
 
@@ -110,7 +137,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         relations: RelationListParam = None,
         exclude_relations: RelationListParam = None,
         direction: str = "outgoing",
-        max_hops: Annotated[int, Field(ge=0, le=32)] = 6,
+        max_hops: Annotated[int, Field(ge=0, le=MAX_HOPS)] = 6,
         max_paths: Annotated[int, Field(ge=1, le=20)] = 3,
     ) -> dict[str, Any]:
         """Find deterministic shortest simple path(s) between source and target in a single call.

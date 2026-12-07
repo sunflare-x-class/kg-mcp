@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import functools
 import heapq
+import json
 import math
 import re
 import threading
@@ -447,6 +448,26 @@ class LayeredKnowledgeGraph:
         return updated
 
     @staticmethod
+    def _validate_no_control_chars(value: str, field_name: str = "node_id") -> None:
+        if CONTROL_CHAR_RE.search(value):
+            raise GraphValidationError(
+                f"{field_name} must not contain control characters (newline, tab, etc.)."
+            )
+
+    @classmethod
+    def _normalize_prefix(cls, raw: str, field_name: str = "prefix") -> str:
+        """Normalize a path/ID prefix while preserving an explicit trailing '/'."""
+        if not isinstance(raw, str):
+            raise GraphValidationError(f"{field_name} must be a non-empty string.")
+        cls._validate_no_control_chars(raw, field_name)
+        norm = re.sub(r"/+", "/", raw.strip().replace("\\", "/"))
+        while norm.startswith("./"):
+            norm = norm[2:]
+        if not norm:
+            raise GraphValidationError(f"{field_name} must be a non-empty string.")
+        return norm
+
+    @staticmethod
     def _flatten_metadata_values(value: Any) -> list[str]:
         if isinstance(value, dict):
             parts: list[str] = []
@@ -462,6 +483,28 @@ class LayeredKnowledgeGraph:
             return []
         return [str(value)]
 
+    def _scoped_node_degrees(
+        self,
+        node_id: str,
+        degree_rels: list[str],
+        neighbor_prefix: str | None,
+    ) -> tuple[int, int]:
+        """Return (in_degree, out_degree) across degree_rels, optionally filtered by neighbor_prefix."""
+        in_deg = 0
+        out_deg = 0
+        for rel in degree_rels:
+            inc = self._incoming.get(rel, {}).get(node_id, ())
+            out = self._outgoing.get(rel, {}).get(node_id, ())
+            if neighbor_prefix is None:
+                in_deg += len(inc)
+                out_deg += len(out)
+            else:
+                if inc:
+                    in_deg += sum(1 for nbr in inc if nbr.startswith(neighbor_prefix))
+                if out:
+                    out_deg += sum(1 for nbr in out if nbr.startswith(neighbor_prefix))
+        return in_deg, out_deg
+
     @_synchronized
     def search_nodes(
         self,
@@ -471,16 +514,21 @@ class LayeredKnowledgeGraph:
         missing_relation: str | None = None,
         min_degree: int | None = None,
         max_degree: int | None = None,
-        sort_by: Literal["id", "degree"] = "id",
+        sort_by: Literal["id", "degree", "in_degree", "out_degree"] = "id",
         include_parent: bool = True,
         limit: int = 25,
+        *,
+        relations: list[str] | None = None,
+        id_prefix: str | None = None,
+        neighbor_prefix: str | None = None,
+        include_description: bool = True,
     ) -> dict[str, Any]:
-        """Search nodes with text matching, structural predicates, and compact summary results."""
+        """Search nodes with text matching, structural predicates, and scoped directional ranking."""
         if limit < 1:
             raise GraphValidationError("limit must be >= 1.")
-        if sort_by not in ("id", "degree"):
+        if sort_by not in ("id", "degree", "in_degree", "out_degree"):
             raise GraphValidationError(
-                f"Invalid sort_by '{sort_by}'. Must be one of: id, degree."
+                f"Invalid sort_by '{sort_by}'. Must be one of: id, degree, in_degree, out_degree."
             )
         if min_degree is not None and min_degree < 0:
             raise GraphValidationError("min_degree must be >= 0.")
@@ -500,14 +548,33 @@ class LayeredKnowledgeGraph:
             else None
         )
 
+        if relations is None:
+            degree_rels = [spec.name for spec in self.registry.active_relations()]
+        else:
+            if not relations:
+                raise GraphValidationError("relations cannot be empty when specified.")
+            degree_rels = list(
+                dict.fromkeys(self.registry.get_relation(rel).name for rel in relations)
+            )
+
+        norm_id_prefix = (
+            self._normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
+        )
+        norm_neighbor_prefix = (
+            self._normalize_prefix(neighbor_prefix, "neighbor_prefix")
+            if neighbor_prefix is not None
+            else None
+        )
+
         resolved_type = self._parse_node_type(node_type) if node_type is not None else None
         needle = query.strip().lower() if query is not None else ""
-        active_rels = [spec.name for spec in self.registry.active_relations()]
         part_of_out = self._outgoing.get("part_of", {})
 
-        matched: list[tuple[Node, int]] = []
+        matched: list[tuple[Node, int, int, int]] = []
         for node in self.list_nodes():
             if resolved_type is not None and node.type != resolved_type:
+                continue
+            if norm_id_prefix is not None and not node.id.startswith(norm_id_prefix):
                 continue
             if has_rel_name is not None:
                 if not (
@@ -522,10 +589,18 @@ class LayeredKnowledgeGraph:
                 ):
                     continue
 
-            total_deg = self._active_layer_degree(node.id, active_rels)
-            if min_degree is not None and total_deg < min_degree:
+            in_deg, out_deg = self._scoped_node_degrees(
+                node.id, degree_rels, norm_neighbor_prefix
+            )
+            total_deg = in_deg + out_deg
+            metric_deg = (
+                in_deg
+                if sort_by == "in_degree"
+                else (out_deg if sort_by == "out_degree" else total_deg)
+            )
+            if min_degree is not None and metric_deg < min_degree:
                 continue
-            if max_degree is not None and total_deg > max_degree:
+            if max_degree is not None and metric_deg > max_degree:
                 continue
 
             if needle:
@@ -536,32 +611,51 @@ class LayeredKnowledgeGraph:
                 ]
                 if not any(needle in text for text in haystacks):
                     continue
-            matched.append((node, total_deg))
+            matched.append((node, total_deg, in_deg, out_deg))
 
         if sort_by == "degree":
-            matched.sort(key=lambda pair: (-pair[1], pair[0].id))
+            matched.sort(key=lambda item: (-item[1], item[0].id))
+        elif sort_by == "in_degree":
+            matched.sort(key=lambda item: (-item[2], item[0].id))
+        elif sort_by == "out_degree":
+            matched.sort(key=lambda item: (-item[3], item[0].id))
+
+        include_directional = (
+            sort_by in ("in_degree", "out_degree")
+            or relations is not None
+            or neighbor_prefix is not None
+        )
 
         capped = matched[:limit]
         compact_matches: list[dict[str, Any]] = []
-        for node, total_deg in capped:
-            desc = node.description
-            if len(desc) > 120:
-                desc = desc[:117] + "..."
+        for node, total_deg, in_deg, out_deg in capped:
             item: dict[str, Any] = {
                 "id": node.id,
                 "type": node.type.value,
                 "total_degree": total_deg,
-                "description": desc,
             }
+            if include_directional:
+                item["in_degree"] = in_deg
+                item["out_degree"] = out_deg
+            if include_description:
+                item["description"] = _md_single_line(node.description, DESC_PREVIEW_CHARS)
             if include_parent:
                 item["parent_id"] = min(part_of_out.get(node.id, ()), default=None)
             compact_matches.append(item)
 
-        return {
+        result: dict[str, Any] = {
             "matches": compact_matches,
             "count": len(compact_matches),
             "total_matches": len(matched),
         }
+        if include_directional:
+            result["degree_scope"] = {
+                "relations": degree_rels,
+                "id_prefix": norm_id_prefix,
+                "neighbor_prefix": norm_neighbor_prefix,
+                "sort_by": sort_by,
+            }
+        return result
 
     @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
@@ -1330,6 +1424,126 @@ class LayeredKnowledgeGraph:
         return [*scoped, *missing_isolated]
 
     @_synchronized
+    def get_cycle_fallback_analysis(
+        self,
+        relation: str,
+        subset_nodes: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Detect strongly connected cycles combining ``relation`` and its ``cycle_fallback`` edges."""
+        spec = self.registry.get_relation(relation)
+        subset_ids: set[str] | None = None
+        if subset_nodes is not None:
+            subset_ids = {self.get_node(nid).id for nid in subset_nodes}
+            if not subset_ids:
+                return {"cycle_fallback_edges": [], "cycle_groups": []}
+
+        if not self.registry.is_relation_active("related_to"):
+            return {"cycle_fallback_edges": [], "cycle_groups": []}
+
+        fallback_pairs: list[tuple[str, str]] = []
+        for src, targets in self._outgoing.get("related_to", {}).items():
+            for tgt in targets:
+                edge = self._edges[(src, tgt, "related_to")]
+                if (
+                    edge.metadata.get("reason") == "cycle_fallback"
+                    and edge.metadata.get("original_relation") == spec.name
+                ):
+                    fallback_pairs.append((src, tgt))
+
+        if not fallback_pairs:
+            return {"cycle_fallback_edges": [], "cycle_groups": []}
+
+        adj_sets: dict[str, set[str]] = defaultdict(set)
+        for src, targets in self._outgoing.get(spec.name, {}).items():
+            if targets:
+                adj_sets[src].update(targets)
+        for src, tgt in fallback_pairs:
+            adj_sets[src].add(tgt)
+
+        all_nodes = sorted(set(adj_sets.keys()) | {t for tgts in adj_sets.values() for t in tgts})
+        adj = {u: sorted(tgts) for u, tgts in adj_sets.items()}
+
+        # Iterative Tarjan's SCC over the combined graph (RecursionError-proof on deep graphs).
+        index_counter = 0
+        indices: dict[str, int] = {}
+        lowlink: dict[str, int] = {}
+        on_stack: set[str] = set()
+        tarjan_stack: list[str] = []
+        sccs: list[list[str]] = []
+
+        for start in all_nodes:
+            if start in indices:
+                continue
+            indices[start] = lowlink[start] = index_counter
+            index_counter += 1
+            tarjan_stack.append(start)
+            on_stack.add(start)
+            call_stack: list[list[Any]] = [[start, 0]]
+
+            while call_stack:
+                frame = call_stack[-1]
+                v: str = frame[0]
+                idx: int = frame[1]
+                nbrs = adj.get(v, ())
+                if idx < len(nbrs):
+                    frame[1] = idx + 1
+                    w = nbrs[idx]
+                    if w not in indices:
+                        indices[w] = lowlink[w] = index_counter
+                        index_counter += 1
+                        tarjan_stack.append(w)
+                        on_stack.add(w)
+                        call_stack.append([w, 0])
+                    elif w in on_stack and indices[w] < lowlink[v]:
+                        lowlink[v] = indices[w]
+                else:
+                    call_stack.pop()
+                    if lowlink[v] == indices[v]:
+                        comp: list[str] = []
+                        while True:
+                            w = tarjan_stack.pop()
+                            on_stack.remove(w)
+                            comp.append(w)
+                            if w == v:
+                                break
+                        if len(comp) >= 2 or (len(comp) == 1 and v in adj_sets.get(v, ())):
+                            comp.sort()
+                            sccs.append(comp)
+                    if call_stack:
+                        parent: str = call_stack[-1][0]
+                        if lowlink[v] < lowlink[parent]:
+                            lowlink[parent] = lowlink[v]
+
+        sccs.sort(key=lambda comp: (comp[0], len(comp)))
+        if subset_ids is not None:
+            matched_sccs = [
+                comp
+                for comp in sccs
+                if (len(comp) >= 2 and len(set(comp) & subset_ids) >= 2)
+                or (len(comp) == 1 and comp[0] in subset_ids)
+            ]
+        else:
+            matched_sccs = sccs
+
+        node_to_scc_idx = {nid: idx for idx, comp in enumerate(matched_sccs) for nid in comp}
+        matched_fb_edges: list[dict[str, str]] = []
+        fallback_scc_indices: set[int] = set()
+        for src, tgt in sorted(fallback_pairs):
+            scc_idx = node_to_scc_idx.get(src)
+            if scc_idx is not None and scc_idx == node_to_scc_idx.get(tgt):
+                fallback_scc_indices.add(scc_idx)
+                matched_fb_edges.append(
+                    {"source": src, "target": tgt, "original_relation": spec.name}
+                )
+        cycle_groups = [
+            comp for idx, comp in enumerate(matched_sccs) if idx in fallback_scc_indices
+        ]
+        return {
+            "cycle_fallback_edges": matched_fb_edges,
+            "cycle_groups": cycle_groups,
+        }
+
+    @_synchronized
     def get_ancestors(self, node_id: str, relation: str) -> list[str]:
         """Return all nodes with a directed path into node_id within relation."""
         resolved_id = self.get_node(node_id).id
@@ -1434,9 +1648,9 @@ class LayeredKnowledgeGraph:
                     deg += len(self._incoming.get(rel, {}).get(node_id, ()))
             return deg
 
-        def _check_reverse_reachable() -> bool:
+        def _check_reverse_reachable() -> tuple[bool, set[str]]:
             if direction not in ("outgoing", "incoming") or max_hops <= 0 or not selected_relations:
-                return False
+                return False, {src_id}
             rev_dir: Literal["outgoing", "incoming"] = (
                 "incoming" if direction == "outgoing" else "outgoing"
             )
@@ -1454,13 +1668,15 @@ class LayeredKnowledgeGraph:
                     )
                     for nxt in nbrs:
                         if nxt == tgt_id:
-                            return True
+                            seen.add(nxt)
+                            return True, seen
                         if nxt not in seen:
                             seen.add(nxt)
                             q.append((nxt, d + 1))
-            return False
+            return False, seen
 
-        def _unreachable_payload(visited_count: int, exhausted: bool) -> dict[str, Any]:
+        def _unreachable_payload(visited_nodes: set[str], exhausted: bool) -> dict[str, Any]:
+            visited_count = len(visited_nodes)
             src_deg = _directed_deg(src_id, direction)
             tgt_dir: Literal["outgoing", "incoming", "both"] = (
                 "incoming"
@@ -1468,7 +1684,7 @@ class LayeredKnowledgeGraph:
                 else ("outgoing" if direction == "incoming" else "both")
             )
             tgt_deg = _directed_deg(tgt_id, tgt_dir)
-            rev_ok = _check_reverse_reachable()
+            rev_ok, rev_visited = _check_reverse_reachable()
             if exhausted:
                 diag = (
                     f"Both nodes exist; BFS exhausted {visited_count} reachable nodes (no path)."
@@ -1477,7 +1693,37 @@ class LayeredKnowledgeGraph:
                 diag = f"Both nodes exist; no path within max_hops={max_hops} (not exhausted)."
             if rev_ok:
                 diag = f"{diag[:-1]}; reverse path exists."
-            return {
+
+            visited_scope = visited_nodes | rev_visited
+            selected_set = set(selected_relations)
+            fallback_in_scope = 0
+            fallback_rels: set[str] = set()
+            if (
+                "related_to" not in selected_set
+                and selected_set
+                and self.registry.is_relation_active("related_to")
+            ):
+                for fb_src, targets in self._outgoing.get("related_to", {}).items():
+                    for fb_tgt in targets:
+                        if fb_src not in visited_scope and fb_tgt not in visited_scope:
+                            continue
+                        edge = self._edges[(fb_src, fb_tgt, "related_to")]
+                        if edge.metadata.get("reason") != "cycle_fallback":
+                            continue
+                        orig_rel = edge.metadata.get("original_relation")
+                        if orig_rel in selected_set:
+                            fallback_in_scope += 1
+                            fallback_rels.add(orig_rel)
+
+            if fallback_in_scope > 0:
+                diag = (
+                    f"{diag} Note: {', '.join(sorted(fallback_rels))} is acyclic and "
+                    f"{fallback_in_scope} cycle-closing edge(s) in scope are stored on "
+                    f"related_to (reason='cycle_fallback'); retry with "
+                    f"relations={json.dumps([*selected_relations, 'related_to'])}."
+                )
+
+            payload: dict[str, Any] = {
                 "found": False,
                 "source": src_id,
                 "target": tgt_id,
@@ -1492,13 +1738,16 @@ class LayeredKnowledgeGraph:
                 "reverse_reachable": rev_ok,
                 "diagnostic": diag,
             }
+            if fallback_in_scope > 0:
+                payload["cycle_fallback_edges_in_scope"] = fallback_in_scope
+            return payload
 
         if not selected_relations:
-            return _unreachable_payload(visited_count=1, exhausted=True)
+            return _unreachable_payload(visited_nodes={src_id}, exhausted=True)
 
         if max_hops == 0:
             has_unvisited = any(v != src_id for v in _transitions(src_id))
-            return _unreachable_payload(visited_count=1, exhausted=not has_unvisited)
+            return _unreachable_payload(visited_nodes={src_id}, exhausted=not has_unvisited)
 
         dist: dict[str, int] = {src_id: 0}
         adj_cache: dict[str, dict[str, list[tuple[str, str, str]]]] = {}
@@ -1530,7 +1779,7 @@ class LayeredKnowledgeGraph:
                 any(v not in dist for v in _transitions(u))
                 for u in nodes_by_depth.get(max_hops, ())
             )
-            return _unreachable_payload(visited_count=len(dist), exhausted=not hit_boundary)
+            return _unreachable_payload(visited_nodes=set(dist.keys()), exhausted=not hit_boundary)
 
         # Prune backward from target so every DAG branch reaches tgt_id in shortest_hops.
         valid_nodes: set[str] = {tgt_id}
@@ -1779,12 +2028,31 @@ class LayeredKnowledgeGraph:
         self,
         node_id: str,
         compact: bool = True,
+        *,
+        relations: list[str] | None = None,
+        id_prefix: str | None = None,
+        max_hops: int | None = None,
     ) -> dict[str, Any]:
-        """Find all nodes impacted if node_id changes across depends_on, calls, and inherits_from."""
+        """Find all nodes impacted if node_id changes, optionally scoped by relations, id_prefix, and max_hops."""
         resolved_id = self.get_node(node_id).id
-        active_impact = [
-            rel for rel in self.IMPACT_RELATIONS if self.registry.is_relation_active(rel)
-        ]
+        if relations is None:
+            active_impact = [
+                rel for rel in self.IMPACT_RELATIONS if self.registry.is_relation_active(rel)
+            ]
+        else:
+            if not relations:
+                raise GraphValidationError("relations cannot be empty when specified.")
+            active_impact = list(
+                dict.fromkeys(self.registry.get_relation(rel).name for rel in relations)
+            )
+
+        norm_id_prefix = (
+            self._normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
+        )
+        if max_hops is not None and (
+            isinstance(max_hops, bool) or not isinstance(max_hops, int) or max_hops < 1
+        ):
+            raise GraphValidationError("max_hops must be an integer >= 1 when specified.")
 
         distances: dict[str, int] = {resolved_id: 0}
         via_edges: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1793,16 +2061,39 @@ class LayeredKnowledgeGraph:
 
         while queue:
             current = queue.popleft()
+            if max_hops is not None and distances[current] >= max_hops:
+                continue
             next_hop = distances[current] + 1
             for rel in active_impact:
                 for caller in sorted(self._incoming.get(rel, {}).get(current, ())):
                     if caller == resolved_id:
+                        continue
+                    if norm_id_prefix is not None and not caller.startswith(norm_id_prefix):
                         continue
                     via_edges[caller].append({"relation": rel, "via": current})
                     counts_by_relation[rel] += 1
                     if caller not in distances:
                         distances[caller] = next_hop
                         queue.append(caller)
+
+        max_hops_reached = False
+        if max_hops is not None:
+            for current, hop in distances.items():
+                if hop != max_hops:
+                    continue
+                for rel in active_impact:
+                    for caller in self._incoming.get(rel, {}).get(current, ()):
+                        if caller == resolved_id:
+                            continue
+                        if norm_id_prefix is not None and not caller.startswith(norm_id_prefix):
+                            continue
+                        if caller not in distances:
+                            max_hops_reached = True
+                            break
+                    if max_hops_reached:
+                        break
+                if max_hops_reached:
+                    break
 
         affected_ids = sorted(
             (nid for nid in distances if nid != resolved_id),
@@ -1817,6 +2108,11 @@ class LayeredKnowledgeGraph:
             "transitive_impacts": [nid for nid in affected_ids if distances[nid] >= 2],
             "counts_by_relation": counts_by_relation,
         }
+        if norm_id_prefix is not None:
+            result["id_prefix"] = norm_id_prefix
+        if max_hops is not None:
+            result["max_hops"] = max_hops
+            result["max_hops_reached"] = max_hops_reached
         if compact:
             affected_by_hop: dict[str, list[dict[str, Any]]] = {}
             for nid in affected_ids:
@@ -2301,4 +2597,17 @@ class LayeredKnowledgeGraph:
                 "count": len(self._strict_violations),
                 "examples": examples,
             }
+        if self.registry.is_relation_active("related_to"):
+            cycle_fb_by_rel: dict[str, int] = {}
+            for src, targets in self._outgoing.get("related_to", {}).items():
+                for tgt in targets:
+                    edge = self._edges[(src, tgt, "related_to")]
+                    if edge.metadata.get("reason") == "cycle_fallback":
+                        raw_orig = edge.metadata.get("original_relation")
+                        orig_rel = (
+                            raw_orig if isinstance(raw_orig, str) and raw_orig else "unknown"
+                        )
+                        cycle_fb_by_rel[orig_rel] = cycle_fb_by_rel.get(orig_rel, 0) + 1
+            if cycle_fb_by_rel:
+                stats["cycle_fallback_edges_by_relation"] = dict(sorted(cycle_fb_by_rel.items()))
         return stats

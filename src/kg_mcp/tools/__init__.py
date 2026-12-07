@@ -50,6 +50,8 @@ logger = logging.getLogger("kg_mcp")
 
 #: Node-ID tool parameter: non-empty, at most MAX_NODE_ID_CHARS characters.
 NodeIdParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)]
+#: Optional path/ID prefix tool parameter, non-empty and at most MAX_NODE_ID_CHARS characters.
+PrefixParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)] | None
 #: Optional relation-name list tool parameter, at most MAX_RELATION_LIST_ITEMS entries.
 RelationListParam = Annotated[list[str], Field(max_length=MAX_RELATION_LIST_ITEMS)] | None
 
@@ -270,6 +272,7 @@ __all__ = [
     "KGError",
     "MCPServer",
     "NodeIdParam",
+    "PrefixParam",
     "RelationListParam",
     "ToolContext",
     "apply_response_budget",

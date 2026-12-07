@@ -11,7 +11,8 @@
     {"label": "v0.2.9-B affinity alpha=1.00, cycle_fallback_weight=0.5 (graphs_v029; engine-only, not reachable through MCP)", "file": "benchmarks/results/v029_stepB.json", "variant": "affinity_a100_cf05", "config_key": "no_part_of"},
     {"label": "v0.3.0 bfs release default (frozen)", "file": "benchmarks/results/v030_tier1.json", "config_key": "no_part_of"},
     {"label": "v0.3.0 bfs release default (graphs_v029)", "file": "benchmarks/results/v030_tier1_v029graphs.json", "config_key": "no_part_of"},
-    {"label": "v0.3.1 bfs release default (frozen)", "file": "benchmarks/results/v031_tier1.json", "config_key": "no_part_of"}
+    {"label": "v0.3.1 bfs release default (frozen)", "file": "benchmarks/results/v031_tier1.json", "config_key": "no_part_of"},
+    {"label": "v0.3.2 bfs release default (frozen)", "file": "benchmarks/results/v032_tier1.json", "config_key": "no_part_of"}
   ],
   "gates": {
     "hub_pollution_rate_k25": ["<=", 0.066],
@@ -38,7 +39,8 @@
   "sync": [
     {"label": "v0.2.3 (single sample, manifest.json)", "file": "benchmarks/manifest.json", "kind": "manifest", "measured": false},
     {"label": "v0.3.0 (measured)", "file": "benchmarks/results/v030_sync_measured.json", "kind": "bench_sync", "measured": true},
-    {"label": "v0.3.1 (measured)", "file": "benchmarks/results/v031_sync.json", "kind": "bench_sync", "measured": true}
+    {"label": "v0.3.1 (measured)", "file": "benchmarks/results/v031_sync.json", "kind": "bench_sync", "measured": true},
+    {"label": "v0.3.2 (measured)", "file": "benchmarks/results/v032_sync.json", "kind": "bench_sync", "measured": true}
   ],
   "targets": [
     {

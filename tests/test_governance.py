@@ -91,6 +91,16 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
     tools = _tools(mcp)
     assert _prop(tools["kg_search_nodes"], "limit")["maximum"] == 200
+    assert _prop(tools["kg_search_nodes"], "relations")["maxItems"] == 32
+    assert _prop(tools["kg_search_nodes"], "id_prefix")["minLength"] == 1
+    assert _prop(tools["kg_search_nodes"], "id_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["minLength"] == 1
+    assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_analyze_blast_radius"], "relations")["maxItems"] == 32
+    assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["minLength"] == 1
+    assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["minimum"] == 1
+    assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["maximum"] == 32
     assert _prop(tools["kg_get_node"], "edge_limit")["maximum"] == 1000
     assert _prop(tools["kg_find_path"], "max_paths")["maximum"] == 20
     assert _prop(tools["kg_find_path"], "max_hops")["maximum"] == 32
@@ -527,8 +537,8 @@ def test_mode_parameter_docstrings_enumerate_values(tmp_path: Path) -> None:
             {"summary", "limited", "full"},
         ),
         ("kg_search_nodes", "sort_by"): (
-            "sort_by: one of 'id' (default), 'degree'.",
-            {"id", "degree"},
+            "sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.",
+            {"id", "degree", "in_degree", "out_degree"},
         ),
         ("kg_find_path", "direction"): (
             "direction: one of 'outgoing' (default), 'incoming', 'both'.",
