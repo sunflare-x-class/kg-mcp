@@ -339,7 +339,7 @@ class SymbolReader:
     # -- reading ----------------------------------------------------------------------------
 
     def read_file(self, rel: str, path: Path) -> tuple[FileIndex, list[str]]:
-        """Index and source lines of one file (raises GraphValidationError if unparsable)."""
+        """Index and source lines of one file (``index.error`` is set if unparsable)."""
         index, data = self.cache.load(rel, path)
         if data is None:
             data = path.read_bytes()

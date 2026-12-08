@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -688,6 +689,7 @@ def test_analyze_blast_radius_scoped_relations_prefix_and_max_hops() -> None:
 def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> None:
     async def _run() -> None:
         db_path = tmp_path / "v032_live.json"
+        src_dir = str(Path(__file__).resolve().parents[1] / "src")
         params = StdioServerParameters(
             command=sys.executable,
             args=[
@@ -699,12 +701,13 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                 str(tmp_path),
             ],
             cwd=str(tmp_path),
+            env={**os.environ, "PYTHONPATH": src_dir},
         )
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools_resp = await session.list_tools()
-                assert len(tools_resp.tools) == 19
+                assert len(tools_resp.tools) == 20
 
                 await session.call_tool(
                     "kg_upsert_batch",
@@ -741,11 +744,25 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                 fp = _payload(
                     await session.call_tool(
                         "kg_find_path",
-                        {"source": "pkg/b.py", "target": "pkg/a.py", "relations": ["depends_on"]},
+                        {
+                            "source": "pkg/b.py",
+                            "target": "pkg/a.py",
+                            "relations": ["depends_on"],
+                            "include_cycle_fallback": False,
+                        },
                     )
                 )
                 assert fp["found"] is False
                 assert fp["cycle_fallback_edges_in_scope"] == 1
+
+                fp_default = _payload(
+                    await session.call_tool(
+                        "kg_find_path",
+                        {"source": "pkg/b.py", "target": "pkg/a.py", "relations": ["depends_on"]},
+                    )
+                )
+                assert fp_default["found"] is True
+                assert fp_default["cycle_fallback_edges_used"] == 1
 
                 hubs = _payload(
                     await session.call_tool(
@@ -762,7 +779,8 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                     )
                 )
                 assert hubs["matches"][0]["id"] == "pkg/a.py"
-                assert hubs["matches"][0]["in_degree"] == 1
+                assert hubs["matches"][0]["in_degree"] == 2
+                assert hubs["matches"][0]["cycle_fallback_in_degree"] == 1
                 assert "description" not in hubs["matches"][0]
 
                 blast = _payload(

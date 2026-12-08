@@ -27,12 +27,13 @@ def _server(tmp_path: Path, **kwargs: Any) -> tuple[Any, Any]:
 
 def _live_instructions(tmp_path: Path, *extra: str) -> str | None:
     async def _run() -> str | None:
+        src_dir = str(Path(__file__).resolve().parents[1] / "src")
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "kg_mcp.server", "--db-path", str(tmp_path / "live.json"),
                   "--workspace-root", str(tmp_path), *extra],
             cwd=str(tmp_path),
-            env=dict(os.environ),
+            env={**os.environ, "PYTHONPATH": src_dir},
         )
         async with stdio_client(params) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:

@@ -104,11 +104,12 @@ def _live_session(
     call_all: bool = False,
 ) -> tuple[set[str], dict[str, Any]]:
     async def _run() -> tuple[set[str], dict[str, Any]]:
+        src_dir = str(Path(__file__).resolve().parents[1] / "src")
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "kg_mcp.server", "--workspace-root", str(tmp_path), *args],
             cwd=str(tmp_path),
-            env={**os.environ, **(env or {})},
+            env={**os.environ, "PYTHONPATH": src_dir, **(env or {})},
         )
         results: dict[str, Any] = {}
         async with stdio_client(params) as (read_stream, write_stream):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -184,6 +185,7 @@ def test_all_twelve_tools_and_auto_persistence(tmp_path: Path) -> None:
 def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
     async def _run() -> None:
         db_path = tmp_path / "stdio_graph.json"
+        src_dir = str(Path(__file__).resolve().parents[1] / "src")
         server_params = StdioServerParameters(
             command=sys.executable,
             args=[
@@ -194,6 +196,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                 "--layers",
                 "structural,dependency",
             ],
+            env={**os.environ, "PYTHONPATH": src_dir},
         )
 
         async with stdio_client(server_params) as (read, write):
@@ -222,9 +225,10 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_export_context",
                     "kg_sync_python_ast",
                     "kg_relink_node",
+                    "kg_read_symbol",
                 }
                 assert tool_names == expected_tools
-                assert len(tool_names) == 19
+                assert len(tool_names) == 20
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]
