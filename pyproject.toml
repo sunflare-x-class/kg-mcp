@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kg-mcp"
-version = "0.3.2"
+version = "0.3.3"
 description = "Modular, local-first Layered Knowledge Graph MCP server with per-relationship-layer acyclicity"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,6 +23,9 @@ kg-mcp = "kg_mcp.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+kg_mcp = ["skills/kg-mcp/SKILL.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

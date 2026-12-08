@@ -24,6 +24,7 @@ from kg_mcp.telemetry import (
     TelemetryLogger,
 )
 from kg_mcp.guidance import build_instructions
+from kg_mcp.skill_cli import bundled_skill_text
 from kg_mcp.tools import MCPServer, ToolContext, compact_tool_schemas
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
@@ -130,8 +131,19 @@ def create_server(
     if read_only:
         logger.info("Read-only mode: mutating and sync tools are not registered.")
     compact_tool_schemas(mcp)
-
+    _register_guide_prompt(mcp)
     return mcp, ctx
+
+
+def _register_guide_prompt(mcp: MCPServer) -> None:
+    """Expose the bundled SKILL.md as the ``kg_mcp_guide`` MCP prompt (no tool-schema cost)."""
+
+    @mcp.prompt(
+        "kg_mcp_guide",
+        description="How to answer codebase-structure questions with the kg-mcp tools.",
+    )
+    def kg_mcp_guide() -> str:
+        return bundled_skill_text()
 
 
 def _clamp_max_response_chars(value: int) -> int:
@@ -190,6 +202,10 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="kg-mcp",
         description="Modular Layered Knowledge Graph MCP server (stdio transport).",
+        epilog=(
+            "Agent skill: 'kg-mcp skill print|install|status|uninstall' manages the bundled "
+            "SKILL.md (see 'kg-mcp skill --help'). It is also served as the kg_mcp_guide MCP prompt."
+        ),
     )
     parser.add_argument(
         "--layers",
@@ -274,6 +290,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point starting the kg-mcp server over stdio transport."""
+    raw_argv = sys.argv[1:] if argv is None else list(argv)
+    if raw_argv[:1] == ["skill"]:
+        from kg_mcp import skill_cli
+
+        raise SystemExit(skill_cli.main(raw_argv[1:]))
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
