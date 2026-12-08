@@ -1,7 +1,8 @@
 """Layer 2: replay the exact v0.3.2 tool-call arguments of failing benchmark runs.
 
 Skipped unless ``KG_MCP_BENCH_GRAPH`` points to the archived DeepInfer graph
-(``resources/benchmarks/opensource_vastai/deepinfer_graph.json``, git-ignored). It proves the
+(``resources/benchmarks_data/deepinfer_live_agents/v0.3.2_opensource_vastai/deepinfer_graph.json``,
+git-ignored). It proves the
 server now returns the corrective signal each failing run lacked, not that a model uses it.
 The graph is copied into ``tmp_path`` so the archive is never written.
 """

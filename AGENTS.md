@@ -27,6 +27,7 @@ description: Project invariants, MCP SDK v2 compatibility, AST sync rules, and g
 
 ## Git & Repository Hygiene
 - Keep `resources/` ignored in `.gitignore` (do not force-add specification files unless explicitly requested).
+- Specs, plans, audits and benchmark archives live in the main checkout's git-ignored `resources/` (`implementation_plans/v0.x/`, `audits/`, `benchmarks_data/`); start at `resources/NOTES.md`. Archive new benchmark runs there (not only in `/tmp`).
 - Ensure `scripts/pre-commit` remains executable and enabled locally via `git config core.hooksPath scripts`.
 - Keep tests isolated in `tmp_path`; never mutate `self_audit_graph.json` inside `pytest`.
 - Benchmark tables live in GENERATED blocks; edit `benchmarks/report_manifest.json` and run `python -m benchmarks.render_reports --write`, never hand-edit.
