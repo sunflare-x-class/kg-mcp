@@ -26,7 +26,7 @@ from kg_mcp.models import (
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 
-__version__ = "0.3.3"
+__version__ = "0.3.4"
 
 __all__ = [
     "BatchValidationError",

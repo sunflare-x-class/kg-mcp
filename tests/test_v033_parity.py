@@ -236,14 +236,18 @@ def _golden() -> dict[str, dict[str, str]]:
 #: by design, to pre-existing calls. They are always the LAST keys; stripping them must leave the
 #: v0.3.2 bytes exactly.
 ADVISORY_KEYS = {"kg_search_nodes": "scope_hint", "kg_get_ancestors": "hint", "kg_get_descendants": "hint"}
+#: v0.3.4 additive lineage fields (direct = depth-1 nodes, max_depth), also trailing-only.
+ADDITIVE_KEYS = {"kg_get_ancestors": ("direct", "max_depth"), "kg_get_descendants": ("direct", "max_depth")}
 
 
 def _strip_advisory(tool: str, payload: Any) -> tuple[Any, bool]:
-    key = ADVISORY_KEYS.get(tool)
-    if key is None or not isinstance(payload, dict) or key not in payload:
+    if not isinstance(payload, dict):
         return payload, False
-    assert list(payload)[-1] == key, (tool, list(payload))
-    return {k: v for k, v in payload.items() if k != key}, True
+    key = ADVISORY_KEYS.get(tool)
+    trailing = [k for k in (*ADDITIVE_KEYS.get(tool, ()), key) if k is not None and k in payload]
+    assert list(payload)[len(payload) - len(trailing):] == trailing, (tool, list(payload))
+    stripped = {k: v for k, v in payload.items() if k not in trailing}
+    return stripped, key is not None and key in payload
 
 
 def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:

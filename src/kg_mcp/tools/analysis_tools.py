@@ -18,6 +18,10 @@ from kg_mcp.tools import (
 )
 
 
+#: Optional get_lineage keys appended (in this order) after the v0.3.2 lineage payload.
+LINEAGE_EXTRA_KEYS = ("direct", "max_depth", "via_cycle_fallback", "hint")
+
+
 def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     """Register structural and dependency analysis tools on the server instance."""
 
@@ -62,7 +66,8 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         """Return all nodes with a directed path INTO node_id within relation, plus types_summary.
 
         inherits_from: returns subclasses. depends_on: returns transitive importers.
-        include_cycle_fallback=True also follows import-cycle edges (via_cycle_fallback).
+        Lists ALL hops; 'direct' = depth-1 only, 'max_depth' = deepest hop. Per-node depth:
+        kg_analyze_blast_radius. include_cycle_fallback=True also follows import-cycle edges.
         """
         lineage = ctx.graph.get_lineage(
             node_id, relation, "ancestors", include_cycle_fallback=include_cycle_fallback
@@ -80,7 +85,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             "count": len(ancestors),
             "types_summary": dict(sorted(type_counts.items())),
         }
-        for key in ("via_cycle_fallback", "hint"):
+        for key in LINEAGE_EXTRA_KEYS:
             if key in lineage:
                 payload[key] = lineage[key]
         return payload
@@ -94,7 +99,8 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         """Return all nodes reachable FROM node_id within relation.
 
         inherits_from: returns base classes. depends_on: returns transitive imports.
-        include_cycle_fallback=True also follows import-cycle edges (via_cycle_fallback).
+        Lists ALL hops; 'direct' = depth-1 only, 'max_depth' = deepest hop. Per-node depth:
+        kg_analyze_blast_radius. include_cycle_fallback=True also follows import-cycle edges.
         """
         lineage = ctx.graph.get_lineage(
             node_id, relation, "descendants", include_cycle_fallback=include_cycle_fallback
@@ -107,7 +113,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             "descendants": descendants,
             "count": len(descendants),
         }
-        for key in ("via_cycle_fallback", "hint"):
+        for key in LINEAGE_EXTRA_KEYS:
             if key in lineage:
                 payload[key] = lineage[key]
         return payload

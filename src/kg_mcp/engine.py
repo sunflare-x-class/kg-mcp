@@ -1484,18 +1484,22 @@ class LayeredKnowledgeGraph:
 
     def _bfs_layer(self, start: str, adjacency: dict[str, set[str]]) -> list[str]:
         """Traverse a single-layer adjacency map deterministically without revisiting nodes."""
-        visited: set[str] = {start}
-        queue: deque[str] = deque([start])
-        result: list[str] = []
+        return list(self._bfs_depths(start, adjacency))
 
+    @staticmethod
+    def _bfs_depths(start: str, adjacency: Mapping[str, set[str]]) -> dict[str, int]:
+        """BFS from start: {node: shortest hop count}, in deterministic BFS order (start excluded)."""
+        depths: dict[str, int] = {}
+        visited: set[str] = {start}
+        queue: deque[tuple[str, int]] = deque([(start, 0)])
         while queue:
-            current = queue.popleft()
+            current, depth = queue.popleft()
             for neighbor in sorted(adjacency.get(current, ())):
                 if neighbor not in visited:
                     visited.add(neighbor)
-                    result.append(neighbor)
-                    queue.append(neighbor)
-        return result
+                    depths[neighbor] = depth + 1
+                    queue.append((neighbor, depth + 1))
+        return depths
 
     # ------------------------------------------------------------------
     # Cycle-fallback parity (v0.3.3)
@@ -1785,9 +1789,11 @@ class LayeredKnowledgeGraph:
     ) -> dict[str, Any]:
         """BFS ancestors (incoming) or descendants (outgoing) of node_id within relation.
 
-        Returns ``{"nodes": [...]}`` plus, when non-empty, ``via_cycle_fallback`` (nodes reachable
-        only through a cycle_fallback edge) and, for an empty result whose node has edges of the
-        same relation in the opposite direction, a direction ``hint``.
+        Returns ``{"nodes": [...]}`` (all hops, BFS order) plus, when non-empty, ``direct`` (the
+        depth-1 nodes), ``max_depth`` (the deepest shortest-hop distance) and
+        ``via_cycle_fallback`` (nodes reachable only through a cycle_fallback edge); for an empty
+        result whose node has edges of the same relation in the opposite direction, a direction
+        ``hint``.
         """
         if kind not in ("ancestors", "descendants"):
             raise GraphValidationError(f"Invalid lineage kind '{kind}'.")
@@ -1796,8 +1802,12 @@ class LayeredKnowledgeGraph:
         direction: Literal["out", "in"] = "in" if kind == "ancestors" else "out"
         use_fb = self._fallback_enabled(include_cycle_fallback, [spec.name])
         adjacency = self._adjacency(spec.name, direction, use_fb)
-        nodes = self._bfs_layer(resolved_id, adjacency)  # type: ignore[arg-type]
+        depths = self._bfs_depths(resolved_id, adjacency)
+        nodes = list(depths)
         result: dict[str, Any] = {"nodes": nodes}
+        if nodes:
+            result["direct"] = [nid for nid in nodes if depths[nid] == 1]
+            result["max_depth"] = max(depths.values())
         if isinstance(adjacency, _UnionAdjacency) and nodes:
             strict = set(self._bfs_layer(resolved_id, self._adjacency(spec.name, direction, False)))  # type: ignore[arg-type]
             via = [nid for nid in nodes if nid not in strict]

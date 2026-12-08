@@ -13,7 +13,7 @@ Prefer one precise tool call over many exploratory ones.
 
 | Question | Call |
 | :--- | :--- |
-| Who imports B (transitively)? | `kg_get_ancestors(B, "depends_on")` |
+| Who imports B (transitively)? | `kg_get_ancestors(B, "depends_on")` (`direct` = direct importers) |
 | What does A import (transitively)? | `kg_get_descendants(A, "depends_on")` |
 | What breaks if X changes, by hop? | `kg_analyze_blast_radius(X, relations=["depends_on"], id_prefix="pkg/")` |
 | All subclasses of Base, with depth | `kg_analyze_blast_radius(Base, relations=["inherits_from"])` |
@@ -39,6 +39,10 @@ So *ancestors* are the nodes that point **into** a node, and *descendants* are t
 - Subclasses of `Base` = `kg_get_ancestors(Base, "inherits_from")`.
 - Bases of `Sub` = `kg_get_descendants(Sub, "inherits_from")`.
 - Importers of `B` = `kg_get_ancestors(B, "depends_on")`.
+
+Ancestors/descendants list **all hops**. Their `direct` field holds only depth-1 nodes (direct
+importers, direct subclasses) and `max_depth` the deepest hop; for each node's depth use
+`kg_analyze_blast_radius` (`affected_by_hop`).
 
 Pitfall: asking `kg_get_descendants(Base, "inherits_from")` for subclasses returns `[]`.
 When a traversal is empty but the opposite direction has edges, the response carries a `hint`
@@ -104,4 +108,4 @@ Mutating tools exist only when the server is not started with `--read-only`.
   them with `kg_trace_requirement_coverage(requirement_id)`.
 - Use `kg_upsert_batch(nodes=[...], edges=[...])` for many changes: it is all-or-nothing.
 
-<!-- kg-mcp-skill-version: 0.3.3 -->
+<!-- kg-mcp-skill-version: 0.3.4 -->

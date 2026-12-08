@@ -145,6 +145,13 @@ def read_symbol(
                     f"'{file_path}'."
                 )
             file_path, symbol = left, right
+    elif symbol and symbol.endswith(".py") and ("/" in symbol or symbol.count(".") == 1):
+        # A file path passed as symbol (e.g. symbol="pkg/config.py") means "show this file".
+        if file_path is not None and normalize_file_id(file_path) != normalize_file_id(symbol):
+            raise GraphValidationError(
+                f"symbol '{symbol}' is a file path that conflicts with file_path '{file_path}'."
+            )
+        file_path, symbol = symbol, None
     if symbol and (start_line is not None or end_line is not None):
         raise GraphValidationError(
             "start_line/end_line select a line range of file_path; do not combine with symbol."

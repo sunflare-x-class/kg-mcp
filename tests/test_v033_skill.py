@@ -84,8 +84,8 @@ def test_no_benchmark_names_in_skill() -> None:
 
 
 def test_version_bumped() -> None:
-    assert __version__ == "0.3.3"
-    assert 'version = "0.3.3"' in (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert __version__ == "0.3.4"
+    assert f'version = "{__version__}"' in (REPO / "pyproject.toml").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -250,6 +250,6 @@ def test_built_wheel_contains_skill(tmp_path: Path) -> None:
     )
     if proc.returncode != 0:
         pytest.skip(f"wheel build unavailable offline: {proc.stderr[-300:]}")
-    wheel = next((tmp_path / "dist").glob("kg_mcp-0.3.3-*.whl"))
+    wheel = next((tmp_path / "dist").glob(f"kg_mcp-{__version__}-*.whl"))
     with zipfile.ZipFile(wheel) as archive:
         assert archive.read("kg_mcp/skills/kg-mcp/SKILL.md") == BUNDLED

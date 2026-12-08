@@ -14,8 +14,8 @@ from typing import Any
 from kg_mcp.models import ResponseTooLargeError
 
 TRIM_SPECS: dict[str, tuple[str, ...]] = {
-    "kg_get_ancestors": ("ancestors",),
-    "kg_get_descendants": ("descendants",),
+    "kg_get_ancestors": ("ancestors", "direct"),
+    "kg_get_descendants": ("descendants", "direct"),
     "kg_topological_sort": ("order", "cycle_fallback_edges", "cycle_groups"),
     "kg_analyze_blast_radius": (
         "transitive_impacts",
