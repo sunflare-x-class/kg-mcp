@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Iterable
 from typing import Any
 
@@ -13,6 +14,45 @@ from kg_mcp.models import (
     RelationNotFoundError,
     RelationSpec,
 )
+
+
+#: Common invented relation names mapped to the real relation (suggested, never remapped).
+RELATION_ALIASES: dict[str, str] = {
+    "subclass_of": "inherits_from",
+    "subclasses": "inherits_from",
+    "extends": "inherits_from",
+    "inherits": "inherits_from",
+    "base_of": "inherits_from",
+    "imports": "depends_on",
+    "import": "depends_on",
+    "uses": "depends_on",
+    "requires": "depends_on",
+    "contains": "part_of",
+    "child_of": "part_of",
+    "member_of": "part_of",
+}
+
+#: Aliases whose natural reading points the opposite way from the real relation's edges.
+DIRECTION_REVERSING_ALIASES: frozenset[str] = frozenset({"subclass_of", "subclasses", "base_of"})
+
+
+def relation_suggestion(relation_name: str, active_names: Iterable[str]) -> str:
+    """Return a ' Did you mean ...?' suffix for an unknown relation name, or ''."""
+    active = list(active_names)
+    if not isinstance(relation_name, str) or not active:
+        return ""
+    key = relation_name.strip().lower().replace("-", "_").replace(" ", "_")
+    alias_target = RELATION_ALIASES.get(key)
+    if alias_target is not None and alias_target in active:
+        suffix = f" Did you mean '{alias_target}'?"
+        if key in DIRECTION_REVERSING_ALIASES:
+            suffix += (
+                " Note: edges point Sub -> Base; use kg_get_ancestors(Base, 'inherits_from') "
+                "for subclasses."
+            )
+        return suffix
+    close = difflib.get_close_matches(key, active, n=1, cutoff=0.6)
+    return f" Did you mean '{close[0]}'?" if close else ""
 
 
 def parse_layers_spec(raw: str | None) -> list[str] | None:
@@ -104,9 +144,11 @@ class LayerRegistry:
         """Return the active RelationSpec or raise RelationNotFoundError."""
         pack_name = self._relation_to_pack.get(relation_name)
         if pack_name is None:
-            active = ", ".join(spec.name for spec in self.active_relations())
+            active_names = [spec.name for spec in self.active_relations()]
             raise RelationNotFoundError(
-                f"Unknown relation '{relation_name}'. Active relations: [{active}]."
+                f"Unknown relation '{relation_name}'. Active relations: "
+                f"[{', '.join(active_names)}]."
+                f"{relation_suggestion(relation_name, active_names)}"
             )
         if pack_name not in self._enabled:
             active = ", ".join(spec.name for spec in self.active_relations())

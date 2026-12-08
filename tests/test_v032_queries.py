@@ -306,15 +306,33 @@ def test_graph_stats_and_find_path_cycle_fallback_visibility(tmp_path: Path) -> 
     stats = _call(mcp, "kg_graph_stats")
     assert stats["cycle_fallback_edges_by_relation"] == {"calls": 1, "depends_on": 2}
 
+    # v0.3.3: the v0.3.2 retry diagnostic is kept for include_cycle_fallback=False ...
     fp_cycle = _call(
         mcp,
         "kg_find_path",
-        {"source": "B", "target": "A", "relations": ["depends_on"]},
+        {
+            "source": "B",
+            "target": "A",
+            "relations": ["depends_on"],
+            "include_cycle_fallback": False,
+        },
     )
     assert fp_cycle["found"] is False
     assert fp_cycle["cycle_fallback_edges_in_scope"] == 1
     assert "cycle_fallback" in fp_cycle["diagnostic"]
     assert "related_to" in fp_cycle["diagnostic"]
+
+    # ... while the default (include_cycle_fallback=True) follows the fallback edge directly.
+    fp_default = _call(
+        mcp,
+        "kg_find_path",
+        {"source": "B", "target": "A", "relations": ["depends_on"]},
+    )
+    assert fp_default["found"] is True
+    assert fp_default["cycle_fallback_edges_used"] == 1
+    assert fp_default["paths"][0]["edges"] == [
+        {"source": "B", "relation": "depends_on", "target": "A", "cycle_fallback": True}
+    ]
 
     # Including related_to resolves the path and suppresses fallback hint on miss
     fp_with_rel = _call(

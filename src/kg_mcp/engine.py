@@ -10,7 +10,7 @@ import math
 import re
 import threading
 from collections import defaultdict, deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
@@ -31,7 +31,7 @@ from kg_mcp.models import (
     TopologicalDirection,
     normalize_node_id,
 )
-from kg_mcp.registry import LayerRegistry
+from kg_mcp.registry import LayerRegistry, relation_suggestion
 
 _M = TypeVar("_M", bound=Callable[..., Any])
 
@@ -119,6 +119,46 @@ class NodeSnapshot:
     violations: tuple[tuple[tuple[str, str, str], str], ...] = ()
 
 
+CYCLE_FALLBACK_REASON = "cycle_fallback"
+_EMPTY: frozenset[str] = frozenset()
+
+
+class _UnionAdjacency(Mapping[str, "frozenset[str] | set[str]"]):
+    """Read-only adjacency view merging a relation layer with its cycle-fallback edges."""
+
+    __slots__ = ("_base", "_extra")
+
+    def __init__(self, base: Mapping[str, set[str]], extra: Mapping[str, set[str]]) -> None:
+        self._base = base
+        self._extra = extra
+
+    def __getitem__(self, key: str) -> frozenset[str] | set[str]:
+        base = self._base.get(key)
+        extra = self._extra.get(key)
+        if not extra:
+            if base is None:
+                raise KeyError(key)
+            return base
+        if not base:
+            return extra
+        return base | extra
+
+    def get(self, key: str, default: Any = None) -> Any:  # type: ignore[override]
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+    def __iter__(self) -> Iterator[str]:
+        yield from self._base
+        for key in self._extra:
+            if key not in self._base:
+                yield key
+
+    def __len__(self) -> int:
+        return len(self._base) + sum(1 for key in self._extra if key not in self._base)
+
+
 class LayeredKnowledgeGraph:
     """Persistent-ready, schema-validated knowledge graph with per-layer acyclicity."""
 
@@ -189,6 +229,9 @@ class LayeredKnowledgeGraph:
         self._strict_violations: dict[tuple[str, str, str], str] = {}
         self._lock = threading.RLock()
         self.revision: int = 0
+        # Monotonic edge-change counter (never restored by undo) keying the cycle-fallback index.
+        self._edge_epoch: int = 0
+        self._fallback_index_cache: tuple[int, dict[str, tuple[dict[str, set[str]], dict[str, set[str]]]]] | None = None
 
     #: Mutable state swapped atomically by ``commit_staged``.
     _STATE_FIELDS: tuple[str, ...] = (
@@ -357,11 +400,20 @@ class LayeredKnowledgeGraph:
             cnt_out = len(self._outgoing.get(rel, {}).get(node.id, ()))
             if cnt_out:
                 out_counts[rel] = cnt_out
-        degree_summary = {
+        degree_summary: dict[str, Any] = {
             "in": in_counts,
             "out": out_counts,
             "total": sum(in_counts.values()) + sum(out_counts.values()),
         }
+        fallback_counts: dict[str, dict[str, int]] = {}
+        for orig_rel, (fb_out, fb_in) in sorted(self._fallback_index().items()):
+            cnt_in = len(fb_in.get(node.id, ()))
+            cnt_out = len(fb_out.get(node.id, ()))
+            if cnt_in or cnt_out:
+                fallback_counts[orig_rel] = {"in": cnt_in, "out": cnt_out}
+        if fallback_counts:
+            # These edges are already counted under related_to in "in"/"out" above.
+            degree_summary["cycle_fallback_by_original_relation"] = fallback_counts
 
         in_pairs: list[tuple[str, str]] = []
         out_pairs: list[tuple[str, str]] = []
@@ -488,8 +540,13 @@ class LayeredKnowledgeGraph:
         node_id: str,
         degree_rels: list[str],
         neighbor_prefix: str | None,
-    ) -> tuple[int, int]:
-        """Return (in_degree, out_degree) across degree_rels, optionally filtered by neighbor_prefix."""
+        fallback_rels: Sequence[str] = (),
+    ) -> tuple[int, int, int, int]:
+        """Return (in, out, fallback_in, fallback_out) across degree_rels, optionally prefix-filtered.
+
+        ``in``/``out`` include the cycle-fallback edges of ``fallback_rels``; the fallback share
+        is also reported separately.
+        """
         in_deg = 0
         out_deg = 0
         for rel in degree_rels:
@@ -503,7 +560,39 @@ class LayeredKnowledgeGraph:
                     in_deg += sum(1 for nbr in inc if nbr.startswith(neighbor_prefix))
                 if out:
                     out_deg += sum(1 for nbr in out if nbr.startswith(neighbor_prefix))
-        return in_deg, out_deg
+        fb_in = 0
+        fb_out = 0
+        for rel in fallback_rels:
+            inc = self._fallback_adjacency(rel, "in").get(node_id, ())
+            out = self._fallback_adjacency(rel, "out").get(node_id, ())
+            if neighbor_prefix is None:
+                fb_in += len(inc)
+                fb_out += len(out)
+            else:
+                fb_in += sum(1 for nbr in inc if nbr.startswith(neighbor_prefix))
+                fb_out += sum(1 for nbr in out if nbr.startswith(neighbor_prefix))
+        return in_deg + fb_in, out_deg + fb_out, fb_in, fb_out
+
+    def _count_out_of_scope_edges(
+        self, node_id: str, degree_rels: list[str], fallback_rels: Sequence[str], prefix: str
+    ) -> int:
+        """Count counted edges (both directions, fallback included) whose neighbor is outside prefix."""
+        count = 0
+        for rel in degree_rels:
+            for adj in (self._incoming.get(rel, {}), self._outgoing.get(rel, {})):
+                count += sum(1 for nbr in adj.get(node_id, ()) if not nbr.startswith(prefix))
+        for rel in fallback_rels:
+            for direction in ("in", "out"):
+                adj = self._fallback_adjacency(rel, direction)  # type: ignore[arg-type]
+                count += sum(1 for nbr in adj.get(node_id, ()) if not nbr.startswith(prefix))
+        return count
+
+    @staticmethod
+    def _local_name(node: Node) -> str:
+        """The name a query_fields='name' search matches: file path, or the part after ':'."""
+        if node.type == NodeType.FILE:
+            return node.id
+        return node.id.rsplit(":", 1)[-1]
 
     @_synchronized
     def search_nodes(
@@ -522,13 +611,26 @@ class LayeredKnowledgeGraph:
         id_prefix: str | None = None,
         neighbor_prefix: str | None = None,
         include_description: bool = True,
+        scope_prefix: str | None = None,
+        query_fields: Literal["all", "name"] = "all",
+        case_sensitive: bool = False,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Search nodes with text matching, structural predicates, and scoped directional ranking."""
+        """Search nodes with text matching, structural predicates, and scoped directional ranking.
+
+        ``scope_prefix`` sets both ``id_prefix`` and ``neighbor_prefix``. With
+        ``include_cycle_fallback`` (default), degrees over an acyclic relation also count its
+        ``related_to`` cycle_fallback edges (never twice when ``related_to`` is selected).
+        """
         if limit < 1:
             raise GraphValidationError("limit must be >= 1.")
         if sort_by not in ("id", "degree", "in_degree", "out_degree"):
             raise GraphValidationError(
                 f"Invalid sort_by '{sort_by}'. Must be one of: id, degree, in_degree, out_degree."
+            )
+        if query_fields not in ("all", "name"):
+            raise GraphValidationError(
+                f"Invalid query_fields '{query_fields}'. Must be one of: all, name."
             )
         if min_degree is not None and min_degree < 0:
             raise GraphValidationError("min_degree must be >= 0.")
@@ -556,6 +658,11 @@ class LayeredKnowledgeGraph:
             degree_rels = list(
                 dict.fromkeys(self.registry.get_relation(rel).name for rel in relations)
             )
+        fallback_rels: list[str] = (
+            [rel for rel in degree_rels if self.registry.get_relation(rel).acyclic]
+            if self._fallback_enabled(include_cycle_fallback, degree_rels)
+            else []
+        )
 
         norm_id_prefix = (
             self._normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
@@ -565,12 +672,26 @@ class LayeredKnowledgeGraph:
             if neighbor_prefix is not None
             else None
         )
+        if scope_prefix is not None:
+            norm_scope = self._normalize_prefix(scope_prefix, "scope_prefix")
+            for name, value in (
+                ("id_prefix", norm_id_prefix),
+                ("neighbor_prefix", norm_neighbor_prefix),
+            ):
+                if value is not None and value != norm_scope:
+                    raise GraphValidationError(
+                        f"scope_prefix '{norm_scope}' conflicts with {name} '{value}'; "
+                        f"scope_prefix sets both id_prefix and neighbor_prefix."
+                    )
+            norm_id_prefix = norm_scope
+            norm_neighbor_prefix = norm_scope
 
         resolved_type = self._parse_node_type(node_type) if node_type is not None else None
-        needle = query.strip().lower() if query is not None else ""
+        raw_query = query.strip() if query is not None else ""
+        needle = raw_query if case_sensitive else raw_query.lower()
         part_of_out = self._outgoing.get("part_of", {})
 
-        matched: list[tuple[Node, int, int, int]] = []
+        matched: list[tuple[Node, int, int, int, int, int]] = []
         for node in self.list_nodes():
             if resolved_type is not None and node.type != resolved_type:
                 continue
@@ -589,8 +710,8 @@ class LayeredKnowledgeGraph:
                 ):
                     continue
 
-            in_deg, out_deg = self._scoped_node_degrees(
-                node.id, degree_rels, norm_neighbor_prefix
+            in_deg, out_deg, fb_in, fb_out = self._scoped_node_degrees(
+                node.id, degree_rels, norm_neighbor_prefix, fallback_rels
             )
             total_deg = in_deg + out_deg
             metric_deg = (
@@ -604,14 +725,19 @@ class LayeredKnowledgeGraph:
                 continue
 
             if needle:
-                haystacks = [
-                    node.id.lower(),
-                    node.description.lower(),
-                    *(val.lower() for val in self._flatten_metadata_values(node.metadata)),
-                ]
+                if query_fields == "name":
+                    haystacks = [self._local_name(node)]
+                else:
+                    haystacks = [
+                        node.id,
+                        node.description,
+                        *self._flatten_metadata_values(node.metadata),
+                    ]
+                if not case_sensitive:
+                    haystacks = [text.lower() for text in haystacks]
                 if not any(needle in text for text in haystacks):
                     continue
-            matched.append((node, total_deg, in_deg, out_deg))
+            matched.append((node, total_deg, in_deg, out_deg, fb_in, fb_out))
 
         if sort_by == "degree":
             matched.sort(key=lambda item: (-item[1], item[0].id))
@@ -623,12 +749,12 @@ class LayeredKnowledgeGraph:
         include_directional = (
             sort_by in ("in_degree", "out_degree")
             or relations is not None
-            or neighbor_prefix is not None
+            or norm_neighbor_prefix is not None
         )
 
         capped = matched[:limit]
         compact_matches: list[dict[str, Any]] = []
-        for node, total_deg, in_deg, out_deg in capped:
+        for node, total_deg, in_deg, out_deg, fb_in, fb_out in capped:
             item: dict[str, Any] = {
                 "id": node.id,
                 "type": node.type.value,
@@ -637,6 +763,10 @@ class LayeredKnowledgeGraph:
             if include_directional:
                 item["in_degree"] = in_deg
                 item["out_degree"] = out_deg
+            if fb_in:
+                item["cycle_fallback_in_degree"] = fb_in
+            if fb_out:
+                item["cycle_fallback_out_degree"] = fb_out
             if include_description:
                 item["description"] = _md_single_line(node.description, DESC_PREVIEW_CHARS)
             if include_parent:
@@ -655,6 +785,17 @@ class LayeredKnowledgeGraph:
                 "neighbor_prefix": norm_neighbor_prefix,
                 "sort_by": sort_by,
             }
+        if relations is not None and norm_id_prefix is not None and norm_neighbor_prefix is None:
+            outside = sum(
+                self._count_out_of_scope_edges(node.id, degree_rels, fallback_rels, norm_id_prefix)
+                for node, *_rest in capped
+            )
+            if outside:
+                result["scope_hint"] = (
+                    f"{outside} of the counted edges come from neighbors outside "
+                    f"'{norm_id_prefix}'. Pass scope_prefix='{norm_id_prefix}' (or "
+                    f"neighbor_prefix) to count only in-scope neighbors."
+                )
         return result
 
     @_synchronized
@@ -720,6 +861,7 @@ class LayeredKnowledgeGraph:
         self._edges[edge_key] = edge
         self._outgoing[spec.name][source_node.id].add(target_node.id)
         self._incoming[spec.name][target_node.id].add(source_node.id)
+        self._edge_epoch += 1
         self.revision += 1
         return edge
 
@@ -754,6 +896,7 @@ class LayeredKnowledgeGraph:
         """Swap a fully validated staged graph's state into this graph in one step."""
         for field_name in self._STATE_FIELDS:
             setattr(self, field_name, getattr(staged, field_name))
+        self._edge_epoch += 1
         self.revision += 1
 
     @_synchronized
@@ -982,6 +1125,7 @@ class LayeredKnowledgeGraph:
 
     def _unlink_edge(self, source: str, target: str, relation: str) -> None:
         del self._edges[(source, target, relation)]
+        self._edge_epoch += 1
         self._strict_violations.pop((source, target, relation), None)
         out_map = self._outgoing.get(relation)
         if out_map is not None and source in out_map:
@@ -1013,6 +1157,7 @@ class LayeredKnowledgeGraph:
         self._edges[key] = edge
         self._outgoing[edge.relation][edge.source].add(edge.target)
         self._incoming[edge.relation][edge.target].add(edge.source)
+        self._edge_epoch += 1
         if violation is not None:
             self._strict_violations[key] = violation
 
@@ -1324,6 +1469,7 @@ class LayeredKnowledgeGraph:
         self._edges[key] = edge
         self._outgoing[spec.name][source_node.id].add(target_node.id)
         self._incoming[spec.name][target_node.id].add(source_node.id)
+        self._edge_epoch += 1
         if violation is not None:
             self._strict_violations[key] = violation
         return "live"
@@ -1350,6 +1496,78 @@ class LayeredKnowledgeGraph:
                     result.append(neighbor)
                     queue.append(neighbor)
         return result
+
+    # ------------------------------------------------------------------
+    # Cycle-fallback parity (v0.3.3)
+    # ------------------------------------------------------------------
+
+    def _fallback_index(self) -> dict[str, tuple[dict[str, set[str]], dict[str, set[str]]]]:
+        """Return {original_relation: (outgoing, incoming)} for related_to cycle_fallback edges.
+
+        Built once per edge epoch (caller holds the lock) and rebuilt lazily after any edge
+        mutation, so traversals never rescan every related_to edge per call.
+        """
+        cached = self._fallback_index_cache
+        if cached is not None and cached[0] == self._edge_epoch:
+            return cached[1]
+        index: dict[str, tuple[dict[str, set[str]], dict[str, set[str]]]] = {}
+        for src, targets in self._outgoing.get("related_to", {}).items():
+            for tgt in targets:
+                meta = self._edges[(src, tgt, "related_to")].metadata
+                orig = meta.get("original_relation")
+                if meta.get("reason") != CYCLE_FALLBACK_REASON or not isinstance(orig, str):
+                    continue
+                out_map, in_map = index.setdefault(orig, ({}, {}))
+                out_map.setdefault(src, set()).add(tgt)
+                in_map.setdefault(tgt, set()).add(src)
+        self._fallback_index_cache = (self._edge_epoch, index)
+        return index
+
+    def _fallback_enabled(self, include_cycle_fallback: bool, selected: Sequence[str]) -> bool:
+        """Whether fallback edges join the selected relations (never when related_to is selected)."""
+        return (
+            include_cycle_fallback
+            and "related_to" not in selected
+            and self.registry.is_relation_active("related_to")
+        )
+
+    def _fallback_adjacency(
+        self, rel: str, direction: Literal["out", "in"]
+    ) -> Mapping[str, set[str]]:
+        """Fallback-only adjacency for an acyclic relation (empty mapping otherwise)."""
+        if rel == "related_to" or not self.registry.is_known_relation(rel):
+            return {}
+        if not self.registry.get_relation(rel).acyclic:
+            return {}
+        entry = self._fallback_index().get(rel)
+        if entry is None:
+            return {}
+        return entry[0] if direction == "out" else entry[1]
+
+    def _adjacency(
+        self,
+        rel: str,
+        direction: Literal["out", "in"],
+        include_cycle_fallback: bool,
+    ) -> Mapping[str, Any]:
+        """Adjacency of ``rel`` in ``direction``, plus its cycle-fallback edges when requested.
+
+        Callers decide double counting: pass ``include_cycle_fallback=False`` when the selected
+        relation set already contains ``related_to`` (see ``_fallback_enabled``).
+        """
+        base = (self._outgoing if direction == "out" else self._incoming).get(rel, {})
+        if not include_cycle_fallback or not self.registry.is_relation_active("related_to"):
+            return base
+        extra = self._fallback_adjacency(rel, direction)
+        if not extra:
+            return base
+        return _UnionAdjacency(base, extra)
+
+    def _is_fallback_only(self, source: str, target: str, rel: str) -> bool:
+        """True when source -> target exists only as a cycle_fallback edge for rel."""
+        if target in self._outgoing.get(rel, {}).get(source, ()):
+            return False
+        return target in self._fallback_adjacency(rel, "out").get(source, ())
 
     # ------------------------------------------------------------------
     # Analytical & Multi-Hop Reasoning Queries
@@ -1544,18 +1762,59 @@ class LayeredKnowledgeGraph:
         }
 
     @_synchronized
-    def get_ancestors(self, node_id: str, relation: str) -> list[str]:
+    def get_ancestors(
+        self, node_id: str, relation: str, include_cycle_fallback: bool = True
+    ) -> list[str]:
         """Return all nodes with a directed path into node_id within relation."""
-        resolved_id = self.get_node(node_id).id
-        spec = self.registry.get_relation(relation)
-        return self._bfs_layer(resolved_id, self._incoming.get(spec.name, {}))
+        return self.get_lineage(node_id, relation, "ancestors", include_cycle_fallback)["nodes"]
 
     @_synchronized
-    def get_descendants(self, node_id: str, relation: str) -> list[str]:
+    def get_descendants(
+        self, node_id: str, relation: str, include_cycle_fallback: bool = True
+    ) -> list[str]:
         """Return all nodes reachable from node_id within relation."""
+        return self.get_lineage(node_id, relation, "descendants", include_cycle_fallback)["nodes"]
+
+    @_synchronized
+    def get_lineage(
+        self,
+        node_id: str,
+        relation: str,
+        kind: Literal["ancestors", "descendants"],
+        include_cycle_fallback: bool = True,
+    ) -> dict[str, Any]:
+        """BFS ancestors (incoming) or descendants (outgoing) of node_id within relation.
+
+        Returns ``{"nodes": [...]}`` plus, when non-empty, ``via_cycle_fallback`` (nodes reachable
+        only through a cycle_fallback edge) and, for an empty result whose node has edges of the
+        same relation in the opposite direction, a direction ``hint``.
+        """
+        if kind not in ("ancestors", "descendants"):
+            raise GraphValidationError(f"Invalid lineage kind '{kind}'.")
         resolved_id = self.get_node(node_id).id
         spec = self.registry.get_relation(relation)
-        return self._bfs_layer(resolved_id, self._outgoing.get(spec.name, {}))
+        direction: Literal["out", "in"] = "in" if kind == "ancestors" else "out"
+        use_fb = self._fallback_enabled(include_cycle_fallback, [spec.name])
+        adjacency = self._adjacency(spec.name, direction, use_fb)
+        nodes = self._bfs_layer(resolved_id, adjacency)  # type: ignore[arg-type]
+        result: dict[str, Any] = {"nodes": nodes}
+        if isinstance(adjacency, _UnionAdjacency) and nodes:
+            strict = set(self._bfs_layer(resolved_id, self._adjacency(spec.name, direction, False)))  # type: ignore[arg-type]
+            via = [nid for nid in nodes if nid not in strict]
+            if via:
+                result["via_cycle_fallback"] = via
+        if not nodes:
+            other: Literal["out", "in"] = "out" if direction == "in" else "in"
+            opposite = len(self._adjacency(spec.name, other, use_fb).get(resolved_id, ()))
+            if opposite:
+                other_kind = "descendants" if kind == "ancestors" else "ancestors"
+                result["hint"] = (
+                    f"No {kind} via '{spec.name}', but the node has {opposite} "
+                    f"{'outgoing' if other == 'out' else 'incoming'} '{spec.name}' edge(s). "
+                    f"Edges point source -> target (e.g. Sub inherits_from Base); "
+                    f"try kg_get_{other_kind}."
+                )
+        return result
 
     def _resolve_selected_relations(
         self,
@@ -1576,9 +1835,11 @@ class LayeredKnowledgeGraph:
                     excluded_set.add(self.registry.get_relation(rel).name)
                 else:
                     if not self.registry.is_known_relation(rel):
-                        active = ", ".join(spec.name for spec in self.registry.active_relations())
+                        active_names = [spec.name for spec in self.registry.active_relations()]
                         raise RelationNotFoundError(
-                            f"Unknown relation '{rel}' in exclude_relations. Active relations: [{active}]."
+                            f"Unknown relation '{rel}' in exclude_relations. Active relations: "
+                            f"[{', '.join(active_names)}]."
+                            f"{relation_suggestion(rel, active_names)}"
                         )
                     excluded_set.add(rel)
             selected = [rel for rel in selected if rel not in excluded_set]
@@ -1595,8 +1856,14 @@ class LayeredKnowledgeGraph:
         direction: Literal["outgoing", "incoming", "both"] = "outgoing",
         max_hops: int = 6,
         max_paths: int = 3,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Find deterministic shortest simple path(s) between source and target up to max_hops."""
+        """Find deterministic shortest simple path(s) between source and target up to max_hops.
+
+        With ``include_cycle_fallback`` (default) and ``related_to`` not selected, paths may use
+        the cycle_fallback edges of selected acyclic relations; such path edges carry
+        ``cycle_fallback: true`` and ``cycle_fallback_edges_used`` counts them.
+        """
         src_id = self.get_node(source).id
         tgt_id = self.get_node(target).id
         if direction not in ("outgoing", "incoming", "both"):
@@ -1613,6 +1880,10 @@ class LayeredKnowledgeGraph:
             exclude_relations=exclude_relations,
             strict_exclude=True,
         )
+        use_fb = self._fallback_enabled(include_cycle_fallback, selected_relations)
+
+        def _nbrs(rel: str, node: str, step: Literal["out", "in"]) -> Any:
+            return self._adjacency(rel, step, use_fb).get(node, ())
 
         if src_id == tgt_id:
             return {
@@ -1632,10 +1903,10 @@ class LayeredKnowledgeGraph:
             by_neighbor: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
             for rel in selected_relations:
                 if step_dir in ("outgoing", "both"):
-                    for v in self._outgoing.get(rel, {}).get(u, ()):
+                    for v in _nbrs(rel, u, "out"):
                         by_neighbor[v].add((rel, u, v))
                 if step_dir in ("incoming", "both"):
-                    for v in self._incoming.get(rel, {}).get(u, ()):
+                    for v in _nbrs(rel, u, "in"):
                         by_neighbor[v].add((rel, v, u))
             return {v: sorted(edges) for v, edges in by_neighbor.items()}
 
@@ -1643,9 +1914,9 @@ class LayeredKnowledgeGraph:
             deg = 0
             for rel in selected_relations:
                 if deg_dir in ("outgoing", "both"):
-                    deg += len(self._outgoing.get(rel, {}).get(node_id, ()))
+                    deg += len(_nbrs(rel, node_id, "out"))
                 if deg_dir in ("incoming", "both"):
-                    deg += len(self._incoming.get(rel, {}).get(node_id, ()))
+                    deg += len(_nbrs(rel, node_id, "in"))
             return deg
 
         def _check_reverse_reachable() -> tuple[bool, set[str]]:
@@ -1661,11 +1932,7 @@ class LayeredKnowledgeGraph:
                 if d >= max_hops:
                     continue
                 for rel in selected_relations:
-                    nbrs = (
-                        self._incoming.get(rel, {}).get(cur, ())
-                        if rev_dir == "incoming"
-                        else self._outgoing.get(rel, {}).get(cur, ())
-                    )
+                    nbrs = _nbrs(rel, cur, "in" if rev_dir == "incoming" else "out")
                     for nxt in nbrs:
                         if nxt == tgt_id:
                             seen.add(nxt)
@@ -1699,7 +1966,8 @@ class LayeredKnowledgeGraph:
             fallback_in_scope = 0
             fallback_rels: set[str] = set()
             if (
-                "related_to" not in selected_set
+                not use_fb
+                and "related_to" not in selected_set
                 and selected_set
                 and self.registry.is_relation_active("related_to")
             ):
@@ -1797,6 +2065,7 @@ class LayeredKnowledgeGraph:
                     dag_next[u] = nexts
 
         collected: list[dict[str, Any]] = []
+        fallback_used: set[tuple[str, str, str]] = set()
         node_stack: list[str] = [src_id]
         edge_stack: list[tuple[str, str, str]] = []
 
@@ -1822,14 +2091,18 @@ class LayeredKnowledgeGraph:
             node_stack.append(v)
             edge_stack.append(edge_tuple)
             if depth + 1 == shortest_hops:
+                path_edges: list[dict[str, Any]] = []
+                for e_rel, e_src, e_tgt in edge_stack:
+                    entry: dict[str, Any] = {"source": e_src, "relation": e_rel, "target": e_tgt}
+                    if use_fb and self._is_fallback_only(e_src, e_tgt, e_rel):
+                        entry["cycle_fallback"] = True
+                        fallback_used.add((e_src, e_tgt, e_rel))
+                    path_edges.append(entry)
                 collected.append(
                     {
                         "length": shortest_hops,
                         "nodes": list(node_stack),
-                        "edges": [
-                            {"source": e_src, "relation": e_rel, "target": e_tgt}
-                            for e_rel, e_src, e_tgt in edge_stack
-                        ],
+                        "edges": path_edges,
                     }
                 )
                 node_stack.pop()
@@ -1837,7 +2110,7 @@ class LayeredKnowledgeGraph:
             else:
                 frames.append((v, depth + 1, _flat_pairs(v), 0))
 
-        return {
+        found_payload: dict[str, Any] = {
             "found": True,
             "source": src_id,
             "target": tgt_id,
@@ -1847,6 +2120,9 @@ class LayeredKnowledgeGraph:
             "searched_max_hops": max_hops,
             "exhausted": False,
         }
+        if fallback_used:
+            found_payload["cycle_fallback_edges_used"] = len(fallback_used)
+        return found_payload
 
     @_synchronized
     def trace_requirement_coverage(
@@ -2032,8 +2308,14 @@ class LayeredKnowledgeGraph:
         relations: list[str] | None = None,
         id_prefix: str | None = None,
         max_hops: int | None = None,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Find all nodes impacted if node_id changes, optionally scoped by relations, id_prefix, and max_hops."""
+        """Find all nodes impacted if node_id changes, optionally scoped by relations, id_prefix, and max_hops.
+
+        With ``include_cycle_fallback`` (default) and ``related_to`` not selected, hop distances
+        also follow the cycle_fallback edges of the selected acyclic relations
+        (``cycle_fallback_edges_used`` counts the ones traversed).
+        """
         resolved_id = self.get_node(node_id).id
         if relations is None:
             active_impact = [
@@ -2054,6 +2336,9 @@ class LayeredKnowledgeGraph:
         ):
             raise GraphValidationError("max_hops must be an integer >= 1 when specified.")
 
+        use_fb = self._fallback_enabled(include_cycle_fallback, active_impact)
+        incoming = {rel: self._adjacency(rel, "in", use_fb) for rel in active_impact}
+        fallback_used: set[tuple[str, str, str]] = set()
         distances: dict[str, int] = {resolved_id: 0}
         via_edges: dict[str, list[dict[str, str]]] = defaultdict(list)
         counts_by_relation: dict[str, int] = {rel: 0 for rel in active_impact}
@@ -2065,11 +2350,13 @@ class LayeredKnowledgeGraph:
                 continue
             next_hop = distances[current] + 1
             for rel in active_impact:
-                for caller in sorted(self._incoming.get(rel, {}).get(current, ())):
+                for caller in sorted(incoming[rel].get(current, ())):
                     if caller == resolved_id:
                         continue
                     if norm_id_prefix is not None and not caller.startswith(norm_id_prefix):
                         continue
+                    if use_fb and self._is_fallback_only(caller, current, rel):
+                        fallback_used.add((caller, current, rel))
                     via_edges[caller].append({"relation": rel, "via": current})
                     counts_by_relation[rel] += 1
                     if caller not in distances:
@@ -2082,7 +2369,7 @@ class LayeredKnowledgeGraph:
                 if hop != max_hops:
                     continue
                 for rel in active_impact:
-                    for caller in self._incoming.get(rel, {}).get(current, ()):
+                    for caller in incoming[rel].get(current, ()):
                         if caller == resolved_id:
                             continue
                         if norm_id_prefix is not None and not caller.startswith(norm_id_prefix):
@@ -2108,6 +2395,8 @@ class LayeredKnowledgeGraph:
             "transitive_impacts": [nid for nid in affected_ids if distances[nid] >= 2],
             "counts_by_relation": counts_by_relation,
         }
+        if fallback_used:
+            result["cycle_fallback_edges_used"] = len(fallback_used)
         if norm_id_prefix is not None:
             result["id_prefix"] = norm_id_prefix
         if max_hops is not None:

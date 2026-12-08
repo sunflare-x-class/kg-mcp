@@ -96,6 +96,9 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     assert _prop(tools["kg_search_nodes"], "id_prefix")["maxLength"] == 512
     assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["minLength"] == 1
     assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_search_nodes"], "scope_prefix")["minLength"] == 1
+    assert _prop(tools["kg_search_nodes"], "scope_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_search_nodes"], "query_fields")["enum"] == ["all", "name"]
     assert _prop(tools["kg_analyze_blast_radius"], "relations")["maxItems"] == 32
     assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["minLength"] == 1
     assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["maxLength"] == 512
@@ -543,6 +546,10 @@ def test_mode_parameter_docstrings_enumerate_values(tmp_path: Path) -> None:
         ("kg_find_path", "direction"): (
             "direction: one of 'outgoing' (default), 'incoming', 'both'.",
             {"outgoing", "incoming", "both"},
+        ),
+        ("kg_search_nodes", "query_fields"): (
+            "query_fields: one of 'all' (default), 'name'.",
+            {"all", "name"},
         ),
     }
     for (tool, _param), (sentence, values) in expected.items():

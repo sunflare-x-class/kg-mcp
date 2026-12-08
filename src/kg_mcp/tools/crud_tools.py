@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -225,6 +225,10 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         id_prefix: PrefixParam = None,
         neighbor_prefix: PrefixParam = None,
         include_description: bool = True,
+        scope_prefix: PrefixParam = None,
+        query_fields: Literal["all", "name"] = "all",
+        case_sensitive: bool = False,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
         """Search nodes by text and structural predicates, returning compact summaries with parent_id and total_degree.
 
@@ -242,6 +246,12 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         For hub/coupling audits, pass relations=['depends_on'], id_prefix, optional neighbor_prefix,
         and sort_by='in_degree' or 'out_degree' with limit=5 to get exact top-K hubs in a single
         call (no bulk limit=200 scan or per-node kg_get_node loop needed).
+        scope_prefix sets both id_prefix and neighbor_prefix (ranked nodes AND counted neighbors).
+        query_fields: one of 'all' (default), 'name'. 'all' matches id, description and metadata
+        values; 'name' matches only the class name after ':' (or the file path for files).
+        case_sensitive=False (default) ignores case. total_matches counts matches of this query,
+        not of your question. include_cycle_fallback=True (default) counts cycle_fallback edges
+        of the selected acyclic relations (cycle_fallback_in_degree/out_degree).
         """
         results = ctx.graph.search_nodes(
             query=query,
@@ -257,5 +267,9 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             id_prefix=id_prefix,
             neighbor_prefix=neighbor_prefix,
             include_description=include_description,
+            scope_prefix=scope_prefix,
+            query_fields=query_fields,
+            case_sensitive=case_sensitive,
+            include_cycle_fallback=include_cycle_fallback,
         )
         return {"ok": True, **results}

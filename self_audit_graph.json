@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-07T07:25:38.714861+00:00",
+  "saved_at": "2026-12-08T08:26:59.666720+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -169,6 +169,14 @@
       "id": "src/kg_mcp/engine.py:NodeSnapshot",
       "type": "class",
       "description": "Exact pre-removal state of a node and its incident edges, used for undo.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/engine.py:_UnionAdjacency",
+      "type": "class",
+      "description": "Read-only adjacency view merging a relation layer with its cycle-fallback edges.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -486,6 +494,14 @@
       }
     },
     {
+      "id": "tests/_v033_golden_cases.py",
+      "type": "file",
+      "description": "Deterministic fixture graphs and tool-call cases for the v0.3.3 golden-output tests.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_ast_ownership.py",
       "type": "file",
       "description": "Regression tests for v0.3.1-d: AST-sync ownership, tombstones, relinking, and confinement.",
@@ -593,6 +609,22 @@
       "id": "tests/test_v032_queries.py",
       "type": "file",
       "description": "Unit and MCP integration tests for kg-mcp v0.3.2 (Phases A, B, and C).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_failure_replay.py",
+      "type": "file",
+      "description": "Layer 2: replay the exact v0.3.2 tool-call arguments of failing benchmark runs.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_parity.py",
+      "type": "file",
+      "description": "v0.3.3-a: cycle-fallback traversal parity, neighbor scoping, query precision, self-correction.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1100,6 +1132,14 @@
       }
     },
     {
+      "source": "tests/_v033_golden_cases.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_ast_ownership.py",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "depends_on",
@@ -1462,6 +1502,54 @@
     {
       "source": "tests/test_v032_queries.py",
       "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_failure_replay.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "tests/_v033_golden_cases.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1942,6 +2030,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/engine.py:_UnionAdjacency",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
@@ -2246,6 +2342,14 @@
       }
     },
     {
+      "source": "tests/_v033_golden_cases.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_ast_ownership.py",
       "target": "tests",
       "relation": "part_of",
@@ -2351,6 +2455,22 @@
     },
     {
       "source": "tests/test_v032_queries.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_failure_replay.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_parity.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

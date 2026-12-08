@@ -59,18 +59,25 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_get_ancestors(node_id: NodeIdParam, relation: str) -> dict[str, Any]:
+    def kg_get_ancestors(
+        node_id: NodeIdParam, relation: str, include_cycle_fallback: bool = True
+    ) -> dict[str, Any]:
         """Return all ancestor nodes with a directed path into node_id within relation.
 
         Includes types_summary ({node_type: count}) across all returned ancestors so you do not
         need per-node kg_get_node calls just to check ancestor node types.
+        include_cycle_fallback=True (default) also follows import-cycle edges stored as
+        related_to(reason='cycle_fallback'); nodes reached only that way are in via_cycle_fallback.
         """
-        ancestors = ctx.graph.get_ancestors(node_id=node_id, relation=relation)
+        lineage = ctx.graph.get_lineage(
+            node_id, relation, "ancestors", include_cycle_fallback=include_cycle_fallback
+        )
+        ancestors = lineage["nodes"]
         type_counts: dict[str, int] = {}
         for nid in ancestors:
             tval = ctx.graph.get_node(nid).type.value
             type_counts[tval] = type_counts.get(tval, 0) + 1
-        return {
+        payload: dict[str, Any] = {
             "ok": True,
             "node_id": node_id,
             "relation": relation,
@@ -78,20 +85,37 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             "count": len(ancestors),
             "types_summary": dict(sorted(type_counts.items())),
         }
+        for key in ("via_cycle_fallback", "hint"):
+            if key in lineage:
+                payload[key] = lineage[key]
+        return payload
 
     @mcp.tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
-    def kg_get_descendants(node_id: NodeIdParam, relation: str) -> dict[str, Any]:
-        """Return all descendant nodes reachable from node_id within relation."""
-        descendants = ctx.graph.get_descendants(node_id=node_id, relation=relation)
-        return {
+    def kg_get_descendants(
+        node_id: NodeIdParam, relation: str, include_cycle_fallback: bool = True
+    ) -> dict[str, Any]:
+        """Return all descendant nodes reachable from node_id within relation.
+
+        include_cycle_fallback=True (default) also follows import-cycle edges stored as
+        related_to(reason='cycle_fallback'); nodes reached only that way are in via_cycle_fallback.
+        """
+        lineage = ctx.graph.get_lineage(
+            node_id, relation, "descendants", include_cycle_fallback=include_cycle_fallback
+        )
+        descendants = lineage["nodes"]
+        payload: dict[str, Any] = {
             "ok": True,
             "node_id": node_id,
             "relation": relation,
             "descendants": descendants,
             "count": len(descendants),
         }
+        for key in ("via_cycle_fallback", "hint"):
+            if key in lineage:
+                payload[key] = lineage[key]
+        return payload
 
     @mcp.tool()
     @instrument_tool(ctx)
@@ -102,6 +126,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         relations: RelationListParam = None,
         id_prefix: PrefixParam = None,
         max_hops: Annotated[int, Field(ge=1, le=MAX_HOPS)] | None = None,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
         """Analyze transitive downstream impact if node_id changes across depends_on, calls, and inherits_from.
 
@@ -110,6 +135,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         or kg_list_schema needed). Pass id_prefix to scope affected callers (e.g. 'pkg/' to
         exclude tests/) and max_hops (1-32) to cap traversal depth (returns max_hops_reached).
         compact=True (default) returns concise affected_by_hop entries with each node's id, type, and relations.
+        include_cycle_fallback=True (default) also follows cycle_fallback edges.
         """
         report = ctx.graph.analyze_blast_radius(
             node_id,
@@ -117,6 +143,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             relations=relations,
             id_prefix=id_prefix,
             max_hops=max_hops,
+            include_cycle_fallback=include_cycle_fallback,
         )
         return {"ok": True, **report}
 
@@ -139,6 +166,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         direction: str = "outgoing",
         max_hops: Annotated[int, Field(ge=0, le=MAX_HOPS)] = 6,
         max_paths: Annotated[int, Field(ge=1, le=20)] = 3,
+        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
         """Find deterministic shortest simple path(s) between source and target in a single call.
 
@@ -148,6 +176,8 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         found=False with conclusive diagnostics (visited_count, source_degree, target_degree,
         reverse_reachable, diagnostic). When found=False and exhausted=True, the entire reachable
         subgraph was searched and no path of any length exists (no follow-up kg_get_node needed).
+        include_cycle_fallback=True (default) lets paths use cycle_fallback edges (marked
+        cycle_fallback=true).
         """
         result = ctx.graph.find_path(
             source=source,
@@ -157,5 +187,6 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             direction=direction,  # type: ignore[arg-type]
             max_hops=max_hops,
             max_paths=max_paths,
+            include_cycle_fallback=include_cycle_fallback,
         )
         return {"ok": True, **result}
