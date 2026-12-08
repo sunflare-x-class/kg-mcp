@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-08T08:44:57.820782+00:00",
+  "saved_at": "2026-12-08T08:45:53.553664+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -25,6 +25,12 @@
       "id": "Req_Concurrency_Safety",
       "type": "requirement",
       "description": "Serialized, crash-consistent mutations under concurrent MCP calls",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Cycle_Fallback_Parity",
+      "type": "requirement",
+      "description": "Cycle-fallback traversal parity across search, lineage, blast radius and find_path, plus scope hints, direction hints and relation suggestions",
       "metadata": {}
     },
     {
@@ -76,15 +82,39 @@
       "metadata": {}
     },
     {
+      "id": "Req_Read_Only_Mode",
+      "type": "requirement",
+      "description": "Read-only server mode exposing analysis tools only and never creating or writing the graph file",
+      "metadata": {}
+    },
+    {
       "id": "Req_Scoped_Hub_Search",
       "type": "requirement",
       "description": "Directional and prefix/relation-scoped hub ranking on search_nodes and scoped max_hops blast radius",
       "metadata": {}
     },
     {
+      "id": "Req_Server_Guidance",
+      "type": "requirement",
+      "description": "Bounded MCP server instructions, direction docstrings and an enforced tool-schema budget",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Skill_Bundle",
+      "type": "requirement",
+      "description": "Bundled SKILL.md agent guide with the kg-mcp skill CLI and the kg_mcp_guide MCP prompt",
+      "metadata": {}
+    },
+    {
       "id": "Req_SmartContextRanking",
       "type": "requirement",
       "description": "Target-degree affinity context ranking, relation weights, and task focus presets",
+      "metadata": {}
+    },
+    {
+      "id": "Req_Symbol_Source_Reader",
+      "type": "requirement",
+      "description": "Workspace-confined kg_read_symbol: indexed, cached, budgeted reads of Python symbols, outlines and line ranges",
       "metadata": {}
     },
     {
@@ -2035,6 +2065,12 @@
     },
     {
       "source": "src/kg_mcp/engine.py",
+      "target": "Req_Cycle_Fallback_Parity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
       "target": "Req_Cycle_Visibility",
       "relation": "implements",
       "metadata": {}
@@ -2066,6 +2102,12 @@
     {
       "source": "src/kg_mcp/engine.py:LayeredKnowledgeGraph",
       "target": "Req_PerLayerAcyclicity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/guidance.py",
+      "target": "Req_Server_Guidance",
       "relation": "implements",
       "metadata": {}
     },
@@ -2113,6 +2155,12 @@
     },
     {
       "source": "src/kg_mcp/registry.py",
+      "target": "Req_Cycle_Fallback_Parity",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/registry.py",
       "target": "Req_ModularLayers",
       "relation": "implements",
       "metadata": {}
@@ -2130,6 +2178,18 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/server.py",
+      "target": "Req_Skill_Bundle",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/skill_cli.py",
+      "target": "Req_Skill_Bundle",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/storage.py",
       "target": "Req_AtomicPersistence",
       "relation": "implements",
@@ -2142,8 +2202,20 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/storage.py",
+      "target": "Req_Read_Only_Mode",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/storage.py:GraphStorage",
       "target": "Req_AtomicPersistence",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "Req_Symbol_Source_Reader",
       "relation": "implements",
       "metadata": {}
     },
@@ -2178,6 +2250,12 @@
       "metadata": {}
     },
     {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "Req_Server_Guidance",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
       "source": "src/kg_mcp/tools/_budget.py",
       "target": "Req_Cycle_Visibility",
       "relation": "implements",
@@ -2186,6 +2264,12 @@
     {
       "source": "src/kg_mcp/tools/_budget.py",
       "target": "Req_Payload_Governance",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/analysis_tools.py",
+      "target": "Req_Cycle_Fallback_Parity",
       "relation": "implements",
       "metadata": {}
     },
@@ -2239,7 +2323,19 @@
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "Req_Read_Only_Mode",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "Req_Scoped_Hub_Search",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "Req_Symbol_Source_Reader",
       "relation": "implements",
       "metadata": {}
     },
@@ -2252,6 +2348,12 @@
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "Req_InspectionEfficiency",
+      "relation": "implements",
+      "metadata": {}
+    },
+    {
+      "source": "src/kg_mcp/workspace.py",
+      "target": "Req_Symbol_Source_Reader",
       "relation": "implements",
       "metadata": {}
     },
@@ -2346,6 +2448,12 @@
       "metadata": {}
     },
     {
+      "source": "Req_Cycle_Fallback_Parity",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
       "source": "Req_Cycle_Visibility",
       "target": "Req_KG_MCP",
       "relation": "part_of",
@@ -2388,13 +2496,37 @@
       "metadata": {}
     },
     {
+      "source": "Req_Read_Only_Mode",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
       "source": "Req_Scoped_Hub_Search",
       "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
     },
     {
+      "source": "Req_Server_Guidance",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_Skill_Bundle",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
       "source": "Req_SmartContextRanking",
+      "target": "Req_KG_MCP",
+      "relation": "part_of",
+      "metadata": {}
+    },
+    {
+      "source": "Req_Symbol_Source_Reader",
       "target": "Req_KG_MCP",
       "relation": "part_of",
       "metadata": {}
@@ -3196,6 +3328,48 @@
     {
       "source": "tests/test_v032_queries.py",
       "target": "Req_Scoped_Hub_Search",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_benchmark_oracle.py",
+      "target": "Req_Symbol_Source_Reader",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_failure_replay.py",
+      "target": "Req_Cycle_Fallback_Parity",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_guidance.py",
+      "target": "Req_Server_Guidance",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_parity.py",
+      "target": "Req_Cycle_Fallback_Parity",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_read_only.py",
+      "target": "Req_Read_Only_Mode",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_skill.py",
+      "target": "Req_Skill_Bundle",
+      "relation": "supports",
+      "metadata": {}
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "Req_Symbol_Source_Reader",
       "relation": "supports",
       "metadata": {}
     }
