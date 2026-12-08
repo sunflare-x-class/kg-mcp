@@ -19,7 +19,7 @@ from kg_mcp.server import create_server
 from kg_mcp.storage import GraphStorage
 from tests._v033_golden_cases import build_cycle_free_graph
 
-READ_ONLY_TOOLS = {
+GRAPH_READ_TOOLS = {
     "kg_list_schema",
     "kg_get_node",
     "kg_search_nodes",
@@ -32,6 +32,8 @@ READ_ONLY_TOOLS = {
     "kg_trace_requirement_coverage",
     "kg_export_context",
 }
+#: --read-only: 11 graph tools + kg_read_symbol (11 with --no-source-tools).
+READ_ONLY_TOOLS = GRAPH_READ_TOOLS | {"kg_read_symbol"}
 MUTATING_TOOLS = {
     "kg_add_node",
     "kg_remove_node",
@@ -56,6 +58,7 @@ TOOL_ARGS: dict[str, dict[str, Any]] = {
     "kg_find_path": {"source": "pkg/models.py", "target": "pkg/__init__.py"},
     "kg_trace_requirement_coverage": {"requirement_id": "REQ-1"},
     "kg_export_context": {"seed_node_id": "pkg/core.py"},
+    "kg_read_symbol": {"symbol": "helper"},
 }
 
 
@@ -85,6 +88,8 @@ def _seed_db(tmp_path: Path) -> Path:
     _mcp, ctx = create_server(db_path=db, workspace_root=tmp_path)
     build_cycle_free_graph(ctx.graph)
     ctx.storage.save(ctx.graph)
+    (tmp_path / "pkg").mkdir(exist_ok=True)
+    (tmp_path / "pkg" / "util.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
     return db
 
 
@@ -143,6 +148,9 @@ def test_live_read_only_session_never_touches_db(tmp_path: Path) -> None:
             assert result.get("ok") is True, (name, result)
         else:
             assert result.startswith("# "), name  # kg_export_context Markdown
+    symbol = results["kg_read_symbol"]
+    assert symbol["found"] is True and symbol["in_graph"] is True
+    assert symbol["file"] == "pkg/util.py" and "return 1" in symbol["source"]
     assert _fingerprint(db) == before
     assert sorted(p.name for p in tmp_path.iterdir() if p.name.startswith(".graph.json")) == []
 
@@ -150,6 +158,17 @@ def test_live_read_only_session_never_touches_db(tmp_path: Path) -> None:
 def test_live_default_mode_lists_all_tools(tmp_path: Path) -> None:
     names, _ = _live_session(tmp_path, ["--db-path", str(tmp_path / "x.json")])
     assert names == READ_ONLY_TOOLS | MUTATING_TOOLS
+    assert len(names) == 20
+
+
+def test_live_no_source_tools(tmp_path: Path) -> None:
+    db = str(tmp_path / "x.json")
+    names, _ = _live_session(tmp_path, ["--read-only", "--no-source-tools", "--db-path", db])
+    assert names == GRAPH_READ_TOOLS and len(names) == 11
+    names, _ = _live_session(
+        tmp_path, ["--db-path", db], env={"KG_MCP_NO_SOURCE_TOOLS": "1"}
+    )
+    assert names == GRAPH_READ_TOOLS | MUTATING_TOOLS
 
 
 def test_env_flag_enables_read_only(tmp_path: Path) -> None:

@@ -43,10 +43,11 @@ def _live_instructions(tmp_path: Path, *extra: str) -> str | None:
 
 
 def test_instructions_sent_on_initialize_and_bounded(tmp_path: Path) -> None:
-    for extra in ((), ("--read-only",)):
+    for extra in ((), ("--read-only",), ("--read-only", "--no-source-tools")):
         text = _live_instructions(tmp_path, *extra)
         assert text and len(text) <= MAX_INSTRUCTIONS_CHARS
         assert text.startswith("kg-mcp: code knowledge graph")
+        assert ("kg_read_symbol" in text) is ("--no-source-tools" not in extra)
     assert len(SERVER_INSTRUCTIONS) <= MAX_INSTRUCTIONS_CHARS
     assert len(build_instructions(source_tools=False)) <= MAX_INSTRUCTIONS_CHARS
 
@@ -60,7 +61,7 @@ def test_read_symbol_line_only_when_tool_registered(tmp_path: Path) -> None:
 
 
 def test_instructions_name_only_existing_tools_and_params(tmp_path: Path) -> None:
-    for kwargs in ({}, {"read_only": True}):
+    for kwargs in ({}, {"read_only": True}, {"read_only": True, "source_tools": False}):
         mcp, _ctx = _server(tmp_path, **kwargs)
         assert drift_problems(mcp.instructions or "", tool_params(mcp)) == []
 

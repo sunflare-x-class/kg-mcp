@@ -28,6 +28,7 @@ from kg_mcp.tools import MCPServer, ToolContext, compact_tool_schemas
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
+from kg_mcp.tools.source_tools import register_source_tools
 from kg_mcp.tools.sync_tools import register_sync_tools
 
 logger = logging.getLogger("kg_mcp")
@@ -62,6 +63,7 @@ def create_server(
     workspace_root: str | Path | None = None,
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
     read_only: bool = False,
+    source_tools: bool = True,
 ) -> tuple[MCPServer, ToolContext]:
     """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
 
@@ -69,6 +71,7 @@ def create_server(
     directory and must be an existing directory. ``max_response_chars`` (clamped to
     [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]) bounds every tool response.
     ``read_only=True`` registers no mutating tool and never creates or writes the DB file.
+    ``source_tools=False`` omits ``kg_read_symbol`` (graph-only deployments).
     """
     resolved_workspace = _resolve_workspace_root(workspace_root)
     resolved_max_chars = _clamp_max_response_chars(max_response_chars)
@@ -115,11 +118,13 @@ def create_server(
         max_response_chars=resolved_max_chars,
         read_only=read_only,
     )
-    mcp = MCPServer("kg-mcp", instructions=build_instructions(source_tools=False))
+    mcp = MCPServer("kg-mcp", instructions=build_instructions(source_tools=source_tools))
 
     register_crud_tools(mcp, ctx, read_only=read_only)
     register_analysis_tools(mcp, ctx)
     register_context_tools(mcp, ctx)
+    if source_tools:
+        register_source_tools(mcp, ctx)
     if not read_only:
         register_sync_tools(mcp, ctx)
     if read_only:
@@ -255,6 +260,15 @@ def _build_arg_parser() -> argparse.ArgumentParser:
             "graph file is never created or written. Overrides KG_MCP_READ_ONLY."
         ),
     )
+    parser.add_argument(
+        "--no-source-tools",
+        action="store_true",
+        default=None,
+        help=(
+            "Do not register kg_read_symbol (graph-only deployments). Overrides "
+            "KG_MCP_NO_SOURCE_TOOLS."
+        ),
+    )
     return parser
 
 
@@ -321,6 +335,10 @@ def main(argv: list[str] | None = None) -> None:
         read_only = bool(args.read_only)
     else:
         read_only = _parse_bool_env(os.environ.get("KG_MCP_READ_ONLY"))
+    if args.no_source_tools is not None:
+        source_tools = not args.no_source_tools
+    else:
+        source_tools = not _parse_bool_env(os.environ.get("KG_MCP_NO_SOURCE_TOOLS"))
 
     try:
         mcp, ctx = create_server(
@@ -334,6 +352,7 @@ def main(argv: list[str] | None = None) -> None:
             workspace_root=resolved_workspace_root,
             max_response_chars=resolved_max_response_chars,
             read_only=read_only,
+            source_tools=source_tools,
         )
     except KGError as exc:
         logger.error("kg-mcp failed to start: %s", exc)

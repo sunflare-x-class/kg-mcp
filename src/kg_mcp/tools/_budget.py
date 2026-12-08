@@ -38,6 +38,7 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
     ),
     "kg_sync_python_ast": ("warnings", "semantic_edges_at_risk"),
     "kg_relink_node": ("edges_skipped",),
+    "kg_read_symbol": ("matches", "symbols"),
 }
 
 HINTS: dict[str, str] = {
@@ -54,6 +55,7 @@ HINTS: dict[str, str] = {
     "kg_trace_requirement_coverage": "Trace a narrower sub-requirement.",
     "kg_sync_python_ast": "warnings_by_kind holds complete counts.",
     "kg_relink_node": "",
+    "kg_read_symbol": "Pass file_path, id_prefix or a qualified name to narrow.",
 }
 
 

@@ -3,32 +3,16 @@
 from __future__ import annotations
 
 from collections import Counter
-from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field
 
 from kg_mcp.ast_sync import apply_sync_scan, scan_python_project
 from kg_mcp.limits import MAX_ROOT_DIR_CHARS, MAX_SYNC_WARNINGS_RETURNED
-from kg_mcp.models import WorkspaceViolationError
 from kg_mcp.tools import MCPServer, ToolContext, guarded_tool, instrument_tool
+from kg_mcp.workspace import resolve_in_workspace  # re-exported for compatibility
 
-
-def resolve_in_workspace(root_dir: str, workspace_root: Path) -> Path:
-    """Resolve root_dir (relative to workspace_root) and reject anything outside it.
-
-    ``resolve()`` follows symlinks and normalizes ``..``, so a symlinked directory pointing
-    outside the workspace, or a traversal, is rejected.
-    """
-    p = Path(root_dir)
-    candidate = p if p.is_absolute() else workspace_root / p
-    resolved = candidate.resolve()
-    if resolved != workspace_root and not resolved.is_relative_to(workspace_root):
-        raise WorkspaceViolationError(
-            f"root_dir '{root_dir}' resolves to '{resolved}', outside workspace root "
-            f"'{workspace_root}'. Start the server with --workspace-root to allow it."
-        )
-    return resolved
+__all__ = ["register_sync_tools", "resolve_in_workspace"]
 
 
 def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:

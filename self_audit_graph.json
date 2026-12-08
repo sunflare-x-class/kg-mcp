@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-08T08:32:53.395105+00:00",
+  "saved_at": "2026-12-08T08:40:54.466146+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -414,6 +414,54 @@
       }
     },
     {
+      "id": "src/kg_mcp/symbol_reader.py",
+      "type": "file",
+      "description": "Workspace-confined Python symbol index and reader behind ``kg_read_symbol`` (stdlib ``ast``).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:FileIndex",
+      "type": "class",
+      "description": "Cached per-file index (``error`` is set and ``entries`` empty for unparsable files).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:ScanResult",
+      "type": "class",
+      "description": "Class ScanResult in src/kg_mcp/symbol_reader.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:SymbolEntry",
+      "type": "class",
+      "description": "One indexed definition. Lines are 1-based and inclusive; start_line includes decorators.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:SymbolIndexCache",
+      "type": "class",
+      "description": "Thread-safe LRU of per-file symbol indexes, valid while (mtime_ns, size) is unchanged.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:SymbolReader",
+      "type": "class",
+      "description": "Looks up and reads symbols for one workspace root, sharing a SymbolIndexCache.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/telemetry.py",
       "type": "file",
       "description": "Stdio-safe, opt-in JSONL tool-call telemetry and summary analyzer for kg-mcp.",
@@ -486,9 +534,25 @@
       }
     },
     {
+      "id": "src/kg_mcp/tools/source_tools.py",
+      "type": "file",
+      "description": "Workspace-confined source reading MCP tool (``kg_read_symbol``).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/sync_tools.py",
       "type": "file",
       "description": "Python AST synchronization MCP tool for kg-mcp.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/workspace.py",
+      "type": "file",
+      "description": "Workspace confinement helpers shared by kg_sync_python_ast and kg_read_symbol.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -513,6 +577,14 @@
       "id": "tests/_v033_golden_cases.py",
       "type": "file",
       "description": "Deterministic fixture graphs and tool-call cases for the v0.3.3 golden-output tests.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/_v033_oracle_fixture.py",
+      "type": "file",
+      "description": "A compact, DeepInfer-shaped Python package for the v0.3.3 capability oracle (Layer 3).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -630,6 +702,22 @@
       }
     },
     {
+      "id": "tests/test_v033_benchmark_oracle.py",
+      "type": "file",
+      "description": "Layer 3 capability oracle: every benchmark task shape is answerable from the --read-only",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_benchmark_oracle.py:Oracle",
+      "type": "class",
+      "description": "Read-only server over a synced graph, counting tool calls per task.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_v033_failure_replay.py",
       "type": "file",
       "description": "Layer 2: replay the exact v0.3.2 tool-call arguments of failing benchmark runs.",
@@ -657,6 +745,14 @@
       "id": "tests/test_v033_read_only.py",
       "type": "file",
       "description": "v0.3.3-b: --read-only server mode (tool set, storage guarantee, live stdio).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_symbol_reader.py",
+      "type": "file",
+      "description": "v0.3.3-d: workspace-confined kg_read_symbol (index, modes, cache, confinement, budget).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1013,6 +1109,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/source_tools.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/sync_tools.py",
       "relation": "depends_on",
       "metadata": {
@@ -1030,6 +1134,38 @@
     {
       "source": "src/kg_mcp/storage.py",
       "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/workspace.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1070,6 +1206,14 @@
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/symbol_reader.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1140,6 +1284,62 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/tools/_budget.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "depends_on",
@@ -1157,7 +1357,7 @@
     },
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
-      "target": "src/kg_mcp/models.py",
+      "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1165,7 +1365,23 @@
     },
     {
       "source": "src/kg_mcp/tools/sync_tools.py",
-      "target": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/workspace.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/workspace.py",
+      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1548,6 +1764,22 @@
       }
     },
     {
+      "source": "tests/test_v033_benchmark_oracle.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_benchmark_oracle.py",
+      "target": "tests/_v033_oracle_fixture.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v033_failure_replay.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
@@ -1654,6 +1886,54 @@
     {
       "source": "tests/test_v033_read_only.py",
       "target": "tests/_v033_golden_cases.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/tools/sync_tools.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
+      "target": "src/kg_mcp/workspace.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -2374,6 +2654,54 @@
       }
     },
     {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:FileIndex",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:ScanResult",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:SymbolEntry",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:SymbolIndexCache",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:SymbolReader",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/telemetry.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -2446,8 +2774,24 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/sync_tools.py",
       "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/workspace.py",
+      "target": "kg_mcp",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
@@ -2463,6 +2807,14 @@
     },
     {
       "source": "tests/_v033_golden_cases.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v033_oracle_fixture.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
@@ -2582,6 +2934,22 @@
       }
     },
     {
+      "source": "tests/test_v033_benchmark_oracle.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_benchmark_oracle.py:Oracle",
+      "target": "tests/test_v033_benchmark_oracle.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v033_failure_replay.py",
       "target": "tests",
       "relation": "part_of",
@@ -2607,6 +2975,14 @@
     },
     {
       "source": "tests/test_v033_read_only.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_symbol_reader.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

@@ -36,6 +36,7 @@ from kg_mcp.models import (
     PersistenceError,
 )
 from kg_mcp.storage import GraphStorage
+from kg_mcp.symbol_reader import SymbolIndexCache
 from kg_mcp.telemetry import (
     TelemetryLogger,
     classify_tool_outcome,
@@ -77,6 +78,7 @@ class ToolContext:
     workspace_root: Path = field(default_factory=lambda: Path.cwd().resolve())
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS
     read_only: bool = False
+    symbol_cache: SymbolIndexCache = field(default_factory=SymbolIndexCache)
 
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
