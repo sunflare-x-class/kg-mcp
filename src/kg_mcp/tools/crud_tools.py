@@ -25,10 +25,22 @@ from kg_mcp.tools import (
 )
 
 
-def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
-    """Register node, edge, and schema MCP tools on the server instance."""
+#: Tools registered in --read-only mode (all others in this module mutate the graph).
+READ_ONLY_CRUD_TOOLS: tuple[str, ...] = ("kg_list_schema", "kg_get_node", "kg_search_nodes")
 
-    @mcp.tool()
+
+def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = False) -> None:
+    """Register node, edge, and schema MCP tools on the server instance.
+
+    With ``read_only=True`` only ``READ_ONLY_CRUD_TOOLS`` are registered.
+    """
+
+    def _write_tool() -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+        if read_only:
+            return lambda fn: fn
+        return mcp.tool()
+
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_add_node(
@@ -55,7 +67,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         return ctx.commit_in_place(apply)
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_remove_node(node_id: NodeIdParam) -> dict[str, Any]:
@@ -69,7 +81,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         return ctx.commit_in_place(apply)
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_add_edge(
@@ -96,7 +108,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         return ctx.commit_in_place(apply)
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_remove_edge(
@@ -116,7 +128,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         return ctx.commit_in_place(apply)
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_relink_node(
@@ -143,7 +155,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         schema = ctx.graph.registry.describe_schema()
         return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_upsert_batch(
@@ -180,7 +192,7 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         )
         return {"ok": True, **details}
 
-    @mcp.tool()
+    @_write_tool()
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_update_node(

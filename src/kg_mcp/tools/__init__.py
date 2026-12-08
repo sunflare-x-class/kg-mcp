@@ -76,6 +76,7 @@ class ToolContext:
     telemetry: TelemetryLogger = field(default_factory=TelemetryLogger)
     workspace_root: Path = field(default_factory=lambda: Path.cwd().resolve())
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS
+    read_only: bool = False
 
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).

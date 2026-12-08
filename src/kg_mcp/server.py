@@ -60,25 +60,33 @@ def create_server(
     log_verbose: bool = False,
     workspace_root: str | Path | None = None,
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
+    read_only: bool = False,
 ) -> tuple[MCPServer, ToolContext]:
     """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
 
     ``workspace_root`` confines ``kg_sync_python_ast``; it defaults to the current working
     directory and must be an existing directory. ``max_response_chars`` (clamped to
     [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]) bounds every tool response.
+    ``read_only=True`` registers no mutating tool and never creates or writes the DB file.
     """
     resolved_workspace = _resolve_workspace_root(workspace_root)
     resolved_max_chars = _clamp_max_response_chars(max_response_chars)
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
     registry = LayerRegistry(enabled_packs=layers)
     graph = LayeredKnowledgeGraph(registry=registry, strict_types=strict_types)
-    storage = GraphStorage(path=resolved_db)
+    storage = GraphStorage(path=resolved_db, read_only=read_only)
 
     if storage.load(graph):
         logger.info(
             "Loaded %d nodes and %d edges from %s",
             len(graph.list_nodes()),
             len(graph.list_edges()),
+            resolved_db,
+        )
+    elif read_only:
+        logger.warning(
+            "Read-only mode: graph file %s does not exist; serving an empty graph "
+            "(the file is not created).",
             resolved_db,
         )
     else:
@@ -104,13 +112,17 @@ def create_server(
         telemetry=telemetry,
         workspace_root=resolved_workspace,
         max_response_chars=resolved_max_chars,
+        read_only=read_only,
     )
     mcp = MCPServer("kg-mcp")
 
-    register_crud_tools(mcp, ctx)
+    register_crud_tools(mcp, ctx, read_only=read_only)
     register_analysis_tools(mcp, ctx)
     register_context_tools(mcp, ctx)
-    register_sync_tools(mcp, ctx)
+    if not read_only:
+        register_sync_tools(mcp, ctx)
+    if read_only:
+        logger.info("Read-only mode: mutating and sync tools are not registered.")
 
     return mcp, ctx
 
@@ -232,6 +244,15 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Include truncated args_preview (max 256 chars) in telemetry events. Overrides KG_MCP_LOG_VERBOSE.",
     )
+    parser.add_argument(
+        "--read-only",
+        action="store_true",
+        default=None,
+        help=(
+            "Serve analysis tools only: no add/remove/update/upsert/relink/sync tools, and the "
+            "graph file is never created or written. Overrides KG_MCP_READ_ONLY."
+        ),
+    )
     return parser
 
 
@@ -294,6 +315,11 @@ def main(argv: list[str] | None = None) -> None:
         else (os.environ.get("KG_MCP_WORKSPACE_ROOT") or None)
     )
 
+    if args.read_only is not None:
+        read_only = bool(args.read_only)
+    else:
+        read_only = _parse_bool_env(os.environ.get("KG_MCP_READ_ONLY"))
+
     try:
         mcp, ctx = create_server(
             db_path=resolved_db_path,
@@ -305,6 +331,7 @@ def main(argv: list[str] | None = None) -> None:
             log_verbose=resolved_log_verbose,
             workspace_root=resolved_workspace_root,
             max_response_chars=resolved_max_response_chars,
+            read_only=read_only,
         )
     except KGError as exc:
         logger.error("kg-mcp failed to start: %s", exc)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-08T08:26:59.666720+00:00",
+  "saved_at": "2026-12-08T08:29:22.945775+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -625,6 +625,14 @@
       "id": "tests/test_v033_parity.py",
       "type": "file",
       "description": "v0.3.3-a: cycle-fallback traversal parity, neighbor scoping, query precision, self-correction.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_read_only.py",
+      "type": "file",
+      "description": "v0.3.3-b: --read-only server mode (tool set, storage guarantee, live stdio).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1556,6 +1564,38 @@
       }
     },
     {
+      "source": "tests/test_v033_read_only.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_read_only.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_read_only.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_read_only.py",
+      "target": "tests/_v033_golden_cases.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -2471,6 +2511,14 @@
     },
     {
       "source": "tests/test_v033_parity.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_read_only.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

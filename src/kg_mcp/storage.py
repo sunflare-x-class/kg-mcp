@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from kg_mcp.engine import LayeredKnowledgeGraph
-from kg_mcp.models import GraphValidationError
+from kg_mcp.models import GraphValidationError, InternalToolError
 
 SCHEMA_VERSION = 1
 
@@ -26,8 +26,15 @@ os.umask(_UMASK)
 class GraphStorage:
     """Handles human-readable atomic JSON persistence and snapshots."""
 
-    def __init__(self, path: str | Path = "./kg_state.json") -> None:
+    def __init__(self, path: str | Path = "./kg_state.json", *, read_only: bool = False) -> None:
         self.path = Path(path)
+        self.read_only = read_only
+
+    def _refuse_write(self, target: Path) -> None:
+        if self.read_only:
+            raise InternalToolError(
+                f"Graph storage is read-only (--read-only); refusing to write '{target}'."
+            )
 
     def _serialize_graph(self, graph: LayeredKnowledgeGraph) -> dict[str, Any]:
         with graph.lock:
@@ -43,6 +50,7 @@ class GraphStorage:
             }
 
     def _write_json_atomic(self, target_path: Path, payload: dict[str, Any]) -> Path:
+        self._refuse_write(target_path)
         target_path.parent.mkdir(parents=True, exist_ok=True)
         serialized = json.dumps(payload, indent=2, sort_keys=False) + "\n"
         tmp_path: str | None = None
@@ -83,6 +91,7 @@ class GraphStorage:
 
     def save(self, graph: LayeredKnowledgeGraph) -> Path:
         """Persist the full graph (live and dormant edges) atomically to self.path."""
+        self._refuse_write(self.path)
         payload = self._serialize_graph(graph)
         return self._write_json_atomic(self.path, payload)
 
@@ -168,6 +177,7 @@ class GraphStorage:
         snapshot_dir: str | Path | None = None,
     ) -> Path:
         """Write an atomic, uniquely named timestamped snapshot of the current graph state."""
+        self._refuse_write(self.path)
         directory = Path(snapshot_dir) if snapshot_dir is not None else self.path.parent
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         suffix = self.path.suffix or ".json"
