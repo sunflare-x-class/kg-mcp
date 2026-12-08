@@ -176,13 +176,11 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
         edge_limit: Annotated[int, Field(ge=0, le=1000)] = 20,
         relations: RelationListParam = None,
     ) -> dict[str, Any]:
-        """Inspect a node's details, parent_id, degree_summary, and incident edges.
+        """Inspect a node: fields, parent_id, degree_summary and incident edges (node_id is normalized).
 
-        Directly resolves and normalizes node_id (no pre-search with kg_search_nodes needed when the node_id is already known).
         include_edges: one of 'summary', 'limited' (default), 'full'.
-        The summary mode returns counts only; the limited mode returns up to edge_limit edges per
-        direction and omits boilerplate ast_sync metadata. Pass relations=[...] (e.g. ['depends_on'])
-        and/or raise edge_limit to inspect targeted edges compactly without full boilerplate dumps.
+        'summary' returns counts only; 'limited' returns up to edge_limit edges per direction
+        without ast_sync boilerplate. relations=[...] restricts the listed edges.
         """
         details = ctx.graph.get_node_details(
             node_id,
@@ -242,28 +240,18 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
         case_sensitive: bool = False,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Search nodes by text and structural predicates, returning compact summaries with parent_id and total_degree.
+        """Search nodes by substring and structure; returns compact matches with parent_id and degrees.
 
-        query matches against the FULL untruncated id, description, and metadata of every node
-        (only the returned description preview is truncated to 120 chars when include_description=True).
-        include_parent=True (default) returns each match's outgoing part_of parent_id directly.
-        When count == total_matches, all matching nodes are already returned—no query=None full
-        scan or follow-up kg_get_node needed.
+        query_fields: one of 'all' (default), 'name'.
+        'all' matches id, description and metadata values; 'name' only the class name after ':'
+        (the path for files). case_sensitive=False ignores case. total_matches counts this
+        query's matches, not your question's. count == total_matches means nothing was cut.
         sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.
-        When relations or neighbor_prefix is set, degree counts (total_degree, in_degree,
-        out_degree) are scoped to those relations and neighbors matching neighbor_prefix.
-        min_degree/max_degree filter on in_degree (when sort_by='in_degree'), out_degree (when
-        sort_by='out_degree'), or total_degree otherwise. Pass include_description=False on large
-        inventories to omit description previews.
-        For hub/coupling audits, pass relations=['depends_on'], id_prefix, optional neighbor_prefix,
-        and sort_by='in_degree' or 'out_degree' with limit=5 to get exact top-K hubs in a single
-        call (no bulk limit=200 scan or per-node kg_get_node loop needed).
-        scope_prefix sets both id_prefix and neighbor_prefix (ranked nodes AND counted neighbors).
-        query_fields: one of 'all' (default), 'name'. 'all' matches id, description and metadata
-        values; 'name' matches only the class name after ':' (or the file path for files).
-        case_sensitive=False (default) ignores case. total_matches counts matches of this query,
-        not of your question. include_cycle_fallback=True (default) counts cycle_fallback edges
-        of the selected acyclic relations (cycle_fallback_in_degree/out_degree).
+        relations=[...] scopes degrees to those relations; neighbor_prefix counts only neighbors
+        under it; scope_prefix sets id_prefix AND neighbor_prefix. min_degree/max_degree filter
+        the sort_by degree. Top-K hubs in one call: relations=['depends_on'], scope_prefix='pkg/',
+        sort_by='in_degree', limit=5. include_cycle_fallback=True counts import-cycle edges stored
+        as related_to (cycle_fallback_in_degree/out_degree).
         """
         results = ctx.graph.search_nodes(
             query=query,

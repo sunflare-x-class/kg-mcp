@@ -267,6 +267,52 @@ def format_error(exc: Exception) -> dict[str, Any]:
     return payload
 
 
+def _strip_schema_titles(schema: Any) -> None:
+    """Remove auto-generated ``title`` keywords from a JSON schema, in place.
+
+    Only schema keywords are touched: names inside ``properties`` (even a parameter literally
+    called ``title``) are kept.
+    """
+    if not isinstance(schema, dict):
+        return
+    if isinstance(schema.get("title"), str):
+        del schema["title"]
+    for key in ("properties", "$defs", "definitions", "patternProperties"):
+        sub = schema.get(key)
+        if isinstance(sub, dict):
+            for value in sub.values():
+                _strip_schema_titles(value)
+    for key in ("items", "additionalProperties", "not"):
+        _strip_schema_titles(schema.get(key))
+    for key in ("anyOf", "oneOf", "allOf", "prefixItems"):
+        sub = schema.get(key)
+        if isinstance(sub, list):
+            for value in sub:
+                _strip_schema_titles(value)
+
+
+def compact_tool_schemas(mcp: Any) -> None:
+    """Drop pydantic's auto-generated schema titles ("Node Id", "kg_xArguments", ...).
+
+    They repeat the parameter/tool names, carry no semantics, and are re-sent to the model with
+    every request. Validation uses the argument models, not these published dicts. Silently a
+    no-op if the SDK's internals differ.
+    """
+    manager = getattr(mcp, "_tool_manager", None)
+    if manager is None:
+        return
+    try:
+        tools = manager.list_tools()
+    except Exception:  # pragma: no cover - defensive against SDK changes
+        return
+    for info in tools:
+        _strip_schema_titles(getattr(info, "parameters", None))
+        try:
+            _strip_schema_titles(info.output_schema)
+        except Exception:  # pragma: no cover
+            pass
+
+
 from kg_mcp.tools._budget import apply_response_budget  # noqa: E402
 
 __all__ = [
@@ -278,6 +324,7 @@ __all__ = [
     "ToolContext",
     "apply_response_budget",
     "check_metadata_size",
+    "compact_tool_schemas",
     "format_error",
     "guarded_tool",
     "instrument_tool",

@@ -23,7 +23,8 @@ from kg_mcp.telemetry import (
     DEFAULT_LOG_MAX_BYTES,
     TelemetryLogger,
 )
-from kg_mcp.tools import MCPServer, ToolContext
+from kg_mcp.guidance import build_instructions
+from kg_mcp.tools import MCPServer, ToolContext, compact_tool_schemas
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
@@ -114,7 +115,7 @@ def create_server(
         max_response_chars=resolved_max_chars,
         read_only=read_only,
     )
-    mcp = MCPServer("kg-mcp")
+    mcp = MCPServer("kg-mcp", instructions=build_instructions(source_tools=False))
 
     register_crud_tools(mcp, ctx, read_only=read_only)
     register_analysis_tools(mcp, ctx)
@@ -123,6 +124,7 @@ def create_server(
         register_sync_tools(mcp, ctx)
     if read_only:
         logger.info("Read-only mode: mutating and sync tools are not registered.")
+    compact_tool_schemas(mcp)
 
     return mcp, ctx
 

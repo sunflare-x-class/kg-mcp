@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-08T08:29:22.945775+00:00",
+  "saved_at": "2026-12-08T08:32:53.395105+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -177,6 +177,14 @@
       "id": "src/kg_mcp/engine.py:_UnionAdjacency",
       "type": "class",
       "description": "Read-only adjacency view merging a relation layer with its cycle-fallback edges.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/guidance.py",
+      "type": "file",
+      "description": "Server-level MCP ``instructions`` for kg-mcp (sent once at initialize, not per tool call).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -494,6 +502,14 @@
       }
     },
     {
+      "id": "tests/_v033_drift.py",
+      "type": "file",
+      "description": "Drift checks shared by the guidance (SERVER_INSTRUCTIONS) and bundled-skill tests.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/_v033_golden_cases.py",
       "type": "file",
       "description": "Deterministic fixture graphs and tool-call cases for the v0.3.3 golden-output tests.",
@@ -617,6 +633,14 @@
       "id": "tests/test_v033_failure_replay.py",
       "type": "file",
       "description": "Layer 2: replay the exact v0.3.2 tool-call arguments of failing benchmark runs.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v033_guidance.py",
+      "type": "file",
+      "description": "v0.3.3-c: MCP server instructions, docstring direction sentences, schema budget.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -902,6 +926,14 @@
     {
       "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/guidance.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1524,6 +1556,38 @@
       }
     },
     {
+      "source": "tests/test_v033_guidance.py",
+      "target": "src/kg_mcp/guidance.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_guidance.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_guidance.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_guidance.py",
+      "target": "tests/_v033_drift.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v033_parity.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
@@ -2078,6 +2142,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/guidance.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/layers/__init__.py",
       "target": "kg_mcp.layers",
       "relation": "part_of",
@@ -2382,6 +2454,14 @@
       }
     },
     {
+      "source": "tests/_v033_drift.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/_v033_golden_cases.py",
       "target": "tests",
       "relation": "part_of",
@@ -2503,6 +2583,14 @@
     },
     {
       "source": "tests/test_v033_failure_replay.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v033_guidance.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
