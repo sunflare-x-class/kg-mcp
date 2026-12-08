@@ -30,4 +30,4 @@ description: Project invariants, MCP SDK v2 compatibility, AST sync rules, and g
 - Specs, plans, audits and benchmark archives live in the main checkout's git-ignored `resources/` (`implementation_plans/v0.x/`, `audits/`, `benchmarks_data/`); start at `resources/NOTES.md`. Archive new benchmark runs there (not only in `/tmp`).
 - Ensure `scripts/pre-commit` remains executable and enabled locally via `git config core.hooksPath scripts`.
 - Keep tests isolated in `tmp_path`; never mutate `self_audit_graph.json` inside `pytest`.
-- Benchmark tables live in GENERATED blocks; edit `benchmarks/report_manifest.json` and run `python -m benchmarks.render_reports --write`, never hand-edit.
+- Benchmark reports (`BENCHMARK_V0*.md`) live under `resources/benchmarks_data/tier1_tier2_oss_repos/<version>/`, not the repo root. Their tables are GENERATED blocks: edit `benchmarks/report_manifest.json` and run `python -m benchmarks.render_reports --write` from the main checkout, never hand-edit. Targets are `"optional"`, so checkouts without `resources/` skip them.

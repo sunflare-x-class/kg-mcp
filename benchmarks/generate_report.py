@@ -14,7 +14,10 @@ TIER1_DATASET_PATH = BENCHMARKS_DIR / "tier1_dataset.json"
 TIER1_RESULTS_PATH = BENCHMARKS_DIR / "results" / "v023_tier1.json"
 TIER2_RESULTS_PATH = BENCHMARKS_DIR / "results" / "v023_tier2.json"
 BASELINE_JSON_PATH = BENCHMARKS_DIR / "results" / "v023_baseline.json"
-REPORT_MD_PATH = ROOT_DIR / "BENCHMARK_V023_BASELINE.md"
+REPORT_MD_PATH = (
+    ROOT_DIR / "resources" / "benchmarks_data" / "tier1_tier2_oss_repos" / "v0.2.3_baseline"
+    / "BENCHMARK_V023_BASELINE.md"
+)
 
 
 def main() -> int:
@@ -234,6 +237,7 @@ def main() -> int:
         "",
     ])
 
+    REPORT_MD_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_MD_PATH.write_text("\n".join(lines), encoding="utf-8")
     print(f"Generated {BASELINE_JSON_PATH} and {REPORT_MD_PATH}")
     return 0

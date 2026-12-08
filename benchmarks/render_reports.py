@@ -7,6 +7,9 @@ rewritten. Inputs are declared in ``benchmarks/report_manifest.json``; nothing i
     python -m benchmarks.render_reports --check    # exit 1 (with a diff) if any block drifted
 
 Exit codes: 0 clean, 1 drift (``--check``), 2 missing marker pair or bad manifest.
+A target marked ``"optional": true`` is skipped (with a note on stderr) when its document is
+absent: the reports live in the git-ignored ``resources/`` folder, which only the main checkout
+has.
 Output is deterministic: sorted iteration, no timestamps, fixed float formats
 (rates ``.4f``, milliseconds ``.3f``, tokens/other ratios ``.2f``).
 """
@@ -641,6 +644,9 @@ def run(mode: str, manifest_path: Path, root: Path) -> int:
     try:
         for target in manifest.get("targets", []):
             doc_path = root / target["doc"]
+            if target.get("optional") and not doc_path.exists():
+                print(f"render_reports: skipped {target['doc']} (optional, not present)", file=sys.stderr)
+                continue
             try:
                 current = doc_path.read_text(encoding="utf-8")
             except OSError as exc:

@@ -5,7 +5,7 @@ REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
 STAGED_PY=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '\.py$' || true)
-STAGED_BENCH=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(benchmarks/results/|benchmarks/report_manifest\.json|benchmarks/render_reports\.py|BENCHMARK_.*\.md)' || true)
+STAGED_BENCH=$(git diff --cached --name-only --diff-filter=ACMRD | grep -E '^(benchmarks/results/|benchmarks/report_manifest\.json|benchmarks/render_reports\.py)' || true)
 if [ -z "$STAGED_PY" ] && [ -z "$STAGED_BENCH" ]; then
     exit 0
 fi

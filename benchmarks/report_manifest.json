@@ -44,7 +44,8 @@
   ],
   "targets": [
     {
-      "doc": "BENCHMARK_V030_ABLATION.md",
+      "doc": "resources/benchmarks_data/tier1_tier2_oss_repos/v0.2.8-v0.3.0_stage2_ablation/BENCHMARK_V030_ABLATION.md",
+      "optional": true,
       "blocks": [
         {"id": "tier1_table"},
         {"id": "tier2_overall"},
@@ -58,7 +59,8 @@
       ]
     },
     {
-      "doc": "BENCHMARK_V031.md",
+      "doc": "resources/benchmarks_data/tier1_tier2_oss_repos/v0.3.1/BENCHMARK_V031.md",
+      "optional": true,
       "blocks": [
         {"id": "tier1_table"},
         {"id": "gates"},

@@ -170,6 +170,18 @@ def test_missing_marker_is_error(tmp_path: Path) -> None:
     assert _run(tmp_path, manifest, "write") == 2
 
 
+def test_optional_target_missing_is_skipped_but_required_is_error(tmp_path: Path) -> None:
+    manifest = _fixture(tmp_path, blocks=[{"id": "tier1_table"}], doc_body=_markers("tier1_table"))
+    (tmp_path / "DOC.md").unlink()
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    assert _run(tmp_path, manifest, "check") == 2  # required target missing
+    data["targets"][0]["optional"] = True
+    _write_json(manifest, data)
+    assert _run(tmp_path, manifest, "check") == 0
+    assert _run(tmp_path, manifest, "write") == 0
+    assert not (tmp_path / "DOC.md").exists()  # skipping never creates the document
+
+
 def test_archetype_names_come_from_json(tmp_path: Path) -> None:
     manifest = _fixture(
         tmp_path,
