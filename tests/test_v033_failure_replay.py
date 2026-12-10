@@ -98,23 +98,19 @@ def test_t4_scoped_hub_count_includes_cycle_fallback_import(bench: Any) -> None:
         "limit": 5,
     }
     assert _init(bench("kg_search_nodes", spec_call))["in_degree"] == 68
-    # kg_get_ancestors agrees with kg_search_nodes.
-    anc = bench("kg_get_ancestors", {"node_id": INIT, "relation": "depends_on"})
-    assert "deepinfer/platform.py" in anc["via_cycle_fallback"]
-    assert "deepinfer/platform.py" in anc["ancestors"]
+    # kg_importers agrees with kg_search_nodes.
+    imp = bench("kg_importers", {"node_id": INIT, "transitive": True})
+    assert "deepinfer/platform.py" in imp["via_cycle_fallback"]
+    all_imp = [nid for group in imp["by_depth"].values() for nid in group]
+    assert "deepinfer/platform.py" in all_imp
 
 
 def test_e4b_t2_relation_suggestion_then_direction_hint(bench: Any) -> None:
-    # raw_streams/gemma4-e4b_A_T2.ndjson calls 1 and 2
-    first = bench("kg_get_descendants", {"node_id": INPUT_METADATA, "relation": "subclass_of"})
-    assert first["ok"] is False and first["error_type"] == "RelationNotFoundError"
-    assert "Did you mean 'inherits_from'?" in first["error"]
-    assert "kg_get_ancestors(Base, 'inherits_from')" in first["error"]
-
-    second = bench("kg_get_descendants", {"node_id": INPUT_METADATA, "relation": "inherits_from"})
-    assert second["descendants"] == []
-    assert "2 incoming 'inherits_from' edge(s)" in second["hint"]
-    assert "kg_get_ancestors" in second["hint"]
+    # raw_streams/gemma4-e4b_A_T2.ndjson: intent-named kg_subclasses returns subclasses directly
+    sub = bench("kg_subclasses", {"node_id": INPUT_METADATA})
+    assert sub["count"] >= 2
+    bases = bench("kg_bases", {"node_id": INPUT_METADATA})
+    assert bases["count"] == 0
 
 
 def test_e4b_t6_query_total_and_name_precision(bench: Any) -> None:

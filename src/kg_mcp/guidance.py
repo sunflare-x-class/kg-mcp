@@ -11,13 +11,10 @@ from __future__ import annotations
 MAX_INSTRUCTIONS_CHARS = 1_200
 
 _HEAD = """\
-kg-mcp: code knowledge graph of files and classes. Edges point source -> target.
-Directions:
-- A depends_on B = A imports B. Importers of B: kg_get_ancestors(B, "depends_on"). Imports of A: kg_get_descendants(A, "depends_on").
-- Sub inherits_from Base. Subclasses of Base: kg_get_ancestors(Base, "inherits_from"). Bases of Sub: kg_get_descendants(Sub, "inherits_from").
-- file.py:Class part_of file.py.
-Ancestors/descendants list ALL hops; "direct" = depth-1 only.
-Use exact relation names from kg_list_schema (there is no subclass_of).
+kg-mcp: code knowledge graph of files and classes.
+Lineage (direct by default; pass transitive=True for all depths):
+- Files that import F: kg_importers(F). Files F imports: kg_imports(F).
+- Classes that inherit from C: kg_subclasses(C). Bases of C: kg_bases(C).
 One call per question:
 - Hubs: kg_search_nodes(node_type="file", relations=["depends_on"], scope_prefix="pkg/", sort_by="in_degree", limit=5). scope_prefix limits ranked nodes AND counted neighbors.
 - Per-node depth (impact, class tree): kg_analyze_blast_radius(node_id, relations=[...]) groups by hop.

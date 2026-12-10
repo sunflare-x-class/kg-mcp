@@ -24,8 +24,10 @@ GRAPH_READ_TOOLS = {
     "kg_get_node",
     "kg_search_nodes",
     "kg_topological_sort",
-    "kg_get_ancestors",
-    "kg_get_descendants",
+    "kg_importers",
+    "kg_imports",
+    "kg_subclasses",
+    "kg_bases",
     "kg_analyze_blast_radius",
     "kg_graph_stats",
     "kg_find_path",
@@ -51,8 +53,10 @@ TOOL_ARGS: dict[str, dict[str, Any]] = {
     "kg_get_node": {"node_id": "pkg/__init__.py", "include_edges": "full"},
     "kg_search_nodes": {"relations": ["depends_on"], "sort_by": "in_degree"},
     "kg_topological_sort": {"relation": "depends_on"},
-    "kg_get_ancestors": {"node_id": "pkg/__init__.py", "relation": "depends_on"},
-    "kg_get_descendants": {"node_id": "pkg/models.py", "relation": "depends_on"},
+    "kg_importers": {"node_id": "pkg/__init__.py"},
+    "kg_imports": {"node_id": "pkg/models.py"},
+    "kg_subclasses": {"node_id": "pkg/models.py:Base"},
+    "kg_bases": {"node_id": "pkg/models.py:Child"},
     "kg_analyze_blast_radius": {"node_id": "pkg/__init__.py"},
     "kg_graph_stats": {},
     "kg_find_path": {"source": "pkg/models.py", "target": "pkg/__init__.py"},
@@ -159,13 +163,13 @@ def test_live_read_only_session_never_touches_db(tmp_path: Path) -> None:
 def test_live_default_mode_lists_all_tools(tmp_path: Path) -> None:
     names, _ = _live_session(tmp_path, ["--db-path", str(tmp_path / "x.json")])
     assert names == READ_ONLY_TOOLS | MUTATING_TOOLS
-    assert len(names) == 20
+    assert len(names) == 22
 
 
 def test_live_no_source_tools(tmp_path: Path) -> None:
     db = str(tmp_path / "x.json")
     names, _ = _live_session(tmp_path, ["--read-only", "--no-source-tools", "--db-path", db])
-    assert names == GRAPH_READ_TOOLS and len(names) == 11
+    assert names == GRAPH_READ_TOOLS and len(names) == 13
     names, _ = _live_session(
         tmp_path, ["--db-path", db], env={"KG_MCP_NO_SOURCE_TOOLS": "1"}
     )

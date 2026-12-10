@@ -34,6 +34,7 @@ from kg_mcp.tools import (
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
+from kg_mcp.tools.lineage_tools import register_lineage_tools
 from kg_mcp.tools.source_tools import register_source_tools
 from kg_mcp.tools.sync_tools import register_sync_tools
 
@@ -131,6 +132,7 @@ def create_server(
     mcp = MCPServer("kg-mcp", instructions=build_instructions(source_tools=source_tools))
 
     register_crud_tools(mcp, ctx, read_only=read_only)
+    register_lineage_tools(mcp, ctx)
     register_analysis_tools(mcp, ctx)
     register_context_tools(mcp, ctx)
     if source_tools:

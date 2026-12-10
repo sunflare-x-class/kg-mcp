@@ -47,7 +47,7 @@ def relation_suggestion(relation_name: str, active_names: Iterable[str]) -> str:
         suffix = f" Did you mean '{alias_target}'?"
         if key in DIRECTION_REVERSING_ALIASES:
             suffix += (
-                " Note: edges point Sub -> Base; use kg_get_ancestors(Base, 'inherits_from') "
+                " Note: edges point Sub -> Base; use kg_subclasses(Base) "
                 "for subclasses."
             )
         return suffix

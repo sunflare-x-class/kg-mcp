@@ -1889,14 +1889,61 @@ class LayeredKnowledgeGraph:
             other: Literal["out", "in"] = "out" if direction == "in" else "in"
             opposite = len(self._adjacency(spec.name, other, use_fb).get(resolved_id, ()))
             if opposite:
-                other_kind = "descendants" if kind == "ancestors" else "ancestors"
+                _new_tool_map = {
+                    ("depends_on", "in"): "kg_importers",
+                    ("depends_on", "out"): "kg_imports",
+                    ("inherits_from", "in"): "kg_subclasses",
+                    ("inherits_from", "out"): "kg_bases",
+                }
+                suggested = _new_tool_map.get(
+                    (spec.name, other),
+                    "kg_analyze_blast_radius" if other == "in" else "kg_get_node",
+                )
                 result["hint"] = (
                     f"No {kind} via '{spec.name}', but the node has {opposite} "
                     f"{'outgoing' if other == 'out' else 'incoming'} '{spec.name}' edge(s). "
                     f"Edges point source -> target (e.g. Sub inherits_from Base); "
-                    f"try kg_get_{other_kind}."
+                    f"try {suggested}."
                 )
         return result
+
+    @_synchronized
+    def get_lineage_by_depth(
+        self,
+        node_id: str,
+        relation: str,
+        kind: Literal["ancestors", "descendants"],
+        include_cycle_fallback: bool = True,
+    ) -> dict[str, Any]:
+        """Compute direct and per-depth lineage for the intent-named lineage tools."""
+        if kind not in ("ancestors", "descendants"):
+            raise GraphValidationError(f"Invalid lineage kind '{kind}'.")
+        resolved_id = self.get_node(node_id).id
+        spec = self.registry.get_relation(relation)
+        direction: Literal["out", "in"] = "in" if kind == "ancestors" else "out"
+        use_fb = self._fallback_enabled(include_cycle_fallback, [spec.name])
+        adjacency = self._adjacency(spec.name, direction, use_fb)
+        depths = self._bfs_depths(resolved_id, adjacency)
+
+        by_depth: dict[str, list[str]] = {}
+        for nid, depth in depths.items():
+            by_depth.setdefault(str(depth), []).append(nid)
+        direct = list(by_depth.get("1", ()))
+
+        via_cycle_fallback: list[str] = []
+        if isinstance(adjacency, _UnionAdjacency) and depths:
+            strict = set(
+                self._bfs_layer(resolved_id, self._adjacency(spec.name, direction, False))
+            )
+            via_cycle_fallback = [nid for nid in depths if nid not in strict]
+
+        return {
+            "node_id": resolved_id,
+            "direct": direct,
+            "by_depth": by_depth,
+            "total_all_depths": len(depths),
+            "via_cycle_fallback": via_cycle_fallback,
+        }
 
     def _resolve_selected_relations(
         self,

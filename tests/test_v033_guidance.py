@@ -86,16 +86,14 @@ def test_no_benchmark_task_names_in_instructions() -> None:
 def test_direction_sentences_in_docstrings(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
     tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
-    assert "inherits_from: returns subclasses. depends_on: returns transitive importers." in (
-        tools["kg_get_ancestors"].description
-    )
-    assert "inherits_from: returns base classes. depends_on: returns transitive imports." in (
-        tools["kg_get_descendants"].description
-    )
+    assert "Files that import this file" in tools["kg_importers"].description
+    assert "Files this file imports" in tools["kg_imports"].description
+    assert "Classes that inherit from this class" in tools["kg_subclasses"].description
+    assert "Classes this class inherits from" in tools["kg_bases"].description
     search = tools["kg_search_nodes"].description
     for word in ("scope_prefix", "query_fields", "case_sensitive", "include_cycle_fallback"):
         assert word in search
-    for name in ("kg_get_ancestors", "kg_get_descendants", "kg_analyze_blast_radius", "kg_find_path"):
+    for name in ("kg_analyze_blast_radius", "kg_find_path"):
         assert "include_cycle_fallback" in tools[name].description
 
 

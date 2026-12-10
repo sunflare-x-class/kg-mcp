@@ -14,8 +14,10 @@ from typing import Any
 from kg_mcp.models import ResponseTooLargeError
 
 TRIM_SPECS: dict[str, tuple[str, ...]] = {
-    "kg_get_ancestors": ("ancestors", "direct"),
-    "kg_get_descendants": ("descendants", "direct"),
+    "kg_importers": ("results", "by_depth.*"),
+    "kg_imports": ("results", "by_depth.*"),
+    "kg_subclasses": ("results", "by_depth.*"),
+    "kg_bases": ("results", "by_depth.*"),
     "kg_topological_sort": ("order", "cycle_fallback_edges", "cycle_groups"),
     "kg_analyze_blast_radius": (
         "transitive_impacts",
@@ -42,8 +44,10 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
 }
 
 HINTS: dict[str, str] = {
-    "kg_get_ancestors": "Narrow with a more specific node or relation.",
-    "kg_get_descendants": "Narrow with a more specific node or relation.",
+    "kg_importers": "Use transitive=False for direct importers or kg_analyze_blast_radius for counts.",
+    "kg_imports": "Use transitive=False for direct imports.",
+    "kg_subclasses": "Use transitive=False for direct subclasses.",
+    "kg_bases": "Use transitive=False for direct bases.",
     "kg_topological_sort": "Pass subset_nodes to scope the order.",
     "kg_analyze_blast_radius": (
         "Nearest hops are kept; counts_by_relation and total_affected are complete."
@@ -128,6 +132,8 @@ def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) ->
             if lost > 0:
                 omitted[path] = lost
         result["truncated"] = True
+        if "complete" in result:
+            result["complete"] = False
         result["truncation"] = {"max_chars": max_chars, "omitted": omitted, "hint": hint}
         return result
 

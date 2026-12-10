@@ -707,7 +707,7 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools_resp = await session.list_tools()
-                assert len(tools_resp.tools) == 20
+                assert len(tools_resp.tools) == 22
 
                 await session.call_tool(
                     "kg_upsert_batch",

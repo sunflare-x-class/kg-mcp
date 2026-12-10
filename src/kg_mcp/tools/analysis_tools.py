@@ -1,4 +1,4 @@
-"""Graph analysis MCP tools for topological sorting, lineage, blast radius, and stats."""
+"""Graph analysis MCP tools for topological sorting, blast radius, path finding, and stats."""
 
 from __future__ import annotations
 
@@ -21,10 +21,6 @@ from kg_mcp.tools import (
     guarded_tool,
     instrument_tool,
 )
-
-
-#: Optional get_lineage keys appended (in this order) after the v0.3.2 lineage payload.
-LINEAGE_EXTRA_KEYS = ("direct", "max_depth", "via_cycle_fallback", "hint")
 
 
 def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
@@ -60,73 +56,6 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             payload["recorded_cycles_detected"] = True
             payload["cycle_fallback_edges"] = cycle_info["cycle_fallback_edges"]
             payload["cycle_groups"] = cycle_info["cycle_groups"]
-        return payload
-
-    @mcp.tool()
-    @instrument_tool(ctx)
-    @guarded_tool(ctx)
-    def kg_get_ancestors(
-        node_id: NodeIdParam, relation: ForgivingRelationParam, include_cycle_fallback: bool = True
-    ) -> dict[str, Any]:
-        """Return all nodes with a directed path INTO node_id within relation, plus types_summary.
-
-        inherits_from: returns subclasses. depends_on: returns transitive importers.
-        Lists ALL hops; 'direct' = depth-1 only, 'max_depth' = deepest hop. Per-node depth:
-        kg_analyze_blast_radius. include_cycle_fallback=True also follows import-cycle edges.
-        """
-        resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
-        lineage = ctx.graph.get_lineage(
-            resolved_id, relation, "ancestors", include_cycle_fallback=include_cycle_fallback
-        )
-        ancestors = lineage["nodes"]
-        type_counts: dict[str, int] = {}
-        for nid in ancestors:
-            tval = ctx.graph.get_node(nid).type.value
-            type_counts[tval] = type_counts.get(tval, 0) + 1
-        payload: dict[str, Any] = {
-            "ok": True,
-            "node_id": resolved_id,
-            "relation": relation,
-            "ancestors": ancestors,
-            "count": len(ancestors),
-            "types_summary": dict(sorted(type_counts.items())),
-        }
-        if resolved_from is not None:
-            payload["resolved_from"] = resolved_from
-        for key in LINEAGE_EXTRA_KEYS:
-            if key in lineage:
-                payload[key] = lineage[key]
-        return payload
-
-    @mcp.tool()
-    @instrument_tool(ctx)
-    @guarded_tool(ctx)
-    def kg_get_descendants(
-        node_id: NodeIdParam, relation: ForgivingRelationParam, include_cycle_fallback: bool = True
-    ) -> dict[str, Any]:
-        """Return all nodes reachable FROM node_id within relation.
-
-        inherits_from: returns base classes. depends_on: returns transitive imports.
-        Lists ALL hops; 'direct' = depth-1 only, 'max_depth' = deepest hop. Per-node depth:
-        kg_analyze_blast_radius. include_cycle_fallback=True also follows import-cycle edges.
-        """
-        resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
-        lineage = ctx.graph.get_lineage(
-            resolved_id, relation, "descendants", include_cycle_fallback=include_cycle_fallback
-        )
-        descendants = lineage["nodes"]
-        payload: dict[str, Any] = {
-            "ok": True,
-            "node_id": resolved_id,
-            "relation": relation,
-            "descendants": descendants,
-            "count": len(descendants),
-        }
-        if resolved_from is not None:
-            payload["resolved_from"] = resolved_from
-        for key in LINEAGE_EXTRA_KEYS:
-            if key in lineage:
-                payload[key] = lineage[key]
         return payload
 
     @mcp.tool()

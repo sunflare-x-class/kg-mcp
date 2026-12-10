@@ -45,27 +45,44 @@ def _server(tmp_path: Path) -> tuple[Any, Any]:
 
 def test_ancestors_report_direct_and_max_depth(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
-    res = _call(mcp, "kg_get_ancestors", {"node_id": f"{M}:Base", "relation": "inherits_from"})
-    assert res["ancestors"] == [f"{M}:A", f"{M}:B", f"{M}:C", f"{M}:D"]  # BFS order unchanged
-    assert res["direct"] == [f"{M}:A", f"{M}:B"]
-    assert res["max_depth"] == 3  # D is 3 hops below Base (shortest path)
-    assert list(res)[-2:] == ["direct", "max_depth"]
+    direct = _call(mcp, "kg_subclasses", {"node_id": f"{M}:Base"})
+    assert direct["depth"] == "direct"
+    assert direct["results"] == [f"{M}:A", f"{M}:B"]
+    assert direct["total_all_depths"] == 4
+    assert direct["complete"] is True
+
+    all_hops = _call(mcp, "kg_subclasses", {"node_id": f"{M}:Base", "transitive": True})
+    assert all_hops["depth"] == "all"
+    assert all_hops["count"] == 4
+    assert all_hops["by_depth"] == {
+        "1": [f"{M}:A", f"{M}:B"],
+        "2": [f"{M}:C"],
+        "3": [f"{M}:D"],
+    }
 
 
 def test_descendants_report_direct_and_max_depth(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
-    res = _call(mcp, "kg_get_descendants", {"node_id": f"{M}:D", "relation": "inherits_from"})
-    assert res["descendants"] == [f"{M}:C", f"{M}:A", f"{M}:B", f"{M}:Base"]
-    assert res["direct"] == [f"{M}:C"] and res["max_depth"] == 3
-    imports = _call(mcp, "kg_get_descendants", {"node_id": "pkg/x.py", "relation": "depends_on"})
-    assert imports["direct"] == [M] and imports["max_depth"] == 1
+    direct = _call(mcp, "kg_bases", {"node_id": f"{M}:D"})
+    assert direct["results"] == [f"{M}:C"]
+    assert direct["total_all_depths"] == 4
+    all_hops = _call(mcp, "kg_bases", {"node_id": f"{M}:D", "transitive": True})
+    assert all_hops["by_depth"] == {
+        "1": [f"{M}:C"],
+        "2": [f"{M}:A", f"{M}:B"],
+        "3": [f"{M}:Base"],
+    }
+    imports = _call(mcp, "kg_imports", {"node_id": "pkg/x.py"})
+    assert imports["results"] == [M] and imports["total_all_depths"] == 1
 
 
 def test_empty_lineage_has_no_depth_keys(tmp_path: Path) -> None:
-    mcp, _ctx = _server(tmp_path)
-    res = _call(mcp, "kg_get_descendants", {"node_id": f"{M}:Base", "relation": "inherits_from"})
-    assert res["count"] == 0 and "direct" not in res and "max_depth" not in res
-    assert "hint" in res  # the v0.3.3 direction hint still applies
+    mcp, ctx = _server(tmp_path)
+    res = _call(mcp, "kg_bases", {"node_id": f"{M}:Base"})
+    assert res["count"] == 0 and res["results"] == [] and res["total_all_depths"] == 0
+    assert "classes that pkg/m.py:Base inherits from" == res["answer"]
+    engine_res = ctx.graph.get_lineage(f"{M}:Base", "inherits_from", "descendants")
+    assert "kg_subclasses" in engine_res["hint"]
 
 
 def test_read_symbol_accepts_file_path_as_symbol(tmp_path: Path) -> None:
@@ -86,5 +103,5 @@ def test_read_symbol_accepts_file_path_as_symbol(tmp_path: Path) -> None:
 
 def test_guidance_explains_direct_and_depth() -> None:
     assert len(SERVER_INSTRUCTIONS) <= MAX_INSTRUCTIONS_CHARS
-    assert '"direct" = depth-1 only' in SERVER_INSTRUCTIONS
+    assert "direct by default; pass transitive=True" in SERVER_INSTRUCTIONS
     assert "Per-node depth" in SERVER_INSTRUCTIONS and "kg_analyze_blast_radius" in SERVER_INSTRUCTIONS

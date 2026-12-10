@@ -13,11 +13,11 @@ Prefer one precise tool call over many exploratory ones.
 
 | Question | Call |
 | :--- | :--- |
-| Who imports B (transitively)? | `kg_get_ancestors(B, "depends_on")` (`direct` = direct importers) |
-| What does A import (transitively)? | `kg_get_descendants(A, "depends_on")` |
+| Who imports B? | `kg_importers(B)` (direct; pass `transitive=True` for all depths) |
+| What does A import? | `kg_imports(A)` (direct; pass `transitive=True` for all depths) |
 | What breaks if X changes, by hop? | `kg_analyze_blast_radius(X, relations=["depends_on"], id_prefix="pkg/")` |
-| All subclasses of Base, with depth | `kg_analyze_blast_radius(Base, relations=["inherits_from"])` |
-| Base classes of Sub | `kg_get_descendants(Sub, "inherits_from")` |
+| Subclasses of Base | `kg_subclasses(Base)` (direct; `transitive=True` for `by_depth`) |
+| Base classes of Sub | `kg_bases(Sub)` (direct; `transitive=True` for `by_depth`) |
 | Shortest import chain A -> B | `kg_find_path(A, B, relations=["depends_on"])` |
 | Most-imported / most-importing files | `kg_search_nodes(node_type="file", relations=["depends_on"], scope_prefix="pkg/", sort_by="in_degree", limit=5)` (or `sort_by="out_degree"`) |
 | Build / refactor order, import cycles | `kg_topological_sort(relation="depends_on", subset_nodes=[...])` |
@@ -26,29 +26,13 @@ Prefer one precise tool call over many exploratory ones.
 | Body of one function or method | `kg_read_symbol(symbol="Class.method")` |
 | Relation names and node types | `kg_list_schema()` |
 
-## 2. Edge directions (the most common mistake)
+## 2. Edge directions and lineage
 
-Edges point **source -> target**:
-
-- `A depends_on B` means A imports B.
-- `Sub inherits_from Base` means Sub is a subclass of Base.
-- `pkg/m.py:Class part_of pkg/m.py`.
-
-So *ancestors* are the nodes that point **into** a node, and *descendants* are the nodes it points to:
-
-- Subclasses of `Base` = `kg_get_ancestors(Base, "inherits_from")`.
-- Bases of `Sub` = `kg_get_descendants(Sub, "inherits_from")`.
-- Importers of `B` = `kg_get_ancestors(B, "depends_on")`.
-
-Ancestors/descendants list **all hops**. Their `direct` field holds only depth-1 nodes (direct
-importers, direct subclasses) and `max_depth` the deepest hop; for each node's depth use
-`kg_analyze_blast_radius` (`affected_by_hop`).
-
-Pitfall: asking `kg_get_descendants(Base, "inherits_from")` for subclasses returns `[]`.
-When a traversal is empty but the opposite direction has edges, the response carries a `hint`
-naming the other tool: follow it instead of answering "0".
-Use exact relation names from `kg_list_schema` (there is no `subclass_of`, `imports` or `extends`);
-an unknown name returns an error with a "Did you mean" suggestion.
+- `kg_importers(F)` / `kg_imports(F)` operate on `file` nodes (`depends_on`).
+- `kg_subclasses(C)` / `kg_bases(C)` operate on `class` nodes (`inherits_from`).
+- All four default to **direct** (1-hop) results; pass `transitive=True` for `by_depth`.
+- Cycle-fallback edges are always followed (`via_cycle_fallback`).
+- Edges point **source -> target**: `A depends_on B`, `Sub inherits_from Base`, `pkg/m.py:Class part_of pkg/m.py`.
 
 ## 3. Scoping
 

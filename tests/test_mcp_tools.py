@@ -128,16 +128,13 @@ def test_all_twelve_tools_and_auto_persistence(tmp_path: Path) -> None:
         topo = await _call_tool_in_process(mcp, "kg_topological_sort", {"relation": "depends_on"})
         assert topo["order"] == ["db.py", "api.py"]
 
-        ancestors = await _call_tool_in_process(mcp, "kg_get_ancestors", {
-            "node_id": "db.py", "relation": "depends_on"
-        })
-        assert ancestors["ancestors"] == ["api.py"]
-        assert ancestors["types_summary"] == {"file": 1}
+        importers = await _call_tool_in_process(mcp, "kg_importers", {"node_id": "db.py"})
+        assert importers["results"] == ["api.py"]
+        assert importers["count"] == 1
 
-        descendants = await _call_tool_in_process(mcp, "kg_get_descendants", {
-            "node_id": "api.py", "relation": "depends_on"
-        })
-        assert descendants["descendants"] == ["db.py"]
+        imports = await _call_tool_in_process(mcp, "kg_imports", {"node_id": "api.py"})
+        assert imports["results"] == ["db.py"]
+        assert imports["count"] == 1
 
         blast = await _call_tool_in_process(mcp, "kg_analyze_blast_radius", {"node_id": "db.py"})
         assert blast["direct_impacts"] == ["api.py"]
@@ -216,8 +213,10 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_update_node",
                     "kg_search_nodes",
                     "kg_topological_sort",
-                    "kg_get_ancestors",
-                    "kg_get_descendants",
+                    "kg_importers",
+                    "kg_imports",
+                    "kg_subclasses",
+                    "kg_bases",
                     "kg_analyze_blast_radius",
                     "kg_graph_stats",
                     "kg_find_path",
@@ -228,7 +227,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_read_symbol",
                 }
                 assert tool_names == expected_tools
-                assert len(tool_names) == 20
+                assert len(tool_names) == 22
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]

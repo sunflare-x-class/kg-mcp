@@ -185,7 +185,7 @@ def test_mt1_mt2_multi_turn(oracle: Oracle) -> None:
 
 def test_mutation_tools_unavailable(oracle: Oracle) -> None:
     names = {t.name for t in asyncio.run(oracle.mcp.list_tools())}
-    assert "kg_sync_python_ast" not in names and "kg_read_symbol" in names and len(names) == 12
+    assert "kg_sync_python_ast" not in names and "kg_read_symbol" in names and len(names) == 14
 
 
 @pytest.mark.skipif(not os.environ.get("KG_MCP_DEEPINFER_DIR"), reason="KG_MCP_DEEPINFER_DIR not set")

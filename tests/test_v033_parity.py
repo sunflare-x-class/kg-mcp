@@ -92,11 +92,11 @@ def test_default_includes_fallback_in_every_traversal(synced_cycle: Any) -> None
     assert src["out_degree"] == 1 and src["cycle_fallback_out_degree"] == 1
     assert "cycle_fallback_in_degree" not in src
 
-    anc = _call(mcp, "kg_get_ancestors", {"node_id": fb_tgt, "relation": "depends_on"})
-    assert fb_src in anc["ancestors"] and anc["via_cycle_fallback"] == [fb_src]
+    imp = _call(mcp, "kg_importers", {"node_id": fb_tgt, "transitive": True})
+    assert fb_src in imp["by_depth"]["1"] and imp["via_cycle_fallback"] == [fb_src]
 
-    desc = _call(mcp, "kg_get_descendants", {"node_id": fb_src, "relation": "depends_on"})
-    assert desc["descendants"] == [fb_tgt] and desc["via_cycle_fallback"] == [fb_tgt]
+    imps = _call(mcp, "kg_imports", {"node_id": fb_src, "transitive": True})
+    assert imps["by_depth"] == {"1": [fb_tgt]} and imps["via_cycle_fallback"] == [fb_tgt]
 
     blast = _call(mcp, "kg_analyze_blast_radius", {"node_id": fb_tgt})
     assert blast["direct_impacts"] == [fb_src]
@@ -117,7 +117,7 @@ def test_default_includes_fallback_in_every_traversal(synced_cycle: Any) -> None
 
 
 def test_include_cycle_fallback_false_reproduces_v032(synced_cycle: Any) -> None:
-    mcp, _ctx, fb_src, fb_tgt = synced_cycle
+    mcp, ctx, fb_src, fb_tgt = synced_cycle
     off = {"include_cycle_fallback": False}
 
     search = _call(
@@ -126,8 +126,8 @@ def test_include_cycle_fallback_false_reproduces_v032(synced_cycle: Any) -> None
     tgt = _match(search, fb_tgt)
     assert tgt["in_degree"] == 0 and "cycle_fallback_in_degree" not in tgt
 
-    anc = _call(mcp, "kg_get_ancestors", {"node_id": fb_tgt, "relation": "depends_on", **off})
-    assert anc["ancestors"] == [] and "via_cycle_fallback" not in anc
+    anc = ctx.graph.get_lineage(fb_tgt, "depends_on", "ancestors", include_cycle_fallback=False)
+    assert anc["nodes"] == [] and "via_cycle_fallback" not in anc
 
     blast = _call(mcp, "kg_analyze_blast_radius", {"node_id": fb_tgt, **off})
     assert blast["total_affected"] == 0 and "cycle_fallback_edges_used" not in blast
@@ -250,6 +250,40 @@ def _strip_advisory(tool: str, payload: Any) -> tuple[Any, bool]:
     return stripped, key is not None and key in payload
 
 
+def _call_golden(mcp: Any, ctx: Any, tool: str, args: dict[str, Any]) -> Any:
+    if tool in ("kg_get_ancestors", "kg_get_descendants"):
+        kind = "ancestors" if tool == "kg_get_ancestors" else "descendants"
+        inc = args.get("include_cycle_fallback", True)
+        lineage = ctx.graph.get_lineage(args["node_id"], args["relation"], kind, include_cycle_fallback=inc)
+        nodes = lineage["nodes"]
+        if tool == "kg_get_ancestors":
+            type_counts: dict[str, int] = {}
+            for nid in nodes:
+                tval = ctx.graph.get_node(nid).type.value
+                type_counts[tval] = type_counts.get(tval, 0) + 1
+            payload: dict[str, Any] = {
+                "ok": True,
+                "node_id": args["node_id"],
+                "relation": args["relation"],
+                "ancestors": nodes,
+                "count": len(nodes),
+                "types_summary": dict(sorted(type_counts.items())),
+            }
+        else:
+            payload = {
+                "ok": True,
+                "node_id": args["node_id"],
+                "relation": args["relation"],
+                "descendants": nodes,
+                "count": len(nodes),
+            }
+        for key in ("direct", "max_depth", "via_cycle_fallback", "hint"):
+            if key in lineage:
+                payload[key] = lineage[key]
+        return payload
+    return _call(mcp, tool, args)
+
+
 def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:
     golden = _golden()["cycle_free"]
     mcp, ctx = _server(tmp_path)
@@ -257,7 +291,7 @@ def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:
     assert len(golden) == len(CYCLE_FREE_CASES)
     advised = []
     for tool, args in CYCLE_FREE_CASES:
-        payload, had_advice = _strip_advisory(tool, _call(mcp, tool, args))
+        payload, had_advice = _strip_advisory(tool, _call_golden(mcp, ctx, tool, args))
         assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
         if had_advice:
             advised.append(tool)
@@ -272,10 +306,10 @@ def test_cycle_graph_with_fallback_off_byte_identical_to_v032(tmp_path: Path) ->
     assert len(golden) == len(CYCLE_CASES)
     changed = 0
     for tool, args in CYCLE_CASES:
-        raw = _call(mcp, tool, {**args, "include_cycle_fallback": False})
+        raw = _call_golden(mcp, ctx, tool, {**args, "include_cycle_fallback": False})
         payload, _had_advice = _strip_advisory(tool, raw)
         assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
-        if canonical(_call(mcp, tool, args)) != canonical(raw):
+        if canonical(_call_golden(mcp, ctx, tool, args)) != canonical(raw):
             changed += 1
     assert changed > 0  # the default really is a behavior change on cycle graphs
 
@@ -413,20 +447,20 @@ def test_direction_hints_on_empty_traversals(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_free_graph(ctx.graph)
     base = "pkg/models.py:Base"
-    desc = _call(mcp, "kg_get_descendants", {"node_id": base, "relation": "inherits_from"})
-    assert desc["descendants"] == []
+    desc = ctx.graph.get_lineage(base, "inherits_from", "descendants")
+    assert desc["nodes"] == []
     assert desc["hint"] == (
         "No descendants via 'inherits_from', but the node has 1 incoming 'inherits_from' "
-        "edge(s). Edges point source -> target (e.g. Sub inherits_from Base); try kg_get_ancestors."
+        "edge(s). Edges point source -> target (e.g. Sub inherits_from Base); try kg_subclasses."
     )
     leaf = "pkg/models.py:GrandChild"
-    anc = _call(mcp, "kg_get_ancestors", {"node_id": leaf, "relation": "inherits_from"})
-    assert anc["ancestors"] == [] and "try kg_get_descendants." in anc["hint"]
+    anc = ctx.graph.get_lineage(leaf, "inherits_from", "ancestors")
+    assert anc["nodes"] == [] and "try kg_bases." in anc["hint"]
     assert "1 outgoing 'inherits_from'" in anc["hint"]
     # No hint when both directions are empty, nor when the result is non-empty.
     meta = "pkg/models.py:ModelMetadata"
-    for tool in ("kg_get_ancestors", "kg_get_descendants"):
-        res = _call(mcp, tool, {"node_id": meta, "relation": "inherits_from"})
-        assert res["count"] == 0 and "hint" not in res
-    full = _call(mcp, "kg_get_ancestors", {"node_id": base, "relation": "inherits_from"})
+    for kind in ("ancestors", "descendants"):
+        res = ctx.graph.get_lineage(meta, "inherits_from", kind)  # type: ignore[arg-type]
+        assert res["nodes"] == [] and "hint" not in res
+    full = _call(mcp, "kg_subclasses", {"node_id": base, "transitive": True})
     assert full["count"] == 2 and "hint" not in full

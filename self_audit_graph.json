@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-10T04:17:57.743211+00:00",
+  "saved_at": "2026-12-10T04:22:46.944377+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -644,6 +644,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/tools/lineage_tools.py",
+      "type": "file",
+      "description": "Intent-named lineage MCP tools: kg_importers, kg_imports, kg_subclasses, kg_bases.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/source_tools.py",
       "type": "file",
       "description": "Workspace-confined source reading MCP tool (``kg_read_symbol``).",
@@ -887,6 +895,14 @@
       "id": "tests/test_v035_forgiving.py",
       "type": "file",
       "description": "Tests for v0.3.5 S1 (forgiving inputs) and S2 (forgiving node IDs).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v035_lineage.py",
+      "type": "file",
+      "description": "Tests for v0.3.5 B1 (intent-named lineage tools).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1307,6 +1323,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/lineage_tools.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/source_tools.py",
       "relation": "depends_on",
       "metadata": {
@@ -1475,6 +1499,22 @@
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/lineage_tools.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/lineage_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
@@ -2203,6 +2243,14 @@
     },
     {
       "source": "tests/test_v035_forgiving.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_lineage.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
       "metadata": {
@@ -3154,6 +3202,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/lineage_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/source_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
@@ -3387,6 +3443,14 @@
     },
     {
       "source": "tests/test_v035_forgiving.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_lineage.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
