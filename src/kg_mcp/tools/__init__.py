@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypeVar
 
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 
 try:
     from mcp.server.mcpserver import MCPServer
@@ -27,6 +27,7 @@ from kg_mcp.limits import (
     MAX_METADATA_JSON_CHARS,
     MAX_NODE_ID_CHARS,
     MAX_RELATION_LIST_ITEMS,
+    MAX_SUBSET_NODES,
 )
 from kg_mcp.models import (
     BatchValidationError,
@@ -34,6 +35,7 @@ from kg_mcp.models import (
     GraphValidationError,
     InternalToolError,
     KGError,
+    NodeNotFoundError,
     PersistenceError,
 )
 from kg_mcp.storage import GraphStorage
@@ -49,6 +51,114 @@ from kg_mcp.telemetry import (
 _tool_call_logged: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "_tool_call_logged", default=False
 )
+_input_corrections: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar(
+    "_input_corrections", default=None
+)
+
+_RELATION_ALIASES: dict[str, str] = {
+    "subclass_of": "inherits_from",
+    "extends": "inherits_from",
+    "imports": "depends_on",
+}
+
+_MUTATING_TOOLS: frozenset[str] = frozenset(
+    {
+        "kg_add_node",
+        "kg_update_node",
+        "kg_remove_node",
+        "kg_relink_node",
+        "kg_add_edge",
+        "kg_remove_edge",
+        "kg_upsert_batch",
+        "kg_sync_python_ast",
+    }
+)
+
+
+def _record_correction(msg: str) -> None:
+    buf = _input_corrections.get()
+    if buf is not None:
+        buf.append(msg)
+
+
+def _coerce_lower(value: Any, *, field_name: str) -> Any:
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered != value:
+            _record_correction(f"{field_name} {value!r} → {lowered!r}")
+        return lowered
+    return value
+
+
+def _coerce_relation(value: Any, *, field_name: str) -> Any:
+    if isinstance(value, str):
+        stripped = value.strip()
+        mapped = _RELATION_ALIASES.get(stripped.lower())
+        if mapped is not None:
+            _record_correction(f"{field_name} {value!r} → {mapped!r}")
+            return mapped
+        if stripped != value:
+            return stripped
+    return value
+
+
+def _coerce_relation_list(value: Any, *, field_name: str) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        parts = [p.strip() for p in value.split(",") if p.strip()]
+        _record_correction(f"{field_name} {value!r} → {parts!r}")
+        value = parts
+    if isinstance(value, list):
+        return [
+            _coerce_relation(item, field_name=field_name) if isinstance(item, str) else item
+            for item in value
+        ]
+    return value
+
+
+def _coerce_str_list(value: Any, *, field_name: str) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        parts = [p.strip() for p in value.split(",") if p.strip()]
+        _record_correction(f"{field_name} {value!r} → {parts!r}")
+        return parts
+    return value
+
+
+def _coerce_int(value: Any, *, field_name: str, max_value: int | None = None) -> Any:
+    if value is None:
+        return None
+    val = value
+    if isinstance(value, str):
+        try:
+            val = int(value.strip())
+        except ValueError:
+            return value
+        _record_correction(f"{field_name} {value!r} → {val}")
+    if isinstance(val, int) and not isinstance(val, bool) and max_value is not None and val > max_value:
+        _record_correction(f"{field_name} {val} → {max_value}")
+        val = max_value
+    return val
+
+
+def forgiving_int(
+    *,
+    field_name: str,
+    ge: int = 0,
+    le: int | None = None,
+    clamp_max: bool = True,
+) -> Any:
+    """Return a Pydantic Annotated[int, ...] metadata tuple that coerces numeric strings and optionally clamps >le."""
+    field_kwargs: dict[str, Any] = {"ge": ge}
+    if le is not None:
+        field_kwargs["le"] = le
+    max_val = le if clamp_max else None
+    return (
+        Field(**field_kwargs),
+        BeforeValidator(lambda v: _coerce_int(v, field_name=field_name, max_value=max_val)),
+    )
 
 _F = TypeVar("_F", bound=Callable[..., Any])
 _T = TypeVar("_T")
@@ -61,6 +171,51 @@ NodeIdParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)]
 PrefixParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)] | None
 #: Optional relation-name list tool parameter, at most MAX_RELATION_LIST_ITEMS entries.
 RelationListParam = Annotated[list[str], Field(max_length=MAX_RELATION_LIST_ITEMS)] | None
+
+#: Forgiving read-tool parameter types (S1).
+ForgivingNodeTypeParam = (
+    Annotated[str, BeforeValidator(lambda v: _coerce_lower(v, field_name="node_type"))] | None
+)
+ForgivingSortByParam = Annotated[
+    str, BeforeValidator(lambda v: _coerce_lower(v, field_name="sort_by"))
+]
+ForgivingDirectionParam = Annotated[
+    str, BeforeValidator(lambda v: _coerce_lower(v, field_name="direction"))
+]
+ForgivingRelationParam = Annotated[
+    str, BeforeValidator(lambda v: _coerce_relation(v, field_name="relation"))
+]
+ForgivingHasRelationParam = (
+    Annotated[str, BeforeValidator(lambda v: _coerce_relation(v, field_name="has_relation"))] | None
+)
+ForgivingMissingRelationParam = (
+    Annotated[str, BeforeValidator(lambda v: _coerce_relation(v, field_name="missing_relation"))]
+    | None
+)
+ForgivingRelationsParam = (
+    Annotated[
+        list[str],
+        Field(max_length=MAX_RELATION_LIST_ITEMS),
+        BeforeValidator(lambda v: _coerce_relation_list(v, field_name="relations")),
+    ]
+    | None
+)
+ForgivingExcludeRelationsParam = (
+    Annotated[
+        list[str],
+        Field(max_length=MAX_RELATION_LIST_ITEMS),
+        BeforeValidator(lambda v: _coerce_relation_list(v, field_name="exclude_relations")),
+    ]
+    | None
+)
+ForgivingSubsetNodesParam = (
+    Annotated[
+        list[str],
+        Field(max_length=MAX_SUBSET_NODES),
+        BeforeValidator(lambda v: _coerce_str_list(v, field_name="subset_nodes")),
+    ]
+    | None
+)
 
 
 def check_metadata_size(metadata: dict[str, Any] | None) -> None:
@@ -246,6 +401,9 @@ def guarded_tool(
                         result = fn(*args, **kwargs)
                 else:
                     result = fn(*args, **kwargs)
+                corrections = _input_corrections.get()
+                if corrections and isinstance(result, dict) and result.get("ok") is not False:
+                    result["input_corrections"] = list(dict.fromkeys(corrections))
                 if budget and isinstance(result, dict):
                     result = apply_response_budget(tool_name, result, ctx.max_response_chars)
                 return result
@@ -295,6 +453,8 @@ def format_error(exc: Exception) -> dict[str, Any]:
     elif isinstance(exc, CycleDetectedError):
         payload["relation"] = exc.relation
         payload["cycle_path"] = exc.cycle_path
+    elif isinstance(exc, NodeNotFoundError) and exc.candidates:
+        payload["candidates"] = exc.candidates[:10]
     return payload
 
 
@@ -345,12 +505,10 @@ def compact_tool_schemas(mcp: Any) -> None:
 
 
 def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
-    """Wrap ToolManager.call_tool so unknown tools and argument-validation errors are logged.
+    """Wrap ToolManager.call_tool for argument-alias normalization, corrections, and telemetry.
 
-    Silently a no-op if telemetry is disabled or if the SDK's internals differ.
+    Silently a no-op if the SDK's internals differ.
     """
-    if not ctx.telemetry.enabled:
-        return
     manager = getattr(mcp, "_tool_manager", None)
     if manager is None:
         return
@@ -367,21 +525,50 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
         *args: Any,
         **kwargs: Any,
     ) -> Any:
-        token = _tool_call_logged.set(False)
+        corr_buf: list[str] = []
+        corr_token = _input_corrections.set(corr_buf)
+        log_token = _tool_call_logged.set(False)
         start = time.perf_counter()
+
+        call_args = arguments
+        get_tool = getattr(manager, "get_tool", None)
+        tool_info = None
+        if callable(get_tool):
+            try:
+                tool_info = get_tool(name)
+            except Exception:
+                tool_info = None
+
+        if (
+            isinstance(arguments, dict)
+            and name not in _MUTATING_TOOLS
+            and tool_info is not None
+        ):
+            props = (getattr(tool_info, "parameters", None) or {}).get("properties", {})
+            if (
+                "node_id" in props
+                and "node_id" not in arguments
+                and "seed_node_id" in arguments
+            ):
+                call_args = dict(arguments)
+                call_args["node_id"] = call_args.pop("seed_node_id")
+                corr_buf.append("seed_node_id → node_id")
+            elif (
+                "seed_node_id" in props
+                and "seed_node_id" not in arguments
+                and "node_id" in arguments
+            ):
+                call_args = dict(arguments)
+                call_args["seed_node_id"] = call_args.pop("node_id")
+                corr_buf.append("node_id → seed_node_id")
+
         try:
-            return await orig_call_tool(name, arguments, *args, **kwargs)
+            return await orig_call_tool(name, call_args, *args, **kwargs)
         except Exception as exc:
-            if not _tool_call_logged.get():
+            if ctx.telemetry.enabled and not _tool_call_logged.get():
                 duration_ms = (time.perf_counter() - start) * 1000.0
                 msg = str(exc)
-                get_tool = getattr(manager, "get_tool", None)
-                is_unknown = False
-                if callable(get_tool):
-                    try:
-                        is_unknown = get_tool(name) is None
-                    except Exception:
-                        is_unknown = False
+                is_unknown = tool_info is None and callable(get_tool)
                 if is_unknown or msg.startswith("Unknown tool:"):
                     error_type = "UnknownToolError"
                 elif "validation error" in msg.lower():
@@ -399,12 +586,13 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
                     items_returned=0,
                     empty=False,
                     truncated=False,
-                    corrections=[],
+                    corrections=list(corr_buf),
                     resolved_from=None,
                 )
             raise
         finally:
-            _tool_call_logged.reset(token)
+            _tool_call_logged.reset(log_token)
+            _input_corrections.reset(corr_token)
 
     wrapped_call_tool._kg_telemetry_wrapped = True  # type: ignore[attr-defined]
     try:

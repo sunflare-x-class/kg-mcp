@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-10T04:13:17.380655+00:00",
+  "saved_at": "2026-12-10T04:17:57.743211+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -879,6 +879,14 @@
       "id": "tests/test_v034_fixes.py",
       "type": "file",
       "description": "v0.3.4: lineage depth signals (direct / max_depth), path-as-symbol in kg_read_symbol, guidance.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v035_forgiving.py",
+      "type": "file",
+      "description": "Tests for v0.3.5 S1 (forgiving inputs) and S2 (forgiving node IDs).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2186,6 +2194,22 @@
       }
     },
     {
+      "source": "tests/test_v035_forgiving.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_forgiving.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -3355,6 +3379,14 @@
     },
     {
       "source": "tests/test_v034_fixes.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_forgiving.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

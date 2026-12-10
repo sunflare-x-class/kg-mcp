@@ -24,6 +24,7 @@ from kg_mcp.tools import (
     NodeIdParam,
     PrefixParam,
     ToolContext,
+    forgiving_int,
     guarded_tool,
     instrument_tool,
 )
@@ -89,10 +90,15 @@ def register_source_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         file_path: NodeIdParam | None = None,
         id_prefix: PrefixParam = None,
         match: Literal["exact", "substring"] = "exact",
-        start_line: Annotated[int, Field(ge=1)] | None = None,
-        end_line: Annotated[int, Field(ge=1)] | None = None,
+        start_line: Annotated[int, *forgiving_int(field_name="start_line", ge=1)] | None = None,
+        end_line: Annotated[int, *forgiving_int(field_name="end_line", ge=1)] | None = None,
         include_line_numbers: bool = True,
-        max_matches: Annotated[int, Field(ge=1, le=MAX_SYMBOL_MATCHES)] = 20,
+        max_matches: Annotated[
+            int,
+            *forgiving_int(
+                field_name="max_matches", ge=1, le=MAX_SYMBOL_MATCHES, clamp_max=False
+            ),
+        ] = 20,
     ) -> dict[str, Any]:
         """Read a Python function/class body, a file outline, or a line range from --workspace-root.
 

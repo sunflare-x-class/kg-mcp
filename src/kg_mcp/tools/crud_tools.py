@@ -14,12 +14,18 @@ from kg_mcp.limits import (
     MAX_QUERY_CHARS,
 )
 from kg_mcp.tools import (
+    ForgivingHasRelationParam,
+    ForgivingMissingRelationParam,
+    ForgivingNodeTypeParam,
+    ForgivingRelationsParam,
+    ForgivingSortByParam,
     MCPServer,
     NodeIdParam,
     PrefixParam,
     RelationListParam,
     ToolContext,
     check_metadata_size,
+    forgiving_int,
     guarded_tool,
     instrument_tool,
 )
@@ -173,8 +179,10 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
     def kg_get_node(
         node_id: NodeIdParam,
         include_edges: str = "limited",
-        edge_limit: Annotated[int, Field(ge=0, le=1000)] = 20,
-        relations: RelationListParam = None,
+        edge_limit: Annotated[
+            int, *forgiving_int(field_name="edge_limit", ge=0, le=1000, clamp_max=False)
+        ] = 20,
+        relations: ForgivingRelationsParam = None,
     ) -> dict[str, Any]:
         """Inspect a node: fields, parent_id, degree_summary and incident edges (node_id is normalized).
 
@@ -182,13 +190,17 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
         'summary' returns counts only; 'limited' returns up to edge_limit edges per direction
         without ast_sync boilerplate. relations=[...] restricts the listed edges.
         """
+        resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
         details = ctx.graph.get_node_details(
-            node_id,
+            resolved_id,
             include_edges=include_edges,  # type: ignore[arg-type]
             edge_limit=edge_limit,
             relations=relations,
         )
-        return {"ok": True, **details}
+        payload: dict[str, Any] = {"ok": True, **details}
+        if resolved_from is not None:
+            payload["resolved_from"] = resolved_from
+        return payload
 
     @_write_tool()
     @instrument_tool(ctx)
@@ -223,15 +235,15 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
     @guarded_tool(ctx)
     def kg_search_nodes(
         query: Annotated[str, Field(max_length=MAX_QUERY_CHARS)] | None = None,
-        node_type: str | None = None,
-        has_relation: str | None = None,
-        missing_relation: str | None = None,
-        min_degree: Annotated[int, Field(ge=0)] | None = None,
-        max_degree: Annotated[int, Field(ge=0)] | None = None,
-        sort_by: str = "id",
+        node_type: ForgivingNodeTypeParam = None,
+        has_relation: ForgivingHasRelationParam = None,
+        missing_relation: ForgivingMissingRelationParam = None,
+        min_degree: Annotated[int, *forgiving_int(field_name="min_degree", ge=0)] | None = None,
+        max_degree: Annotated[int, *forgiving_int(field_name="max_degree", ge=0)] | None = None,
+        sort_by: ForgivingSortByParam = "id",
         include_parent: bool = True,
-        limit: Annotated[int, Field(ge=1, le=200)] = 25,
-        relations: RelationListParam = None,
+        limit: Annotated[int, *forgiving_int(field_name="limit", ge=1, le=200)] = 25,
+        relations: ForgivingRelationsParam = None,
         id_prefix: PrefixParam = None,
         neighbor_prefix: PrefixParam = None,
         include_description: bool = True,

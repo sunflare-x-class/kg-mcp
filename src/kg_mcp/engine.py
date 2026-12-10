@@ -294,6 +294,78 @@ class LayeredKnowledgeGraph:
         return trimmed
 
     @_synchronized
+    def resolve_read_node_id(self, node_id: str) -> tuple[str, str | None]:
+        """Resolve a node ID for read-only tools.
+
+        Order: exact -> normalised -> unique path suffix on a '/' boundary -> unique class name.
+        Returns ``(resolved_id, resolved_from)`` where ``resolved_from`` is ``None`` for exact
+        matches and the original ``node_id`` when resolved. Raises ``NodeNotFoundError`` (with up
+        to 10 ``candidates``) when ambiguous or missing.
+        """
+        if not isinstance(node_id, str) or not node_id.strip():
+            raise NodeNotFoundError(f"Node '{node_id}' does not exist.")
+        trimmed = node_id.strip()
+
+        # 1. Exact
+        if trimmed in self._nodes:
+            return trimmed, (None if trimmed == node_id else node_id)
+
+        # 2. Normalised
+        file_candidate = normalize_node_id(trimmed, NodeType.FILE)
+        if (
+            file_candidate
+            and file_candidate in self._nodes
+            and self._nodes[file_candidate].type == NodeType.FILE
+        ):
+            return file_candidate, node_id
+        if ":" in trimmed:
+            class_candidate = normalize_node_id(trimmed, NodeType.CLASS)
+            if (
+                class_candidate
+                and class_candidate in self._nodes
+                and self._nodes[class_candidate].type == NodeType.CLASS
+            ):
+                return class_candidate, node_id
+
+        # 3. Unique path suffix on a '/' boundary
+        suffix = trimmed.replace("\\", "/")
+        while suffix.startswith("./"):
+            suffix = suffix[2:]
+        suffix = suffix.lstrip("/")
+        if suffix:
+            boundary = f"/{suffix}"
+            suffix_matches = sorted(nid for nid in self._nodes if nid.endswith(boundary))
+            if len(suffix_matches) == 1:
+                return suffix_matches[0], node_id
+            if len(suffix_matches) > 1:
+                shown = suffix_matches[:10]
+                raise NodeNotFoundError(
+                    f"Node '{node_id}' is ambiguous ({len(suffix_matches)} matches): "
+                    f"{', '.join(shown)}.",
+                    candidates=shown,
+                )
+
+        # 4. Unique class name
+        if ":" not in trimmed and "/" not in trimmed and "\\" not in trimmed:
+            class_matches = sorted(
+                nid
+                for nid, node in self._nodes.items()
+                if node.type == NodeType.CLASS
+                and (nid.rsplit(":", 1)[-1] if ":" in nid else nid) == trimmed
+            )
+            if len(class_matches) == 1:
+                return class_matches[0], node_id
+            if len(class_matches) > 1:
+                shown = class_matches[:10]
+                raise NodeNotFoundError(
+                    f"Class '{node_id}' is ambiguous ({len(class_matches)} matches): "
+                    f"{', '.join(shown)}.",
+                    candidates=shown,
+                )
+
+        raise NodeNotFoundError(f"Node '{node_id}' does not exist.")
+
+    @_synchronized
     def clone(self) -> LayeredKnowledgeGraph:
         """Return an isolated deep copy (with its own new lock) sharing the same LayerRegistry."""
         cloned = LayeredKnowledgeGraph(registry=self.registry, strict_types=self.strict_types)

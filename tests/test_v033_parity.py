@@ -373,13 +373,19 @@ def test_relation_suggestions(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_free_graph(ctx.graph)
     sub = _call(
-        mcp, "kg_get_descendants", {"node_id": "pkg/models.py:Base", "relation": "subclass_of"}
+        mcp,
+        "kg_add_edge",
+        {"source": "pkg/models.py:Base", "target": "pkg/models.py:Base", "relation": "subclass_of"},
     )
     assert sub["error_type"] == "RelationNotFoundError"
     assert "Did you mean 'inherits_from'?" in sub["error"]
-    assert "Note: edges point Sub -> Base; use kg_get_ancestors(Base, 'inherits_from')" in sub["error"]
+    assert "Note: edges point Sub -> Base" in sub["error"]
 
-    imports = _call(mcp, "kg_get_ancestors", {"node_id": "pkg/util.py", "relation": "imports"})
+    imports = _call(
+        mcp,
+        "kg_add_edge",
+        {"source": "pkg/util.py", "target": "pkg/core.py", "relation": "imports"},
+    )
     assert "Did you mean 'depends_on'?" in imports["error"] and "Note:" not in imports["error"]
 
     typo = _call(
