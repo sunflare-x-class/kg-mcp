@@ -209,7 +209,7 @@ def test_multi_and_zero_matches(repo: Any) -> None:
     assert sub["total_matches"] == 3  # Outer.Inner.method, Outer.method, Outer.amethod
     nothing = _read(mcp, symbol="zzzqqq")
     assert nothing["found"] is False and "suggestions" not in nothing
-    prefixed = _read(mcp, symbol="top", id_prefix="pkg/oth")
+    prefixed = _read(mcp, symbol="top", within="pkg/oth")
     assert prefixed["total_matches"] == 1
 
 

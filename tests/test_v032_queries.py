@@ -769,8 +769,7 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                         "kg_search_nodes",
                         {
                             "node_type": "file",
-                            "id_prefix": "pkg/",
-                            "neighbor_prefix": "pkg/",
+                            "within": "pkg/",
                             "relations": ["depends_on"],
                             "sort_by": "in_degree",
                             "include_description": False,
@@ -789,7 +788,7 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                         {
                             "node_id": "pkg/b.py",
                             "relations": ["depends_on"],
-                            "id_prefix": "pkg/",
+                            "within": "pkg/",
                             "max_hops": 1,
                         },
                     )
@@ -807,7 +806,7 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                 assert bad_hops.is_error is True
                 bad_prefix = await session.call_tool(
                     "kg_search_nodes",
-                    {"id_prefix": ""},
+                    {"within": ""},
                 )
                 assert bad_prefix.is_error is True
 
@@ -820,7 +819,7 @@ def test_v032_in_process_schema_bounds(tmp_path: Path) -> None:
     async def _run() -> None:
         with pytest.raises(ToolError, match="max_hops"):
             await mcp.call_tool("kg_analyze_blast_radius", {"node_id": "a.py", "max_hops": 0})
-        with pytest.raises(ToolError, match="id_prefix"):
-            await mcp.call_tool("kg_search_nodes", {"id_prefix": ""})
+        with pytest.raises(ToolError, match="within"):
+            await mcp.call_tool("kg_search_nodes", {"within": ""})
 
     asyncio.run(_run())

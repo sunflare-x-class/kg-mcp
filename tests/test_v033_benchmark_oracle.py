@@ -73,7 +73,7 @@ def _by_hop(report: dict[str, Any]) -> dict[str, list[str]]:
 def test_t1_transitive_dependents_by_hop(oracle: Oracle) -> None:
     oracle.task = "T1"
     r = oracle("kg_analyze_blast_radius", node_id="toyinfer/sequence.py",
-               relations=["depends_on"], id_prefix="toyinfer/")
+               relations=["depends_on"], within="toyinfer/")
     assert _by_hop(r) == {
         "1": ["toyinfer/engine/llm_engine.py", f"{LAYERS}/sampler.py"],
         "2": ["toyinfer/entrypoints/llm.py", f"{LAYERS}/tile_sampler.py"],  # via cycle_fallback
@@ -109,7 +109,7 @@ def test_t3_and_mt3_shortest_paths(oracle: Oracle) -> None:
 
 def test_t4_scoped_hubs_in_two_calls(oracle: Oracle) -> None:
     oracle.task = "T4"
-    common = {"node_type": "file", "relations": ["depends_on"], "scope_prefix": "toyinfer/", "limit": 5}
+    common = {"node_type": "file", "relations": ["depends_on"], "within": "toyinfer/", "limit": 5}
     top_in = oracle("kg_search_nodes", sort_by="in_degree", **common)
     top_out = oracle("kg_search_nodes", sort_by="out_degree", **common)
     first = top_in["matches"][0]
@@ -141,16 +141,17 @@ def test_t5_and_mt4_topological_order(oracle: Oracle) -> None:
 
 def test_t6_case_sensitive_class_name_count(oracle: Oracle) -> None:
     oracle.task = "T6"
-    r = oracle("kg_search_nodes", query="Metadata", node_type="class", id_prefix="toyinfer/",
+    r = oracle("kg_search_nodes", query="Metadata", node_type="class", within="toyinfer/",
                query_fields="name", case_sensitive=True)
     names = sorted(m["id"].rsplit(":", 1)[1] for m in r["matches"])
     assert names == ["InputMetadata", "InputMetadataV4", "InputMetadataV4VL", "InputMetadataVL",
                      "MetadataZOS", "ModelMetadata"]
     assert r["total_matches"] == 6
     assert oracle.calls["T6"] == 1
-    broad = oracle.mcp  # the v0.3.2-style query over-counts (docstring + lowercase hits)
+    broad = oracle.mcp  # query_fields="all" over-counts (docstring + lowercase hits)
     loose = _payload(asyncio.run(broad.call_tool(
-        "kg_search_nodes", {"query": "Metadata", "node_type": "class", "id_prefix": "toyinfer/"}
+        "kg_search_nodes",
+        {"query": "Metadata", "node_type": "class", "within": "toyinfer/", "query_fields": "all"},
     )))
     assert loose["total_matches"] == 8
 
@@ -166,13 +167,12 @@ def test_t7_function_body_in_one_call(oracle: Oracle) -> None:
 def test_mt1_mt2_multi_turn(oracle: Oracle) -> None:
     oracle.task = "MT1"
     r = oracle("kg_search_nodes", node_type="file", relations=["depends_on"],
-               id_prefix="toyinfer/model_executor/", neighbor_prefix="toyinfer/",
+               within="toyinfer/model_executor/", count_outside=True,
                sort_by="in_degree", limit=3)
     assert [m["id"] for m in r["matches"][:2]] == [PSTATE, "toyinfer/model_executor/utils.py"]
-    assert "scope_hint" not in r
     oracle.task = "MT2"
     r = oracle("kg_analyze_blast_radius", node_id=PSTATE, relations=["depends_on"],
-               id_prefix="toyinfer/")
+               within="toyinfer/")
     hops = {nid: int(h) for h, ids in _by_hop(r).items() for nid in ids}
     picked = {n: h for n, h in hops.items() if n.startswith(("toyinfer/engine/", "toyinfer/worker/"))}
     assert picked == {
@@ -192,10 +192,10 @@ def test_mutation_tools_unavailable(oracle: Oracle) -> None:
 def test_real_deepinfer_checkout(tmp_path: Path) -> None:
     oracle = Oracle(Path(os.environ["KG_MCP_DEEPINFER_DIR"]).resolve(), tmp_path / "di.json")
     top = oracle("kg_search_nodes", node_type="file", relations=["depends_on"],
-                 scope_prefix="deepinfer/", sort_by="in_degree", limit=5)
+                 within="deepinfer/", sort_by="in_degree", limit=5)
     assert top["matches"][0]["id"] == "deepinfer/__init__.py"
     assert top["matches"][0]["in_degree"] == 68
-    metadata = oracle("kg_search_nodes", query="Metadata", node_type="class", id_prefix="deepinfer/",
+    metadata = oracle("kg_search_nodes", query="Metadata", node_type="class", within="deepinfer/",
                       query_fields="name", case_sensitive=True)
     assert metadata["total_matches"] == 11
     body = oracle("kg_read_symbol", symbol="_get_runtime_max_model_len")

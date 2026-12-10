@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-10T04:22:46.944377+00:00",
+  "saved_at": "2026-12-10T04:26:17.082104+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -903,6 +903,14 @@
       "id": "tests/test_v035_lineage.py",
       "type": "file",
       "description": "Tests for v0.3.5 B1 (intent-named lineage tools).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v035_search_and_within.py",
+      "type": "file",
+      "description": "Tests for v0.3.5 S3 (honest search counts) and S4 (within scoping).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2258,6 +2266,14 @@
       }
     },
     {
+      "source": "tests/test_v035_search_and_within.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -3451,6 +3467,14 @@
     },
     {
       "source": "tests/test_v035_lineage.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_search_and_within.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

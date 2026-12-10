@@ -684,7 +684,9 @@ class LayeredKnowledgeGraph:
         neighbor_prefix: str | None = None,
         include_description: bool = True,
         scope_prefix: str | None = None,
-        query_fields: Literal["all", "name"] = "all",
+        within: str | None = None,
+        count_outside: bool = False,
+        query_fields: Literal["all", "name"] | None = None,
         case_sensitive: bool = False,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
@@ -700,7 +702,7 @@ class LayeredKnowledgeGraph:
             raise GraphValidationError(
                 f"Invalid sort_by '{sort_by}'. Must be one of: id, degree, in_degree, out_degree."
             )
-        if query_fields not in ("all", "name"):
+        if query_fields is not None and query_fields not in ("all", "name"):
             raise GraphValidationError(
                 f"Invalid query_fields '{query_fields}'. Must be one of: all, name."
             )
@@ -744,6 +746,10 @@ class LayeredKnowledgeGraph:
             if neighbor_prefix is not None
             else None
         )
+        if within is not None:
+            norm_within = self._normalize_prefix(within, "within")
+            norm_id_prefix = norm_within
+            norm_neighbor_prefix = None if count_outside else norm_within
         if scope_prefix is not None:
             norm_scope = self._normalize_prefix(scope_prefix, "scope_prefix")
             for name, value in (
@@ -761,6 +767,15 @@ class LayeredKnowledgeGraph:
         resolved_type = self._parse_node_type(node_type) if node_type is not None else None
         raw_query = query.strip() if query is not None else ""
         needle = raw_query if case_sensitive else raw_query.lower()
+        auto_name_mode = (
+            query_fields is None
+            and bool(needle)
+            and resolved_type in (NodeType.FILE, NodeType.CLASS)
+        )
+        effective_query_fields: Literal["all", "name"] = (
+            query_fields if query_fields is not None else ("name" if auto_name_mode else "all")
+        )
+        description_only_matches = 0
         part_of_out = self._outgoing.get("part_of", {})
 
         matched: list[tuple[Node, int, int, int, int, int]] = []
@@ -797,18 +812,31 @@ class LayeredKnowledgeGraph:
                 continue
 
             if needle:
-                if query_fields == "name":
-                    haystacks = [self._local_name(node)]
+                if effective_query_fields == "name":
+                    name_hay = self._local_name(node)
+                    name_text = name_hay if case_sensitive else name_hay.lower()
+                    if needle not in name_text:
+                        if auto_name_mode:
+                            all_hays = [
+                                node.id,
+                                node.description,
+                                *self._flatten_metadata_values(node.metadata),
+                            ]
+                            if not case_sensitive:
+                                all_hays = [text.lower() for text in all_hays]
+                            if any(needle in text for text in all_hays):
+                                description_only_matches += 1
+                        continue
                 else:
                     haystacks = [
                         node.id,
                         node.description,
                         *self._flatten_metadata_values(node.metadata),
                     ]
-                if not case_sensitive:
-                    haystacks = [text.lower() for text in haystacks]
-                if not any(needle in text for text in haystacks):
-                    continue
+                    if not case_sensitive:
+                        haystacks = [text.lower() for text in haystacks]
+                    if not any(needle in text for text in haystacks):
+                        continue
             matched.append((node, total_deg, in_deg, out_deg, fb_in, fb_out))
 
         if sort_by == "degree":
@@ -850,6 +878,8 @@ class LayeredKnowledgeGraph:
             "count": len(compact_matches),
             "total_matches": len(matched),
         }
+        if auto_name_mode:
+            result["description_only_matches"] = description_only_matches
         if include_directional:
             result["degree_scope"] = {
                 "relations": degree_rels,
@@ -857,6 +887,9 @@ class LayeredKnowledgeGraph:
                 "neighbor_prefix": norm_neighbor_prefix,
                 "sort_by": sort_by,
             }
+            if within is not None:
+                result["degree_scope"]["within"] = norm_id_prefix
+                result["degree_scope"]["count_outside"] = count_outside
         if relations is not None and norm_id_prefix is not None and norm_neighbor_prefix is None:
             outside = sum(
                 self._count_out_of_scope_edges(node.id, degree_rels, fallback_rels, norm_id_prefix)
@@ -865,8 +898,8 @@ class LayeredKnowledgeGraph:
             if outside:
                 result["scope_hint"] = (
                     f"{outside} of the counted edges come from neighbors outside "
-                    f"'{norm_id_prefix}'. Pass scope_prefix='{norm_id_prefix}' (or "
-                    f"neighbor_prefix) to count only in-scope neighbors."
+                    f"'{norm_id_prefix}'. Pass within='{norm_id_prefix}' with "
+                    "count_outside=False to count only in-scope neighbors."
                 )
         return result
 

@@ -92,16 +92,12 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     tools = _tools(mcp)
     assert _prop(tools["kg_search_nodes"], "limit")["maximum"] == 200
     assert _prop(tools["kg_search_nodes"], "relations")["maxItems"] == 32
-    assert _prop(tools["kg_search_nodes"], "id_prefix")["minLength"] == 1
-    assert _prop(tools["kg_search_nodes"], "id_prefix")["maxLength"] == 512
-    assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["minLength"] == 1
-    assert _prop(tools["kg_search_nodes"], "neighbor_prefix")["maxLength"] == 512
-    assert _prop(tools["kg_search_nodes"], "scope_prefix")["minLength"] == 1
-    assert _prop(tools["kg_search_nodes"], "scope_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_search_nodes"], "within")["minLength"] == 1
+    assert _prop(tools["kg_search_nodes"], "within")["maxLength"] == 512
     assert _prop(tools["kg_search_nodes"], "query_fields")["enum"] == ["all", "name"]
     assert _prop(tools["kg_analyze_blast_radius"], "relations")["maxItems"] == 32
-    assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["minLength"] == 1
-    assert _prop(tools["kg_analyze_blast_radius"], "id_prefix")["maxLength"] == 512
+    assert _prop(tools["kg_analyze_blast_radius"], "within")["minLength"] == 1
+    assert _prop(tools["kg_analyze_blast_radius"], "within")["maxLength"] == 512
     assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["minimum"] == 1
     assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["maximum"] == 32
     assert _prop(tools["kg_get_node"], "edge_limit")["maximum"] == 1000
@@ -548,7 +544,7 @@ def test_mode_parameter_docstrings_enumerate_values(tmp_path: Path) -> None:
             {"outgoing", "incoming", "both"},
         ),
         ("kg_search_nodes", "query_fields"): (
-            "query_fields: one of 'all' (default), 'name'.",
+            "query_fields: one of 'all', 'name'.",
             {"all", "name"},
         ),
     }

@@ -68,36 +68,28 @@ def _init(result: dict[str, Any]) -> dict[str, Any]:
 
 def test_e4b_t4_missing_neighbor_scope_gets_scope_hint(bench: Any) -> None:
     # raw_streams/gemma4-e4b_A_T4.ndjson, call 1 (v0.3.2: 73, no hint)
-    archived = {"id_prefix": "deepinfer/", "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"}
-    res = bench("kg_search_nodes", archived)
+    with_outside = {"within": "deepinfer/", "count_outside": True, "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"}
+    res = bench("kg_search_nodes", with_outside)
     hint = res["scope_hint"]
     outside = int(hint.split(" ", 1)[0])
     assert outside >= 6  # includes the 6 tests/ + examples/ importers of __init__.py
-    assert "scope_prefix='deepinfer/'" in hint
-    scoped = bench("kg_search_nodes", {**{k: v for k, v in archived.items() if k != "id_prefix"}, "scope_prefix": "deepinfer/"})
+    assert "within='deepinfer/'" in hint
+    scoped = bench("kg_search_nodes", {"within": "deepinfer/", "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"})
     assert _init(scoped)["in_degree"] == 68
     assert "scope_hint" not in scoped
 
 
 def test_t4_scoped_hub_count_includes_cycle_fallback_import(bench: Any) -> None:
     # raw_streams/qwen4-35b-a3b_A_T4 and gemma4-26b_A_T4 (v0.3.2: 67)
-    archived = {
-        "id_prefix": "deepinfer/",
-        "limit": 5,
-        "neighbor_prefix": "deepinfer/",
-        "relations": ["depends_on"],
-        "sort_by": "in_degree",
-    }
-    init = _init(bench("kg_search_nodes", archived))
-    assert init["in_degree"] == 68 and init["cycle_fallback_in_degree"] == 1
     spec_call = {
         "node_type": "file",
         "relations": ["depends_on"],
-        "scope_prefix": "deepinfer/",
+        "within": "deepinfer/",
         "sort_by": "in_degree",
         "limit": 5,
     }
-    assert _init(bench("kg_search_nodes", spec_call))["in_degree"] == 68
+    init = _init(bench("kg_search_nodes", spec_call))
+    assert init["in_degree"] == 68 and init["cycle_fallback_in_degree"] == 1
     # kg_importers agrees with kg_search_nodes.
     imp = bench("kg_importers", {"node_id": INIT, "transitive": True})
     assert "deepinfer/platform.py" in imp["via_cycle_fallback"]
@@ -115,8 +107,8 @@ def test_e4b_t2_relation_suggestion_then_direction_hint(bench: Any) -> None:
 
 def test_e4b_t6_query_total_and_name_precision(bench: Any) -> None:
     # raw_streams/gemma4-e4b_A_T6.ndjson (v0.3.2: total_matches 18 for an 11-class answer)
-    archived = {"id_prefix": "deepinfer/", "node_type": "class", "query": "Metadata"}
-    assert bench("kg_search_nodes", archived)["total_matches"] == 18
-    precise = bench("kg_search_nodes", {**archived, "query_fields": "name", "case_sensitive": True})
+    base = {"within": "deepinfer/", "node_type": "class", "query": "Metadata"}
+    assert bench("kg_search_nodes", {**base, "query_fields": "all"})["total_matches"] == 18
+    precise = bench("kg_search_nodes", {**base, "query_fields": "name", "case_sensitive": True})
     assert precise["total_matches"] == 11
     assert all("Metadata" in m["id"].rsplit(":", 1)[1] for m in precise["matches"])

@@ -244,26 +244,21 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
         include_parent: bool = True,
         limit: Annotated[int, *forgiving_int(field_name="limit", ge=1, le=200)] = 25,
         relations: ForgivingRelationsParam = None,
-        id_prefix: PrefixParam = None,
-        neighbor_prefix: PrefixParam = None,
+        within: PrefixParam = None,
+        count_outside: bool = False,
         include_description: bool = True,
-        scope_prefix: PrefixParam = None,
-        query_fields: Literal["all", "name"] = "all",
+        query_fields: Literal["all", "name"] | None = None,
         case_sensitive: bool = False,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
         """Search nodes by substring and structure; returns compact matches with parent_id and degrees.
 
-        query_fields: one of 'all' (default), 'name'.
-        'all' matches id, description and metadata values; 'name' only the class name after ':'
-        (the path for files). case_sensitive=False ignores case. total_matches counts this
-        query's matches, not your question's. count == total_matches means nothing was cut.
-        sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.
-        relations=[...] scopes degrees to those relations; neighbor_prefix counts only neighbors
-        under it; scope_prefix sets id_prefix AND neighbor_prefix. min_degree/max_degree filter
-        the sort_by degree. Top-K hubs in one call: relations=['depends_on'], scope_prefix='pkg/',
-        sort_by='in_degree', limit=5. include_cycle_fallback=True counts import-cycle edges stored
-        as related_to (cycle_fallback_in_degree/out_degree).
+        query_fields: one of 'all', 'name'. With query and node_type='file'|'class', matches names
+        only (reporting description_only_matches); pass query_fields='all' for descriptions too.
+        case_sensitive=False ignores case. include_cycle_fallback=True counts import-cycle edges.
+        within='pkg/' limits both returned nodes and counted neighbors (count_outside=True counts
+        outside neighbors). sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.
+        Top-K hubs: relations=['depends_on'], within='pkg/', sort_by='in_degree', limit=5.
         """
         results = ctx.graph.search_nodes(
             query=query,
@@ -276,10 +271,9 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
             include_parent=include_parent,
             limit=limit,
             relations=relations,
-            id_prefix=id_prefix,
-            neighbor_prefix=neighbor_prefix,
+            within=within,
+            count_outside=count_outside,
             include_description=include_description,
-            scope_prefix=scope_prefix,
             query_fields=query_fields,
             case_sensitive=case_sensitive,
             include_cycle_fallback=include_cycle_fallback,

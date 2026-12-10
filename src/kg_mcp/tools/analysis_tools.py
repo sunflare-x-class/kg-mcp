@@ -65,13 +65,13 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         node_id: NodeIdParam,
         compact: bool = True,
         relations: ForgivingRelationsParam = None,
-        id_prefix: PrefixParam = None,
+        within: PrefixParam = None,
         max_hops: Annotated[int, *forgiving_int(field_name="max_hops", ge=1, le=MAX_HOPS)] | None = None,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
         """Transitive impact of changing node_id: every node that depends_on, calls or inherits_from it.
 
-        relations=[...] overrides those relations. id_prefix keeps only affected nodes under it
+        relations=[...] overrides those relations. within keeps only affected nodes under it
         (e.g. 'pkg/' excludes tests/); max_hops caps depth (max_hops_reached). compact=True
         returns affected_by_hop. include_cycle_fallback=True also follows import-cycle edges.
         """
@@ -80,7 +80,7 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             resolved_id,
             compact=compact,
             relations=relations,
-            id_prefix=id_prefix,
+            id_prefix=within,
             max_hops=max_hops,
             include_cycle_fallback=include_cycle_fallback,
         )

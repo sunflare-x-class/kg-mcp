@@ -15,11 +15,11 @@ Prefer one precise tool call over many exploratory ones.
 | :--- | :--- |
 | Who imports B? | `kg_importers(B)` (direct; pass `transitive=True` for all depths) |
 | What does A import? | `kg_imports(A)` (direct; pass `transitive=True` for all depths) |
-| What breaks if X changes, by hop? | `kg_analyze_blast_radius(X, relations=["depends_on"], id_prefix="pkg/")` |
+| What breaks if X changes, by hop? | `kg_analyze_blast_radius(X, relations=["depends_on"], within="pkg/")` |
 | Subclasses of Base | `kg_subclasses(Base)` (direct; `transitive=True` for `by_depth`) |
 | Base classes of Sub | `kg_bases(Sub)` (direct; `transitive=True` for `by_depth`) |
 | Shortest import chain A -> B | `kg_find_path(A, B, relations=["depends_on"])` |
-| Most-imported / most-importing files | `kg_search_nodes(node_type="file", relations=["depends_on"], scope_prefix="pkg/", sort_by="in_degree", limit=5)` (or `sort_by="out_degree"`) |
+| Most-imported / most-importing files | `kg_search_nodes(node_type="file", relations=["depends_on"], within="pkg/", sort_by="in_degree", limit=5)` (or `sort_by="out_degree"`) |
 | Build / refactor order, import cycles | `kg_topological_sort(relation="depends_on", subset_nodes=[...])` |
 | Classes whose name contains a string | `kg_search_nodes(query="Name", node_type="class", query_fields="name", case_sensitive=True)` |
 | One node's edges and degree counts | `kg_get_node(node_id, include_edges="summary")` |
@@ -36,19 +36,16 @@ Prefer one precise tool call over many exploratory ones.
 
 ## 3. Scoping
 
-- `id_prefix` limits which nodes are **ranked/returned**.
-- `neighbor_prefix` limits which neighbors are **counted** in degrees.
-- `scope_prefix="pkg/"` sets both: use it for "files under pkg/ counting only pkg/ importers".
-- If you pass `id_prefix` with `relations` but no neighbor scope, a `scope_hint` tells you how
-  many counted edges come from outside the prefix (e.g. tests/, examples/).
-- `kg_analyze_blast_radius(..., id_prefix="pkg/")` drops affected nodes outside pkg/.
+- `within="pkg/"` limits both returned nodes and counted neighbors (`kg_search_nodes`,
+  `kg_analyze_blast_radius`, `kg_read_symbol`).
+- Pass `count_outside=True` on `kg_search_nodes` to include neighbors outside `within`.
 
 ## 4. Counting rule
 
 Report the number of items **you list**, after applying every condition of the question.
 A tool total (`total_matches`, `count`) counts the tool's query, which may be broader:
-`query` matches id, description and metadata, case-insensitively, unless you pass
-`query_fields="name"` and `case_sensitive=True`.
+with `query` and `node_type` of `file` or `class`, `kg_search_nodes` matches names only and
+reports `description_only_matches` (pass `query_fields="all"` to include descriptions).
 `count == total_matches` means nothing was cut; otherwise raise `limit` or narrow the query.
 
 Import cycles: an import that would close a cycle is stored as a `related_to` edge with

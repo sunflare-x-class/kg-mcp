@@ -16,7 +16,7 @@ Lineage (direct by default; pass transitive=True for all depths):
 - Files that import F: kg_importers(F). Files F imports: kg_imports(F).
 - Classes that inherit from C: kg_subclasses(C). Bases of C: kg_bases(C).
 One call per question:
-- Hubs: kg_search_nodes(node_type="file", relations=["depends_on"], scope_prefix="pkg/", sort_by="in_degree", limit=5). scope_prefix limits ranked nodes AND counted neighbors.
+- Hubs: kg_search_nodes(node_type="file", relations=["depends_on"], within="pkg/", sort_by="in_degree", limit=5). within limits ranked nodes AND counted neighbors.
 - Per-node depth (impact, class tree): kg_analyze_blast_radius(node_id, relations=[...]) groups by hop.
 - Shortest path: kg_find_path(source, target, relations=["depends_on"]).
 - Build order / cycles: kg_topological_sort(relation="depends_on", subset_nodes=[...]).

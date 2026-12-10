@@ -59,7 +59,7 @@ HINTS: dict[str, str] = {
     "kg_trace_requirement_coverage": "Trace a narrower sub-requirement.",
     "kg_sync_python_ast": "warnings_by_kind holds complete counts.",
     "kg_relink_node": "",
-    "kg_read_symbol": "Pass file_path, id_prefix or a qualified name to narrow.",
+    "kg_read_symbol": "Pass file_path, within or a qualified name to narrow.",
 }
 
 

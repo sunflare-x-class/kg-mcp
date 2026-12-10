@@ -63,7 +63,7 @@ def test_skill_frontmatter_sections_and_size() -> None:
     for word in ("Routing", "Edge directions", "Scoping", "Counting", "kg_read_symbol",
                  "Multi-turn", "Hybrid maintenance"):
         assert any(word in h for h in headings), word
-    for needle in ("scope_prefix", "missing_on_disk", "kg_relink_node", "implements",
+    for needle in ("within", "missing_on_disk", "kg_relink_node", "implements",
                    "requirement", "Sub inherits_from Base"):
         assert needle in text, needle
     assert re.search(r"<!-- kg-mcp-skill-version: \d+\.\d+\.\d+ -->\s*$", text)

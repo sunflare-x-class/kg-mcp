@@ -91,7 +91,7 @@ def test_direction_sentences_in_docstrings(tmp_path: Path) -> None:
     assert "Classes that inherit from this class" in tools["kg_subclasses"].description
     assert "Classes this class inherits from" in tools["kg_bases"].description
     search = tools["kg_search_nodes"].description
-    for word in ("scope_prefix", "query_fields", "case_sensitive", "include_cycle_fallback"):
+    for word in ("within", "count_outside", "query_fields", "case_sensitive", "include_cycle_fallback"):
         assert word in search
     for name in ("kg_analyze_blast_radius", "kg_find_path"):
         assert "include_cycle_fallback" in tools[name].description

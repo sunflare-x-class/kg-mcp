@@ -281,6 +281,15 @@ def _call_golden(mcp: Any, ctx: Any, tool: str, args: dict[str, Any]) -> Any:
             if key in lineage:
                 payload[key] = lineage[key]
         return payload
+    if tool == "kg_search_nodes" and any(
+        k in args for k in ("id_prefix", "neighbor_prefix", "scope_prefix", "query")
+    ):
+        call_args = dict(args)
+        if "query" in call_args and "query_fields" not in call_args:
+            call_args["query_fields"] = "all"
+        return {"ok": True, **ctx.graph.search_nodes(**call_args)}
+    if tool == "kg_analyze_blast_radius" and "id_prefix" in args:
+        return {"ok": True, **ctx.graph.analyze_blast_radius(**args)}
     return _call(mcp, tool, args)
 
 
@@ -323,44 +332,49 @@ def test_scope_prefix_equals_id_and_neighbor_prefix(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_graph(ctx.graph)
     base = {"relations": ["depends_on"], "sort_by": "in_degree", "limit": 3}
-    scoped = _call(mcp, "kg_search_nodes", {**base, "scope_prefix": "pkg/"})
-    explicit = _call(mcp, "kg_search_nodes", {**base, "id_prefix": "pkg/", "neighbor_prefix": "pkg/"})
-    assert scoped == explicit
-    init = _match(scoped, "pkg/__init__.py")
+    within_call = _call(mcp, "kg_search_nodes", {**base, "within": "pkg/"})
+    init = _match(within_call, "pkg/__init__.py")
     # core, util, io + platform (fallback); tests/ and examples/ importers excluded.
     assert init["in_degree"] == 4 and init["cycle_fallback_in_degree"] == 1
-    assert "scope_hint" not in scoped
-    # Same value repeated is accepted; a different value is rejected.
-    same = _call(mcp, "kg_search_nodes", {**base, "scope_prefix": "pkg/", "id_prefix": "./pkg/"})
-    assert same["ok"] is True
+    assert "scope_hint" not in within_call
+
+    # Engine-level legacy scope_prefix parity
+    scoped = ctx.graph.search_nodes(**base, scope_prefix="pkg/")
+    explicit = ctx.graph.search_nodes(**base, id_prefix="pkg/", neighbor_prefix="pkg/")
+    assert scoped == explicit
     for clash in ({"id_prefix": "tests/"}, {"neighbor_prefix": "pkg/sub/"}):
-        err = _call(mcp, "kg_search_nodes", {**base, "scope_prefix": "pkg/", **clash})
-        assert err["ok"] is False and err["error_type"] == "GraphValidationError"
-        assert "scope_prefix" in err["error"]
+        with pytest.raises(GraphValidationError, match="scope_prefix"):
+            ctx.graph.search_nodes(**base, scope_prefix="pkg/", **clash)
 
 
 def test_scope_hint_only_when_out_of_scope_neighbors_counted(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_graph(ctx.graph)
     base = {"relations": ["depends_on"], "sort_by": "in_degree", "limit": 1}
-    hinted = _call(mcp, "kg_search_nodes", {**base, "id_prefix": "pkg/"})
+    hinted = _call(mcp, "kg_search_nodes", {**base, "within": "pkg/", "count_outside": True})
     assert _match(hinted, "pkg/__init__.py")["in_degree"] == 6
     assert hinted["scope_hint"].startswith("2 of the counted edges come from neighbors outside 'pkg/'")
-    assert "scope_prefix='pkg/'" in hinted["scope_hint"]
+    assert "within='pkg/'" in hinted["scope_hint"]
 
-    for extra in ({"id_prefix": "pkg/", "neighbor_prefix": "pkg/"}, {"scope_prefix": "pkg/"}, {}):
+    for extra in ({"within": "pkg/"}, {}):
         assert "scope_hint" not in _call(mcp, "kg_search_nodes", {**base, **extra})
     # relations=None: no hint (directional relation scoping was not requested).
-    assert "scope_hint" not in _call(mcp, "kg_search_nodes", {"id_prefix": "pkg/", "limit": 1})
+    assert "scope_hint" not in _call(
+        mcp, "kg_search_nodes", {"within": "pkg/", "count_outside": True, "limit": 1}
+    )
     # Only the returned page is counted: pkg/models.py's one out-of-scope edge (-> pkg/core.py).
     models = _call(
         mcp,
         "kg_search_nodes",
-        {"relations": ["depends_on"], "id_prefix": "pkg/m", "node_type": "file"},
+        {"relations": ["depends_on"], "within": "pkg/m", "count_outside": True, "node_type": "file"},
     )
     assert models["count"] == 1 and models["scope_hint"].startswith("1 of")
     # Page with no out-of-scope neighbors: k == 0, omitted.
-    inner = _call(mcp, "kg_search_nodes", {"relations": ["inherits_from"], "id_prefix": "pkg/"})
+    inner = _call(
+        mcp,
+        "kg_search_nodes",
+        {"relations": ["inherits_from"], "within": "pkg/", "count_outside": True},
+    )
     assert inner["count"] > 0 and "scope_hint" not in inner
 
 
@@ -372,11 +386,12 @@ def test_scope_hint_only_when_out_of_scope_neighbors_counted(tmp_path: Path) -> 
 def test_query_fields_name_and_case_sensitivity(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_free_graph(ctx.graph)
-    base = {"query": "Metadata", "node_type": "class", "id_prefix": "pkg/"}
-    broad = _call(mcp, "kg_search_nodes", base)
+    base = {"query": "Metadata", "node_type": "class", "within": "pkg/"}
+    broad = _call(mcp, "kg_search_nodes", {**base, "query_fields": "all"})
     assert broad["total_matches"] == 2  # Child (description) + ModelMetadata
-    name_only = _call(mcp, "kg_search_nodes", {**base, "query_fields": "name"})
+    name_only = _call(mcp, "kg_search_nodes", base)
     assert [m["id"] for m in name_only["matches"]] == ["pkg/models.py:ModelMetadata"]
+    assert name_only["description_only_matches"] == 1
     lower = _call(mcp, "kg_search_nodes", {**base, "query": "metadata", "query_fields": "name"})
     assert lower["total_matches"] == 1
     strict = _call(
