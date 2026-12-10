@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-10T04:26:17.082104+00:00",
+  "saved_at": "2026-12-10T04:28:18.392121+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -887,6 +887,14 @@
       "id": "tests/test_v034_fixes.py",
       "type": "file",
       "description": "v0.3.4: lineage depth signals (direct / max_depth), path-as-symbol in kg_read_symbol, guidance.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v035_failure_replay.py",
+      "type": "file",
+      "description": "Failure-replay, core-profile, schema-budget, and live-stdio tests for v0.3.5.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2242,6 +2250,38 @@
       }
     },
     {
+      "source": "tests/test_v035_failure_replay.py",
+      "target": "src/kg_mcp/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_failure_replay.py",
+      "target": "src/kg_mcp/guidance.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_failure_replay.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_failure_replay.py",
+      "target": "tests/_v033_drift.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v035_forgiving.py",
       "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
@@ -3451,6 +3491,14 @@
     },
     {
       "source": "tests/test_v034_fixes.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_failure_replay.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

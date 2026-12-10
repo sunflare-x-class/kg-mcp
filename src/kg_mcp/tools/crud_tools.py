@@ -35,7 +35,13 @@ from kg_mcp.tools import (
 READ_ONLY_CRUD_TOOLS: tuple[str, ...] = ("kg_list_schema", "kg_get_node", "kg_search_nodes")
 
 
-def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = False) -> None:
+def register_crud_tools(
+    mcp: MCPServer,
+    ctx: ToolContext,
+    *,
+    read_only: bool = False,
+    core_only: bool = False,
+) -> None:
     """Register node, edge, and schema MCP tools on the server instance.
 
     With ``read_only=True`` only ``READ_ONLY_CRUD_TOOLS`` are registered.
@@ -153,13 +159,14 @@ def register_crud_tools(mcp: MCPServer, ctx: ToolContext, *, read_only: bool = F
         ctx.commit_staged(staged)
         return {"ok": True, **summary}
 
-    @mcp.tool()
-    @instrument_tool(ctx)
-    @guarded_tool(ctx)
-    def kg_list_schema() -> dict[str, Any]:
-        """List active layer packs, supported node types, and relation acyclicity rules."""
-        schema = ctx.graph.registry.describe_schema()
-        return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
+    if not core_only:
+        @mcp.tool()
+        @instrument_tool(ctx)
+        @guarded_tool(ctx)
+        def kg_list_schema() -> dict[str, Any]:
+            """List active layer packs, supported node types, and relation acyclicity rules."""
+            schema = ctx.graph.registry.describe_schema()
+            return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
 
     @_write_tool()
     @instrument_tool(ctx)

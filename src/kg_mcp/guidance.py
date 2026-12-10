@@ -30,8 +30,9 @@ _TAIL = (
 )
 
 
-def build_instructions(*, source_tools: bool) -> str:
-    """Return the instructions text; the kg_read_symbol line only when that tool is registered."""
+def build_instructions(*, source_tools: bool, profile: str = "full") -> str:
+    """Return the instructions text; only names tools registered in the active profile."""
+    _ = profile  # All tools named in _HEAD exist in both 'core' and 'full'.
     return _HEAD + (_SOURCE_LINE if source_tools else "") + _TAIL
 
 

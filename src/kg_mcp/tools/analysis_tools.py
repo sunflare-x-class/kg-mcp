@@ -23,7 +23,9 @@ from kg_mcp.tools import (
 )
 
 
-def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
+def register_analysis_tools(
+    mcp: MCPServer, ctx: ToolContext, *, core_only: bool = False
+) -> None:
     """Register structural and dependency analysis tools on the server instance."""
 
     @mcp.tool()
@@ -89,13 +91,14 @@ def register_analysis_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             payload["resolved_from"] = resolved_from
         return payload
 
-    @mcp.tool()
-    @instrument_tool(ctx)
-    @guarded_tool(ctx)
-    def kg_graph_stats() -> dict[str, Any]:
-        """Return node counts by type, edge counts by relation, orphan node IDs, and cycle_fallback_edges_by_relation when present."""
-        stats = ctx.graph.graph_stats()
-        return {"ok": True, **stats}
+    if not core_only:
+        @mcp.tool()
+        @instrument_tool(ctx)
+        @guarded_tool(ctx)
+        def kg_graph_stats() -> dict[str, Any]:
+            """Return node counts by type, edge counts by relation, orphan node IDs, and cycle_fallback_edges_by_relation when present."""
+            stats = ctx.graph.graph_stats()
+            return {"ok": True, **stats}
 
     @mcp.tool()
     @instrument_tool(ctx)

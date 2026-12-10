@@ -73,15 +73,24 @@ def create_server(
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
     read_only: bool = False,
     source_tools: bool = True,
+    profile: str = "full",
 ) -> tuple[MCPServer, ToolContext]:
     """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
 
     ``workspace_root`` confines ``kg_sync_python_ast``; it defaults to the current working
     directory and must be an existing directory. ``max_response_chars`` (clamped to
     [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]) bounds every tool response.
+    ``profile='core'`` implies ``read_only=True`` and registers only the 10 core analysis tools.
     ``read_only=True`` registers no mutating tool and never creates or writes the DB file.
     ``source_tools=False`` omits ``kg_read_symbol`` (graph-only deployments).
     """
+    resolved_profile = profile.strip().lower() if isinstance(profile, str) else ""
+    if resolved_profile not in ("core", "full"):
+        raise GraphValidationError(
+            f"Invalid profile '{profile}'. Must be 'core' or 'full'."
+        )
+    if resolved_profile == "core":
+        read_only = True
     resolved_workspace = _resolve_workspace_root(workspace_root)
     resolved_max_chars = _clamp_max_response_chars(max_response_chars)
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
@@ -112,6 +121,7 @@ def create_server(
         verbose=log_verbose,
         log_full_args=log_full_args,
         run_id=run_id,
+        profile=resolved_profile,
     )
     if telemetry.enabled:
         logger.info(
@@ -129,12 +139,17 @@ def create_server(
         max_response_chars=resolved_max_chars,
         read_only=read_only,
     )
-    mcp = MCPServer("kg-mcp", instructions=build_instructions(source_tools=source_tools))
+    mcp = MCPServer(
+        "kg-mcp",
+        instructions=build_instructions(source_tools=source_tools, profile=resolved_profile),
+    )
 
-    register_crud_tools(mcp, ctx, read_only=read_only)
+    core_only = resolved_profile == "core"
+    register_crud_tools(mcp, ctx, read_only=read_only, core_only=core_only)
     register_lineage_tools(mcp, ctx)
-    register_analysis_tools(mcp, ctx)
-    register_context_tools(mcp, ctx)
+    register_analysis_tools(mcp, ctx, core_only=core_only)
+    if not core_only:
+        register_context_tools(mcp, ctx)
     if source_tools:
         register_source_tools(mcp, ctx)
     if not read_only:
@@ -295,6 +310,15 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--profile",
+        choices=("core", "full"),
+        default=None,
+        help=(
+            "Tool profile: 'full' (default, all tools) or 'core' (read-only 10-tool subset). "
+            "Overrides KG_MCP_PROFILE."
+        ),
+    )
+    parser.add_argument(
         "--no-source-tools",
         action="store_true",
         default=None,
@@ -384,6 +408,11 @@ def main(argv: list[str] | None = None) -> None:
         source_tools = not args.no_source_tools
     else:
         source_tools = not _parse_bool_env(os.environ.get("KG_MCP_NO_SOURCE_TOOLS"))
+    resolved_profile = (
+        args.profile
+        if args.profile is not None
+        else (os.environ.get("KG_MCP_PROFILE") or "full")
+    )
 
     try:
         mcp, ctx = create_server(
@@ -400,6 +429,7 @@ def main(argv: list[str] | None = None) -> None:
             max_response_chars=resolved_max_response_chars,
             read_only=read_only,
             source_tools=source_tools,
+            profile=resolved_profile,
         )
     except KGError as exc:
         logger.error("kg-mcp failed to start: %s", exc)
