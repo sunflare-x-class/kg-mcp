@@ -7,14 +7,18 @@ import json
 import logging
 import logging.handlers
 import math
+import os
 import re
 import sys
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from kg_mcp.limits import TELEMETRY_MIN_BACKUP_COUNT, TELEMETRY_MIN_MAX_BYTES
+
+EVENT_VERSION = 2
 
 DEFAULT_LOG_MAX_BYTES = 5_242_880
 DEFAULT_LOG_BACKUP_COUNT = 3
@@ -82,12 +86,31 @@ class TelemetryLogger:
         max_bytes: int = DEFAULT_LOG_MAX_BYTES,
         backup_count: int = DEFAULT_LOG_BACKUP_COUNT,
         verbose: bool = False,
+        log_full_args: bool = False,
         session_id: str | None = None,
+        profile: str = "full",
+        run_id: str | None = None,
+        server_version: str | None = None,
     ) -> None:
         self.session_id: str = (
             session_id.strip() if isinstance(session_id, str) and session_id.strip() else uuid.uuid4().hex[:8]
         )
         self.verbose: bool = bool(verbose)
+        self.log_full_args: bool = bool(log_full_args)
+        self.profile: str = profile.strip() if isinstance(profile, str) and profile.strip() else "full"
+        env_run_id = os.environ.get("KG_MCP_RUN_ID")
+        raw_run_id = run_id if run_id is not None else env_run_id
+        self.run_id: str | None = (
+            raw_run_id.strip() if isinstance(raw_run_id, str) and raw_run_id.strip() else None
+        )
+        if server_version is not None:
+            self.server_version: str = server_version
+        else:
+            from kg_mcp import __version__
+
+            self.server_version = __version__
+        self._seq_lock = threading.Lock()
+        self._seq: int = 0
         self.max_bytes: int = max(TELEMETRY_MIN_MAX_BYTES, int(max_bytes))
         self.backup_count: int = max(TELEMETRY_MIN_BACKUP_COUNT, int(backup_count))
         if self.max_bytes != int(max_bytes) or self.backup_count != int(backup_count):
@@ -134,6 +157,11 @@ class TelemetryLogger:
             self._handler = None
             self._logger = None
 
+    def _next_seq(self) -> int:
+        with self._seq_lock:
+            self._seq += 1
+            return self._seq
+
     def log_event(
         self,
         *,
@@ -144,6 +172,11 @@ class TelemetryLogger:
         response_chars: int,
         summary: dict[str, Any] | None = None,
         args: dict[str, Any] | None = None,
+        items_returned: int | None = None,
+        empty: bool = False,
+        truncated: bool = False,
+        corrections: list[str] | None = None,
+        resolved_from: str | None = None,
     ) -> None:
         """Append a single-line JSON telemetry record without raising exceptions."""
         if not self.enabled or self._logger is None:
@@ -151,6 +184,11 @@ class TelemetryLogger:
         try:
             ts = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
             event: dict[str, Any] = {
+                "event_version": EVENT_VERSION,
+                "server_version": self.server_version,
+                "profile": self.profile,
+                "run_id": self.run_id,
+                "seq": self._next_seq(),
                 "ts": ts,
                 "session_id": self.session_id,
                 "tool": tool,
@@ -158,9 +196,16 @@ class TelemetryLogger:
                 "ok": bool(ok),
                 "error_type": error_type,
                 "response_chars": int(response_chars),
+                "items_returned": items_returned,
+                "empty": bool(empty),
+                "truncated": bool(truncated),
+                "corrections": list(corrections) if corrections else [],
+                "resolved_from": resolved_from,
                 "summary": summary if summary is not None else {},
             }
-            if self.verbose:
+            if self.log_full_args:
+                event["args"] = args if args is not None else {}
+            elif self.verbose:
                 event["args_preview"] = _truncate_args_preview(args or {})
             line = json.dumps(event, separators=(",", ":"), ensure_ascii=False, default=str)
             self._logger.info(line)
@@ -314,6 +359,70 @@ def extract_tool_summary(tool_name: str, args: dict[str, Any], result: Any) -> d
     return summary
 
 
+def extract_tool_metrics(
+    result: Any,
+    *,
+    ok: bool,
+    summary: dict[str, Any],
+) -> dict[str, Any]:
+    """Extract v2 telemetry fields (items_returned, empty, truncated, corrections, resolved_from)."""
+    items_returned: int | None = None
+    truncated = False
+    corrections: list[str] = []
+    resolved_from: str | None = None
+
+    if isinstance(result, dict):
+        if result.get("ok") is False or not ok:
+            items_returned = 0
+        elif isinstance(result.get("count"), int) and not isinstance(result.get("count"), bool):
+            items_returned = result["count"]
+        elif isinstance(result.get("total_affected"), int) and not isinstance(
+            result.get("total_affected"), bool
+        ):
+            items_returned = result["total_affected"]
+        elif isinstance(result.get("paths"), list):
+            items_returned = len(result["paths"])
+        elif isinstance(result.get("results"), list):
+            items_returned = len(result["results"])
+        elif isinstance(result.get("nodes"), list):
+            items_returned = len(result["nodes"])
+        elif isinstance(result.get("edges"), list):
+            items_returned = len(result["edges"])
+        elif isinstance(result.get("by_depth"), dict):
+            items_returned = sum(
+                len(v) for v in result["by_depth"].values() if isinstance(v, list)
+            )
+
+        truncated = bool(result.get("truncated", False)) or (result.get("complete") is False)
+        raw_corr = result.get("input_corrections")
+        if isinstance(raw_corr, list):
+            corrections = [str(item) for item in raw_corr]
+        raw_res = result.get("resolved_from")
+        if isinstance(raw_res, str) and raw_res:
+            resolved_from = raw_res
+    elif isinstance(result, str):
+        if isinstance(summary.get("nodes_exported"), int):
+            items_returned = summary["nodes_exported"]
+        truncated = bool(summary.get("truncated", False))
+
+    if not ok:
+        empty = False
+    elif items_returned is not None:
+        empty = items_returned == 0
+    elif isinstance(result, dict) and result.get("found") is False:
+        empty = True
+    else:
+        empty = False
+
+    return {
+        "items_returned": items_returned,
+        "empty": empty,
+        "truncated": truncated,
+        "corrections": corrections,
+        "resolved_from": resolved_from,
+    }
+
+
 def _collect_log_files(path: Path, include_backups: bool) -> list[Path]:
     """Return active log file and optionally rotated backup files in chronological order."""
     if not include_backups:
@@ -349,11 +458,20 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
     total_calls = 0
     ok_calls = 0
     error_calls = 0
+    empty_calls = 0
     total_response_chars = 0
     malformed_lines = 0
     sessions: set[str] = set()
     errors_by_type: dict[str, int] = {}
+    corrections_by_kind: dict[str, int] = {}
     tool_buckets: dict[str, dict[str, Any]] = {}
+    seen_calls: set[tuple[str, str]] = set()
+    repeated_identical_calls = 0
+    longest_same_tool_streak = 0
+    current_streak = 0
+    prev_tool: str | None = None
+    prev_session: str | None = None
+    tool_pairs: dict[str, int] = {}
 
     for file_path in files:
         with file_path.open("r", encoding="utf-8") as handle:
@@ -372,8 +490,9 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
 
                 total_calls += 1
                 session_id = record.get("session_id")
-                if isinstance(session_id, str) and session_id:
-                    sessions.add(session_id)
+                session_key = session_id if isinstance(session_id, str) and session_id else ""
+                if session_key:
+                    sessions.add(session_key)
 
                 is_ok = bool(record.get("ok", True))
                 if is_ok:
@@ -383,11 +502,55 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                     err_type = str(record.get("error_type") or "UnknownError")
                     errors_by_type[err_type] = errors_by_type.get(err_type, 0) + 1
 
+                if bool(record.get("empty", False)):
+                    empty_calls += 1
+
+                raw_corrections = record.get("corrections")
+                if isinstance(raw_corrections, list):
+                    for corr in raw_corrections:
+                        text = str(corr).strip()
+                        if not text:
+                            continue
+                        kind = text.split(None, 1)[0].rstrip(":")
+                        corrections_by_kind[kind] = corrections_by_kind.get(kind, 0) + 1
+
                 resp_chars = int(record.get("response_chars") or 0)
                 total_response_chars += resp_chars
                 duration_ms = float(record.get("duration_ms") or 0.0)
 
                 tool_name = str(record.get("tool") or "unknown")
+                if "args" in record and isinstance(record["args"], dict):
+                    call_key = (
+                        tool_name,
+                        json.dumps(record["args"], sort_keys=True, separators=(",", ":"), default=str),
+                    )
+                    if call_key in seen_calls:
+                        repeated_identical_calls += 1
+                    else:
+                        seen_calls.add(call_key)
+                elif "args_preview" in record and isinstance(record["args_preview"], str):
+                    call_key = (tool_name, record["args_preview"])
+                    if call_key in seen_calls:
+                        repeated_identical_calls += 1
+                    else:
+                        seen_calls.add(call_key)
+
+                if prev_session is not None and session_key != prev_session:
+                    current_streak = 1
+                    prev_tool = tool_name
+                else:
+                    if prev_tool == tool_name:
+                        current_streak += 1
+                    else:
+                        if prev_tool is not None:
+                            pair_key = f"{prev_tool} -> {tool_name}"
+                            tool_pairs[pair_key] = tool_pairs.get(pair_key, 0) + 1
+                        current_streak = 1
+                    prev_tool = tool_name
+                prev_session = session_key
+                if current_streak > longest_same_tool_streak:
+                    longest_same_tool_streak = current_streak
+
                 bucket = tool_buckets.get(tool_name)
                 if bucket is None:
                     bucket = {
@@ -404,8 +567,15 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                 bucket["response_chars_sum"] += resp_chars
 
     error_rate_percent = round((error_calls / total_calls) * 100.0, 2) if total_calls else 0.0
+    empty_rate_percent = round((empty_calls / total_calls) * 100.0, 2) if total_calls else 0.0
     sorted_errors = dict(
         sorted(errors_by_type.items(), key=lambda item: (-item[1], item[0]))
+    )
+    sorted_corrections = dict(
+        sorted(corrections_by_kind.items(), key=lambda item: (-item[1], item[0]))
+    )
+    sorted_pairs = dict(
+        sorted(tool_pairs.items(), key=lambda item: (-item[1], item[0]))
     )
 
     per_tool: dict[str, dict[str, Any]] = {}
@@ -428,9 +598,15 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
         "ok_calls": ok_calls,
         "error_calls": error_calls,
         "error_rate_percent": error_rate_percent,
+        "empty_calls": empty_calls,
+        "empty_rate_percent": empty_rate_percent,
         "total_response_chars": total_response_chars,
         "total_response_tokens_char4": round(total_response_chars / 4),
         "errors_by_type": sorted_errors,
+        "corrections_by_kind": sorted_corrections,
+        "repeated_identical_calls": repeated_identical_calls,
+        "longest_same_tool_streak": longest_same_tool_streak,
+        "tool_pairs": sorted_pairs,
         "per_tool": per_tool,
         "malformed_lines": malformed_lines,
     }
@@ -444,6 +620,8 @@ def format_telemetry_markdown(summary: dict[str, Any]) -> str:
         f"- **Total calls:** {summary['total_calls']}",
         f"- **Sessions:** {summary['sessions_count']}",
         f"- **OK / Errors:** {summary['ok_calls']} / {summary['error_calls']} ({summary['error_rate_percent']}% error rate)",
+        f"- **Empty results:** {summary.get('empty_calls', 0)} ({summary.get('empty_rate_percent', 0.0)}% empty rate)",
+        f"- **Repeated identical calls:** {summary.get('repeated_identical_calls', 0)} | **Longest same-tool streak:** {summary.get('longest_same_tool_streak', 0)}",
         (
             f"- **Response volume:** {summary['total_response_chars']} chars "
             f"(~{summary['total_response_tokens_char4']} tokens @ 4 chars/token)"
@@ -454,6 +632,16 @@ def format_telemetry_markdown(summary: dict[str, Any]) -> str:
     if errors_by_type:
         err_items = ", ".join(f"`{k}`: {v}" for k, v in errors_by_type.items())
         lines.append(f"- **Errors by type:** {err_items}")
+
+    corrections_by_kind = summary.get("corrections_by_kind") or {}
+    if corrections_by_kind:
+        corr_items = ", ".join(f"`{k}`: {v}" for k, v in corrections_by_kind.items())
+        lines.append(f"- **Corrections by kind:** {corr_items}")
+
+    tool_pairs = summary.get("tool_pairs") or {}
+    if tool_pairs:
+        pair_items = ", ".join(f"`{k}`: {v}" for k, v in list(tool_pairs.items())[:10])
+        lines.append(f"- **Top tool pairs:** {pair_items}")
 
     lines.extend([
         "",
@@ -516,10 +704,12 @@ if __name__ == "__main__":
 __all__ = [
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",
+    "EVENT_VERSION",
     "MAX_ARGS_PREVIEW_CHARS",
     "TelemetryLogger",
     "classify_tool_outcome",
     "estimate_response_chars",
+    "extract_tool_metrics",
     "extract_tool_summary",
     "format_telemetry_markdown",
     "main",

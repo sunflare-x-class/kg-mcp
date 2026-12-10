@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import functools
 import inspect
 import json
@@ -41,7 +42,12 @@ from kg_mcp.telemetry import (
     TelemetryLogger,
     classify_tool_outcome,
     estimate_response_chars,
+    extract_tool_metrics,
     extract_tool_summary,
+)
+
+_tool_call_logged: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "_tool_call_logged", default=False
 )
 
 _F = TypeVar("_F", bound=Callable[..., Any])
@@ -114,6 +120,11 @@ class ToolContext:
         response_chars: int,
         summary: dict[str, Any] | None = None,
         args: dict[str, Any] | None = None,
+        items_returned: int | None = None,
+        empty: bool = False,
+        truncated: bool = False,
+        corrections: list[str] | None = None,
+        resolved_from: str | None = None,
     ) -> None:
         """Safely forward a tool invocation metric to the configured telemetry logger."""
         try:
@@ -125,6 +136,11 @@ class ToolContext:
                 response_chars=response_chars,
                 summary=summary,
                 args=args,
+                items_returned=items_returned,
+                empty=empty,
+                truncated=truncated,
+                corrections=corrections,
+                resolved_from=resolved_from,
             )
         except Exception:
             return
@@ -154,6 +170,7 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                 result = fn(*args, **kwargs)
             except Exception as exc:
                 duration_ms = (time.perf_counter() - start) * 1000.0
+                _tool_call_logged.set(True)
                 ctx.record_tool_call(
                     tool=tool_name,
                     duration_ms=duration_ms,
@@ -162,6 +179,11 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                     response_chars=len(str(exc)),
                     summary={},
                     args=call_args,
+                    items_returned=0,
+                    empty=False,
+                    truncated=False,
+                    corrections=[],
+                    resolved_from=None,
                 )
                 raise
 
@@ -170,6 +192,8 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                 ok, error_type = classify_tool_outcome(result)
                 response_chars = estimate_response_chars(result)
                 summary = extract_tool_summary(tool_name, call_args, result)
+                metrics = extract_tool_metrics(result, ok=ok, summary=summary)
+                _tool_call_logged.set(True)
                 ctx.record_tool_call(
                     tool=tool_name,
                     duration_ms=duration_ms,
@@ -178,6 +202,11 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                     response_chars=response_chars,
                     summary=summary,
                     args=call_args,
+                    items_returned=metrics["items_returned"],
+                    empty=metrics["empty"],
+                    truncated=metrics["truncated"],
+                    corrections=metrics["corrections"],
+                    resolved_from=metrics["resolved_from"],
                 )
             except Exception:
                 pass
@@ -315,6 +344,75 @@ def compact_tool_schemas(mcp: Any) -> None:
             pass
 
 
+def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
+    """Wrap ToolManager.call_tool so unknown tools and argument-validation errors are logged.
+
+    Silently a no-op if telemetry is disabled or if the SDK's internals differ.
+    """
+    if not ctx.telemetry.enabled:
+        return
+    manager = getattr(mcp, "_tool_manager", None)
+    if manager is None:
+        return
+    orig_call_tool = getattr(manager, "call_tool", None)
+    if not callable(orig_call_tool) or not inspect.iscoroutinefunction(orig_call_tool):
+        return
+    if getattr(orig_call_tool, "_kg_telemetry_wrapped", False):
+        return
+
+    @functools.wraps(orig_call_tool)
+    async def wrapped_call_tool(
+        name: str,
+        arguments: dict[str, Any],
+        *args: Any,
+        **kwargs: Any,
+    ) -> Any:
+        token = _tool_call_logged.set(False)
+        start = time.perf_counter()
+        try:
+            return await orig_call_tool(name, arguments, *args, **kwargs)
+        except Exception as exc:
+            if not _tool_call_logged.get():
+                duration_ms = (time.perf_counter() - start) * 1000.0
+                msg = str(exc)
+                get_tool = getattr(manager, "get_tool", None)
+                is_unknown = False
+                if callable(get_tool):
+                    try:
+                        is_unknown = get_tool(name) is None
+                    except Exception:
+                        is_unknown = False
+                if is_unknown or msg.startswith("Unknown tool:"):
+                    error_type = "UnknownToolError"
+                elif "validation error" in msg.lower():
+                    error_type = "ValidationError"
+                else:
+                    error_type = type(exc).__name__
+                ctx.record_tool_call(
+                    tool=str(name),
+                    duration_ms=duration_ms,
+                    ok=False,
+                    error_type=error_type,
+                    response_chars=len(msg),
+                    summary={},
+                    args=arguments if isinstance(arguments, dict) else {},
+                    items_returned=0,
+                    empty=False,
+                    truncated=False,
+                    corrections=[],
+                    resolved_from=None,
+                )
+            raise
+        finally:
+            _tool_call_logged.reset(token)
+
+    wrapped_call_tool._kg_telemetry_wrapped = True  # type: ignore[attr-defined]
+    try:
+        manager.call_tool = wrapped_call_tool
+    except Exception:  # pragma: no cover - defensive against frozen manager
+        return
+
+
 from kg_mcp.tools._budget import apply_response_budget  # noqa: E402
 
 __all__ = [
@@ -329,5 +427,6 @@ __all__ = [
     "compact_tool_schemas",
     "format_error",
     "guarded_tool",
+    "install_tool_manager_telemetry",
     "instrument_tool",
 ]

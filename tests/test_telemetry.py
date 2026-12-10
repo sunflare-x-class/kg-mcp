@@ -599,3 +599,188 @@ def test_args_preview_redacts_free_text(tmp_path: Path) -> None:
 
     asyncio.run(_run())
 
+
+def test_telemetry_v2_fields_and_validation_errors(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setenv("KG_MCP_RUN_ID", "bench-run-42")
+
+    async def _run() -> None:
+        log = tmp_path / "v2.jsonl"
+        mcp, ctx = create_server(db_path=tmp_path / "v2.json", log_path=log)
+        try:
+            await _call_tool_in_process(
+                mcp,
+                "kg_add_node",
+                {"node_id": "a.py", "node_type": "file", "description": "Mod A"},
+            )
+            await _call_tool_in_process(
+                mcp,
+                "kg_search_nodes",
+                {"query": "nonexistent_xyz"},
+            )
+            # Argument validation failure (bad type for limit)
+            try:
+                await _call_tool_in_process(
+                    mcp,
+                    "kg_search_nodes",
+                    {"limit": "not_an_int"},
+                )
+            except Exception:
+                pass
+            # Unknown tool name
+            try:
+                await _call_tool_in_process(mcp, "kg_nonexistent_tool", {"foo": "bar"})
+            except Exception:
+                pass
+        finally:
+            ctx.telemetry.close()
+
+        events = _read_jsonl(log)
+        assert len(events) == 4
+        assert [e["seq"] for e in events] == [1, 2, 3, 4]
+        for e in events:
+            assert e["event_version"] == 2
+            assert isinstance(e["server_version"], str) and e["server_version"]
+            assert e["profile"] == "full"
+            assert e["run_id"] == "bench-run-42"
+            assert "args" not in e
+
+        assert events[1]["ok"] is True
+        assert events[1]["items_returned"] == 0
+        assert events[1]["empty"] is True
+        assert events[1]["truncated"] is False
+
+        assert events[2]["tool"] == "kg_search_nodes"
+        assert events[2]["ok"] is False
+        assert events[2]["error_type"] == "ValidationError"
+
+        assert events[3]["tool"] == "kg_nonexistent_tool"
+        assert events[3]["ok"] is False
+        assert events[3]["error_type"] == "UnknownToolError"
+
+    asyncio.run(_run())
+
+
+def test_log_full_args_flag(tmp_path: Path) -> None:
+    async def _run() -> None:
+        log_default = tmp_path / "default_args.jsonl"
+        mcp_def, ctx_def = create_server(db_path=tmp_path / "d.json", log_path=log_default)
+        try:
+            await _call_tool_in_process(
+                mcp_def,
+                "kg_add_node",
+                {"node_id": "a.py", "node_type": "file", "description": "Secret desc"},
+            )
+        finally:
+            ctx_def.telemetry.close()
+        def_events = _read_jsonl(log_default)
+        assert "args" not in def_events[0]
+        assert "args_preview" not in def_events[0]
+
+        log_full = tmp_path / "full_args.jsonl"
+        mcp_full, ctx_full = create_server(
+            db_path=tmp_path / "f.json",
+            log_path=log_full,
+            log_full_args=True,
+        )
+        try:
+            await _call_tool_in_process(
+                mcp_full,
+                "kg_add_node",
+                {"node_id": "a.py", "node_type": "file", "description": "Secret desc"},
+            )
+        finally:
+            ctx_full.telemetry.close()
+        full_events = _read_jsonl(log_full)
+        assert full_events[0]["args"] == {
+            "node_id": "a.py",
+            "node_type": "file",
+            "description": "Secret desc",
+            "metadata": None,
+        }
+        assert "args_preview" not in full_events[0]
+
+    asyncio.run(_run())
+
+
+def test_summary_v2_metrics(tmp_path: Path) -> None:
+    log_path = tmp_path / "v2_summary.jsonl"
+    records = [
+        {
+            "event_version": 2,
+            "seq": 1,
+            "ts": "2026-12-10T00:00:00.000Z",
+            "session_id": "s1",
+            "tool": "kg_search_nodes",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "items_returned": 0,
+            "empty": True,
+            "truncated": False,
+            "corrections": ["node_type 'Class' -> 'class'"],
+            "args": {"node_type": "Class", "query": "Foo"},
+            "summary": {},
+        },
+        {
+            "event_version": 2,
+            "seq": 2,
+            "ts": "2026-12-10T00:00:01.000Z",
+            "session_id": "s1",
+            "tool": "kg_search_nodes",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "items_returned": 0,
+            "empty": True,
+            "truncated": False,
+            "corrections": ["node_type 'Class' -> 'class'"],
+            "args": {"node_type": "Class", "query": "Foo"},
+            "summary": {},
+        },
+        {
+            "event_version": 2,
+            "seq": 3,
+            "ts": "2026-12-10T00:00:02.000Z",
+            "session_id": "s1",
+            "tool": "kg_search_nodes",
+            "duration_ms": 2.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 120,
+            "items_returned": 3,
+            "empty": False,
+            "truncated": False,
+            "corrections": ["limit 500 -> 100"],
+            "args": {"limit": 500},
+            "summary": {},
+        },
+        {
+            "event_version": 2,
+            "seq": 4,
+            "ts": "2026-12-10T00:00:03.000Z",
+            "session_id": "s1",
+            "tool": "kg_get_node",
+            "duration_ms": 1.5,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 200,
+            "items_returned": None,
+            "empty": False,
+            "truncated": False,
+            "corrections": [],
+            "args": {"node_id": "a.py"},
+            "summary": {},
+        },
+    ]
+    log_path.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
+
+    summary = summarize_telemetry(log_path)
+    assert summary["empty_calls"] == 2
+    assert summary["empty_rate_percent"] == 50.0
+    assert summary["corrections_by_kind"] == {"node_type": 2, "limit": 1}
+    assert summary["repeated_identical_calls"] == 1
+    assert summary["longest_same_tool_streak"] == 3
+    assert summary["tool_pairs"] == {"kg_search_nodes -> kg_get_node": 1}
+

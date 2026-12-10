@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-08T10:45:56.390083+00:00",
+  "saved_at": "2026-12-10T04:13:17.380655+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -143,6 +143,78 @@
       "id": "kg_mcp.tools",
       "type": "module",
       "description": "Subpackage containing modular MCP tool registrations",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/common.py",
+      "type": "file",
+      "description": "Shared helpers for the 2026-12-08 critical analysis (stdlib only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s01_extract_runs.py",
+      "type": "file",
+      "description": "Step 1: parse every raw stream + checkpoint into data/runs.json (one record per run).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s02_rescore.py",
+      "type": "file",
+      "description": "Step 2: independent rescoring of every DeepInfer run, and comparison with the archived scores.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s03_ast_truth.py",
+      "type": "file",
+      "description": "Step 3: independent ground truth for the DeepInfer tasks from a fresh stdlib `ast` walk.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s04_tool_calls.py",
+      "type": "file",
+      "description": "Step 4: kg-mcp tool-call behaviour across all DeepInfer campaigns (streams + server telemetry).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s05_efficiency.py",
+      "type": "file",
+      "description": "Step 5: efficiency and cost, paired by task, with corrections.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s06_failures.py",
+      "type": "file",
+      "description": "Step 6: failure taxonomy for every failed run (unified scorer), with the decisive excerpt.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s07_tier12.py",
+      "type": "file",
+      "description": "s07 -- independent re-check of the in-repo Tier 1 / Tier 2 benchmark records (stdlib only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "resources/analysis/2026-12-08/scripts/s08_misc.py",
+      "type": "file",
+      "description": "Step 8: smaller checks used in the report.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -872,6 +944,62 @@
       "target": "src/kg_mcp/storage.py",
       "relation": "calls",
       "metadata": {}
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s01_extract_runs.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s02_rescore.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s03_ast_truth.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s04_tool_calls.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s05_efficiency.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s06_failures.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "resources/analysis/2026-12-08/scripts/s08_misc.py",
+      "target": "resources/analysis/2026-12-08/scripts/common.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     },
     {
       "source": "src/kg_mcp/__init__.py",
@@ -3231,6 +3359,16 @@
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/telemetry.py",
+      "target": "src/kg_mcp/__init__.py",
+      "relation": "related_to",
+      "metadata": {
+        "managed_by": "ast_sync",
+        "reason": "cycle_fallback",
+        "original_relation": "depends_on"
       }
     },
     {

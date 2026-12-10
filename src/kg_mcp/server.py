@@ -25,7 +25,12 @@ from kg_mcp.telemetry import (
 )
 from kg_mcp.guidance import build_instructions
 from kg_mcp.skill_cli import bundled_skill_text
-from kg_mcp.tools import MCPServer, ToolContext, compact_tool_schemas
+from kg_mcp.tools import (
+    MCPServer,
+    ToolContext,
+    compact_tool_schemas,
+    install_tool_manager_telemetry,
+)
 from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
@@ -61,6 +66,8 @@ def create_server(
     log_max_bytes: int = DEFAULT_LOG_MAX_BYTES,
     log_backup_count: int = DEFAULT_LOG_BACKUP_COUNT,
     log_verbose: bool = False,
+    log_full_args: bool = False,
+    run_id: str | None = None,
     workspace_root: str | Path | None = None,
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
     read_only: bool = False,
@@ -102,6 +109,8 @@ def create_server(
         max_bytes=log_max_bytes,
         backup_count=log_backup_count,
         verbose=log_verbose,
+        log_full_args=log_full_args,
+        run_id=run_id,
     )
     if telemetry.enabled:
         logger.info(
@@ -131,6 +140,7 @@ def create_server(
     if read_only:
         logger.info("Read-only mode: mutating and sync tools are not registered.")
     compact_tool_schemas(mcp)
+    install_tool_manager_telemetry(mcp, ctx)
     _register_guide_prompt(mcp)
     return mcp, ctx
 
@@ -268,6 +278,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         help="Include truncated args_preview (max 256 chars) in telemetry events. Overrides KG_MCP_LOG_VERBOSE.",
     )
     parser.add_argument(
+        "--log-full-args",
+        action="store_true",
+        default=None,
+        help="Include unredacted tool arguments in telemetry events (benchmark runs only). Overrides KG_MCP_LOG_FULL_ARGS.",
+    )
+    parser.add_argument(
         "--read-only",
         action="store_true",
         default=None,
@@ -338,6 +354,11 @@ def main(argv: list[str] | None = None) -> None:
         resolved_log_verbose = bool(args.log_verbose)
     else:
         resolved_log_verbose = _parse_bool_env(os.environ.get("KG_MCP_LOG_VERBOSE"))
+    if args.log_full_args is not None:
+        resolved_log_full_args = bool(args.log_full_args)
+    else:
+        resolved_log_full_args = _parse_bool_env(os.environ.get("KG_MCP_LOG_FULL_ARGS"))
+    resolved_run_id = os.environ.get("KG_MCP_RUN_ID") or None
 
     resolved_max_response_chars = (
         args.max_response_chars
@@ -371,6 +392,8 @@ def main(argv: list[str] | None = None) -> None:
             log_max_bytes=resolved_log_max_bytes,
             log_backup_count=resolved_log_backup_count,
             log_verbose=resolved_log_verbose,
+            log_full_args=resolved_log_full_args,
+            run_id=resolved_run_id,
             workspace_root=resolved_workspace_root,
             max_response_chars=resolved_max_response_chars,
             read_only=read_only,
