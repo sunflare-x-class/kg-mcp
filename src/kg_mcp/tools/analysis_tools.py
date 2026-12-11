@@ -41,11 +41,20 @@ def register_analysis_tools(
         through omitted nodes still hold. Import cycles recorded as related_to
         (reason='cycle_fallback') are reported in cycle_fallback_edges and cycle_groups.
         """
+        resolved_subset: list[str] | None = None
+        resolved_from_items: list[str] = []
         with ctx.graph.lock:
-            order = ctx.graph.topological_sort(relation, subset_nodes=subset_nodes)
+            if subset_nodes is not None:
+                resolved_subset = []
+                for raw_id in subset_nodes:
+                    res_id, res_from = ctx.graph.resolve_read_node_id(raw_id)
+                    resolved_subset.append(res_id)
+                    if res_from is not None:
+                        resolved_from_items.append(res_from)
+            order = ctx.graph.topological_sort(relation, subset_nodes=resolved_subset)
             spec = ctx.graph.registry.get_relation(relation)
             cycle_info = ctx.graph.get_cycle_fallback_analysis(
-                relation, subset_nodes=subset_nodes
+                relation, subset_nodes=resolved_subset
             )
         payload: dict[str, Any] = {
             "ok": True,
@@ -54,6 +63,8 @@ def register_analysis_tools(
             "order": order,
             "count": len(order),
         }
+        if resolved_from_items:
+            payload["resolved_from"] = ", ".join(resolved_from_items)
         if cycle_info["cycle_fallback_edges"]:
             payload["recorded_cycles_detected"] = True
             payload["cycle_fallback_edges"] = cycle_info["cycle_fallback_edges"]

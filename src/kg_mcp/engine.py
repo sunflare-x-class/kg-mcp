@@ -1964,11 +1964,16 @@ class LayeredKnowledgeGraph:
         direct = list(by_depth.get("1", ()))
 
         via_cycle_fallback: list[str] = []
+        direct_via_cycle_fallback: list[str] = []
         if isinstance(adjacency, _UnionAdjacency) and depths:
             strict = set(
                 self._bfs_layer(resolved_id, self._adjacency(spec.name, direction, False))
             )
             via_cycle_fallback = [nid for nid in depths if nid not in strict]
+            for nid in direct:
+                src, tgt = (nid, resolved_id) if direction == "in" else (resolved_id, nid)
+                if self._is_fallback_only(src, tgt, spec.name):
+                    direct_via_cycle_fallback.append(nid)
 
         return {
             "node_id": resolved_id,
@@ -1976,6 +1981,7 @@ class LayeredKnowledgeGraph:
             "by_depth": by_depth,
             "total_all_depths": len(depths),
             "via_cycle_fallback": via_cycle_fallback,
+            "direct_via_cycle_fallback": direct_via_cycle_fallback,
         }
 
     def _resolve_selected_relations(
@@ -2679,6 +2685,7 @@ class LayeredKnowledgeGraph:
         target_dampening_alpha: float = 0.75,
         cycle_fallback_weight: float | None = None,
         max_chars: int | None = None,
+        resolved_from: str | None = None,
     ) -> str:
         """Extract a compact, hub-safe k-hop Markdown subgraph around seed_node_id.
 
@@ -2916,8 +2923,10 @@ class LayeredKnowledgeGraph:
         header_lines = [
             f"# Context Subgraph: {_escape_controls(seed_id)} (max_hops={max_hops})",
             relations_line,
-            "",
         ]
+        if resolved_from is not None:
+            header_lines.append(f"Resolved from: {_md_code_span(resolved_from)}")
+        header_lines.append("")
 
         node_lines: list[str] = []
         for nid in ordered_nodes:

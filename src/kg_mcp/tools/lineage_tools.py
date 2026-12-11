@@ -116,8 +116,13 @@ def _run_lineage_query(
         payload["total_all_depths"] = lineage["total_all_depths"]
 
     payload["complete"] = True
-    if lineage["via_cycle_fallback"]:
-        payload["via_cycle_fallback"] = lineage["via_cycle_fallback"]
+    via_fb = (
+        lineage["via_cycle_fallback"]
+        if transitive
+        else lineage["direct_via_cycle_fallback"]
+    )
+    if via_fb:
+        payload["via_cycle_fallback"] = via_fb
     if resolved_from is not None:
         payload["resolved_from"] = resolved_from
     return payload

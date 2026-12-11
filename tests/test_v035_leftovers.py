@@ -13,7 +13,10 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.server.mcpserver.exceptions import ToolError
 
+from kg_mcp.ast_sync import sync_python_project
+from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.server import create_server
+from kg_mcp.storage import GraphStorage
 
 
 async def _call(mcp: Any, name: str, arguments: dict[str, Any] | None = None) -> Any:
@@ -129,5 +132,98 @@ def test_f1_live_stdio_rejects_unknown_argument(tmp_path: Path) -> None:
 
                 good = await session.call_tool("kg_search_nodes", {"within": "pkg/"})
                 assert good.is_error is False
+
+    asyncio.run(_run())
+
+
+def test_f2_direct_via_cycle_fallback_by_edge(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "pkg").mkdir(parents=True)
+    (repo / "tests").mkdir(parents=True)
+    (repo / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (repo / "pkg" / "a.py").write_text("class Base:\n    pass\n", encoding="utf-8")
+    (repo / "pkg" / "b.py").write_text(
+        "from pkg.a import Base\n\nclass Sub(Base):\n    pass\n", encoding="utf-8"
+    )
+    (repo / "pkg" / "c.py").write_text("import pkg.b\nimport pkg.d\n", encoding="utf-8")
+    (repo / "pkg" / "d.py").write_text("import pkg.c\n", encoding="utf-8")
+    (repo / "tests" / "t1.py").write_text("import pkg.a\n", encoding="utf-8")
+    (repo / "tests" / "t2.py").write_text("import pkg.a\n", encoding="utf-8")
+
+    db_path = tmp_path / "f2.json"
+    graph = LayeredKnowledgeGraph()
+    storage = GraphStorage(db_path)
+    sync_python_project(graph, storage, repo)
+
+    mcp, _ctx = create_server(db_path=db_path, workspace_root=repo)
+
+    async def _run() -> None:
+        imp_a = await _call(mcp, "kg_importers", {"node_id": "pkg/a.py"})
+        assert imp_a["results"] == ["pkg/b.py", "tests/t1.py", "tests/t2.py"]
+        assert "via_cycle_fallback" not in imp_a
+
+        # Direct link that exists ONLY as a cycle edge is flagged even if also reachable
+        # via a longer normal path (pkg/x.py -> pkg/y.py -> pkg/z.py and pkg/x.py -[fb]-> pkg/z.py).
+        await _call(
+            mcp,
+            "kg_upsert_batch",
+            {
+                "nodes": [
+                    {"node_id": "pkg/x.py", "node_type": "file"},
+                    {"node_id": "pkg/y.py", "node_type": "file"},
+                    {"node_id": "pkg/z.py", "node_type": "file"},
+                ],
+                "edges": [
+                    {"source": "pkg/x.py", "target": "pkg/y.py", "relation": "depends_on"},
+                    {"source": "pkg/y.py", "target": "pkg/z.py", "relation": "depends_on"},
+                    {
+                        "source": "pkg/x.py",
+                        "target": "pkg/z.py",
+                        "relation": "related_to",
+                        "metadata": {"reason": "cycle_fallback", "original_relation": "depends_on"},
+                    },
+                ],
+            },
+        )
+        direct_x = await _call(mcp, "kg_imports", {"node_id": "pkg/x.py"})
+        assert direct_x["results"] == ["pkg/y.py", "pkg/z.py"]
+        assert direct_x["via_cycle_fallback"] == ["pkg/z.py"]
+
+    asyncio.run(_run())
+
+
+def test_f4_short_ids_in_topological_sort_and_export_context(tmp_path: Path) -> None:
+    mcp, _ctx = _seed_f1(tmp_path)
+
+    async def _run() -> None:
+        topo = await _call(
+            mcp,
+            "kg_topological_sort",
+            {"relation": "depends_on", "subset_nodes": "a.py, b.py"},
+        )
+        assert topo["ok"] is True
+        assert topo["order"] == ["pkg/a.py", "pkg/b.py"]
+        assert topo["resolved_from"] == "a.py, b.py"
+
+        # Ambiguity in subset_nodes stays an error
+        await _call(mcp, "kg_add_node", {"node_id": "other/a.py", "node_type": "file"})
+        amb = await _call(
+            mcp,
+            "kg_topological_sort",
+            {"relation": "depends_on", "subset_nodes": "a.py, b.py"},
+        )
+        assert amb["ok"] is False
+        assert amb["error_type"] == "NodeNotFoundError"
+        assert "candidates" in amb
+
+        # kg_export_context: Resolved from line only when resolved
+        exact = await _call(mcp, "kg_export_context", {"seed_node_id": "pkg/b.py"})
+        assert isinstance(exact, str)
+        assert "Resolved from:" not in exact
+
+        short = await _call(mcp, "kg_export_context", {"seed_node_id": "b.py"})
+        assert isinstance(short, str)
+        assert "Resolved from: `b.py`" in short
+        assert len(short) <= 8000
 
     asyncio.run(_run())
