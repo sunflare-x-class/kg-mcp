@@ -468,7 +468,7 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
     errors_by_type: dict[str, int] = {}
     corrections_by_kind: dict[str, int] = {}
     tool_buckets: dict[str, dict[str, Any]] = {}
-    seen_calls: set[tuple[str, str]] = set()
+    seen_calls: set[tuple[str, str, str, str]] = set()
     repeated_identical_calls = 0
     longest_same_tool_streak = 0
     current_streak = 0
@@ -496,6 +496,8 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                 session_key = session_id if isinstance(session_id, str) and session_id else ""
                 if session_key:
                     sessions.add(session_key)
+                run_id = record.get("run_id")
+                run_key = run_id if isinstance(run_id, str) and run_id else ""
 
                 is_ok = bool(record.get("ok", True))
                 if is_ok:
@@ -524,6 +526,8 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                 tool_name = str(record.get("tool") or "unknown")
                 if "args" in record and isinstance(record["args"], dict):
                     call_key = (
+                        session_key,
+                        run_key,
                         tool_name,
                         json.dumps(record["args"], sort_keys=True, separators=(",", ":"), default=str),
                     )
@@ -531,8 +535,12 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                         repeated_identical_calls += 1
                     else:
                         seen_calls.add(call_key)
-                elif "args_preview" in record and isinstance(record["args_preview"], str):
-                    call_key = (tool_name, record["args_preview"])
+                elif (
+                    "args_preview" in record
+                    and isinstance(record["args_preview"], str)
+                    and "<redacted:" not in record["args_preview"]
+                ):
+                    call_key = (session_key, run_key, tool_name, record["args_preview"])
                     if call_key in seen_calls:
                         repeated_identical_calls += 1
                     else:
@@ -542,13 +550,10 @@ def summarize_telemetry(log_path: str | Path, *, include_backups: bool = False) 
                     current_streak = 1
                     prev_tool = tool_name
                 else:
-                    if prev_tool == tool_name:
-                        current_streak += 1
-                    else:
-                        if prev_tool is not None:
-                            pair_key = f"{prev_tool} -> {tool_name}"
-                            tool_pairs[pair_key] = tool_pairs.get(pair_key, 0) + 1
-                        current_streak = 1
+                    if prev_tool is not None:
+                        pair_key = f"{prev_tool} -> {tool_name}"
+                        tool_pairs[pair_key] = tool_pairs.get(pair_key, 0) + 1
+                    current_streak = current_streak + 1 if prev_tool == tool_name else 1
                     prev_tool = tool_name
                 prev_session = session_key
                 if current_streak > longest_same_tool_streak:

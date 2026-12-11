@@ -17,6 +17,7 @@ from kg_mcp.ast_sync import sync_python_project
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.server import create_server
 from kg_mcp.storage import GraphStorage
+from kg_mcp.telemetry import summarize_telemetry
 
 
 async def _call(mcp: Any, name: str, arguments: dict[str, Any] | None = None) -> Any:
@@ -227,3 +228,102 @@ def test_f4_short_ids_in_topological_sort_and_export_context(tmp_path: Path) -> 
         assert len(short) <= 8000
 
     asyncio.run(_run())
+
+
+def test_f3_telemetry_pairs_repeats_and_failed_corrections(tmp_path: Path) -> None:
+    # 1. Summary: 3 consecutive same-tool calls -> 2 pairs; same call in 2 sessions -> 0 repeats;
+    #    <redacted: args_preview ignored for repeats.
+    log_path = tmp_path / "f3_summary.jsonl"
+    records = [
+        {
+            "event_version": 2,
+            "seq": 1,
+            "ts": "2026-12-10T00:00:00.000Z",
+            "session_id": "s1",
+            "run_id": "r1",
+            "tool": "kg_get_node",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "args": {"node_id": "a.py"},
+            "summary": {},
+        },
+        {
+            "event_version": 2,
+            "seq": 2,
+            "ts": "2026-12-10T00:00:01.000Z",
+            "session_id": "s1",
+            "run_id": "r1",
+            "tool": "kg_get_node",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "args_preview": '{"query":"<redacted:5 chars>"}',
+            "summary": {},
+        },
+        {
+            "event_version": 2,
+            "seq": 3,
+            "ts": "2026-12-10T00:00:02.000Z",
+            "session_id": "s1",
+            "run_id": "r1",
+            "tool": "kg_get_node",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "args_preview": '{"query":"<redacted:5 chars>"}',
+            "summary": {},
+        },
+        # Session s2: identical call to s1 seq 1 -> 0 repeats, no cross-session pair
+        {
+            "event_version": 2,
+            "seq": 1,
+            "ts": "2026-12-10T00:01:00.000Z",
+            "session_id": "s2",
+            "run_id": "r2",
+            "tool": "kg_get_node",
+            "duration_ms": 1.0,
+            "ok": True,
+            "error_type": None,
+            "response_chars": 50,
+            "args": {"node_id": "a.py"},
+            "summary": {},
+        },
+    ]
+    log_path.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
+    summary = summarize_telemetry(log_path)
+    assert summary["tool_pairs"] == {"kg_get_node -> kg_get_node": 2}
+    assert summary["repeated_identical_calls"] == 0
+
+    # 2. Corrected call that fails (or returns markdown) still logs the correction in telemetry
+    tel_log = tmp_path / "f3_corr.jsonl"
+    mcp, ctx = _seed_f1(tmp_path, log_path=tel_log)
+
+    async def _run() -> None:
+        # Fails with NodeNotFoundError after node_id alias correction
+        bad = await _call(mcp, "kg_get_node", {"seed_node_id": "missing.py"})
+        assert bad["ok"] is False
+        # Succeeds returning markdown after node_id -> seed_node_id + max_hops string correction
+        md = await _call(
+            mcp, "kg_export_context", {"node_id": "pkg/a.py", "max_hops": "1"}
+        )
+        assert isinstance(md, str)
+
+    try:
+        asyncio.run(_run())
+    finally:
+        ctx.telemetry.close()
+
+    events = [
+        json.loads(line)
+        for line in tel_log.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert events[0]["ok"] is False
+    assert "seed_node_id → node_id" in events[0]["corrections"]
+    assert events[1]["ok"] is True
+    assert "node_id → seed_node_id" in events[1]["corrections"]
+    assert any("max_hops" in c for c in events[1]["corrections"])

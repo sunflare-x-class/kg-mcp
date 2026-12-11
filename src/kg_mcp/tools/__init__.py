@@ -328,6 +328,7 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
             except Exception as exc:
                 duration_ms = (time.perf_counter() - start) * 1000.0
                 _tool_call_logged.set(True)
+                ctx_corrections = list(dict.fromkeys(_input_corrections.get() or ()))
                 ctx.record_tool_call(
                     tool=tool_name,
                     duration_ms=duration_ms,
@@ -339,7 +340,7 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                     items_returned=0,
                     empty=False,
                     truncated=False,
-                    corrections=[],
+                    corrections=ctx_corrections,
                     resolved_from=None,
                 )
                 raise
@@ -350,6 +351,11 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                 response_chars = estimate_response_chars(result)
                 summary = extract_tool_summary(tool_name, call_args, result)
                 metrics = extract_tool_metrics(result, ok=ok, summary=summary)
+                ctx_corrections = list(
+                    dict.fromkeys(
+                        [*( _input_corrections.get() or () ), *metrics["corrections"]]
+                    )
+                )
                 _tool_call_logged.set(True)
                 ctx.record_tool_call(
                     tool=tool_name,
@@ -362,7 +368,7 @@ def instrument_tool(ctx: ToolContext) -> Callable[[_F], _F]:
                     items_returned=metrics["items_returned"],
                     empty=metrics["empty"],
                     truncated=metrics["truncated"],
-                    corrections=metrics["corrections"],
+                    corrections=ctx_corrections,
                     resolved_from=metrics["resolved_from"],
                 )
             except Exception:

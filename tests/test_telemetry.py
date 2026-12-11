@@ -782,5 +782,8 @@ def test_summary_v2_metrics(tmp_path: Path) -> None:
     assert summary["corrections_by_kind"] == {"node_type": 2, "limit": 1}
     assert summary["repeated_identical_calls"] == 1
     assert summary["longest_same_tool_streak"] == 3
-    assert summary["tool_pairs"] == {"kg_search_nodes -> kg_get_node": 1}
+    assert summary["tool_pairs"] == {
+        "kg_search_nodes -> kg_search_nodes": 2,
+        "kg_search_nodes -> kg_get_node": 1,
+    }
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-11T04:23:50.165088+00:00",
+  "saved_at": "2026-12-11T04:25:50.828024+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -2332,6 +2332,14 @@
     {
       "source": "tests/test_v035_leftovers.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_leftovers.py",
+      "target": "src/kg_mcp/telemetry.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
