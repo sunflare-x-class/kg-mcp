@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-10T04:28:18.392121+00:00",
+  "saved_at": "2026-12-11T04:21:28.861115+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -903,6 +903,14 @@
       "id": "tests/test_v035_forgiving.py",
       "type": "file",
       "description": "Tests for v0.3.5 S1 (forgiving inputs) and S2 (forgiving node IDs).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v035_leftovers.py",
+      "type": "file",
+      "description": "Tests for v0.3.5 leftover fixes (F1-F6).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2298,6 +2306,14 @@
       }
     },
     {
+      "source": "tests/test_v035_leftovers.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v035_lineage.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
@@ -3507,6 +3523,14 @@
     },
     {
       "source": "tests/test_v035_forgiving.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v035_leftovers.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

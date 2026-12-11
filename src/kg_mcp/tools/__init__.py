@@ -17,8 +17,10 @@ from pydantic import BeforeValidator, Field
 
 try:
     from mcp.server.mcpserver import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
 except ImportError:  # pragma: no cover - compatibility with mcp<2
     from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
+    from mcp.server.fastmcp.exceptions import ToolError  # type: ignore[no-redef]
 
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.limits import (
@@ -504,6 +506,23 @@ def compact_tool_schemas(mcp: Any) -> None:
             pass
 
 
+def _unknown_arg_replacements(unknown: list[str], accepted: set[str]) -> list[str]:
+    hints: list[str] = []
+    for key in unknown:
+        if key in ("id_prefix", "scope_prefix") and "within" in accepted:
+            hints.append(f"use 'within' instead of '{key}'")
+        elif key == "neighbor_prefix" and "within" in accepted:
+            if "count_outside" in accepted:
+                hints.append("use 'within' + 'count_outside' instead of 'neighbor_prefix'")
+            else:
+                hints.append("use 'within' instead of 'neighbor_prefix'")
+        elif key == "relation" and "relations" in accepted:
+            hints.append("use 'relations=[...]' instead of 'relation'")
+        elif key == "depth" and "transitive" in accepted:
+            hints.append("use 'transitive=True' instead of 'depth'")
+    return hints
+
+
 def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
     """Wrap ToolManager.call_tool for argument-alias normalization, corrections, and telemetry.
 
@@ -561,6 +580,39 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
                 call_args = dict(arguments)
                 call_args["seed_node_id"] = call_args.pop("node_id")
                 corr_buf.append("node_id → seed_node_id")
+
+        if isinstance(call_args, dict) and tool_info is not None:
+            props = (getattr(tool_info, "parameters", None) or {}).get("properties", {})
+            if isinstance(props, dict):
+                accepted = set(props)
+                unknown = sorted(k for k in call_args if k not in accepted)
+                if unknown:
+                    replacements = _unknown_arg_replacements(unknown, accepted)
+                    accepted_str = ", ".join(sorted(accepted)) if accepted else "(none)"
+                    parts = [f"Unknown argument(s) for {name}: {', '.join(unknown)}."]
+                    if replacements:
+                        parts.append(f"Replacements: {'; '.join(replacements)}.")
+                    parts.append(f"Accepted arguments: {accepted_str}.")
+                    msg = " ".join(parts)
+                    if ctx.telemetry.enabled:
+                        duration_ms = (time.perf_counter() - start) * 1000.0
+                        ctx.record_tool_call(
+                            tool=str(name),
+                            duration_ms=duration_ms,
+                            ok=False,
+                            error_type="UnknownArgumentError",
+                            response_chars=len(msg),
+                            summary={},
+                            args=arguments if isinstance(arguments, dict) else {},
+                            items_returned=0,
+                            empty=False,
+                            truncated=False,
+                            corrections=list(corr_buf),
+                            resolved_from=None,
+                        )
+                    _tool_call_logged.reset(log_token)
+                    _input_corrections.reset(corr_token)
+                    raise ToolError(msg)
 
         try:
             return await orig_call_tool(name, call_args, *args, **kwargs)
