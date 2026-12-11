@@ -28,7 +28,7 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
     ),
     "kg_graph_stats": ("orphan_nodes", "tombstoned_nodes"),
     "kg_search_nodes": ("matches",),
-    "kg_get_node": ("incoming.*", "outgoing.*"),
+    "kg_get_node": ("results", "incoming.*", "outgoing.*"),
     "kg_find_path": ("paths",),
     "kg_trace_requirement_coverage": (
         "requirements",

@@ -437,6 +437,44 @@ class LayeredKnowledgeGraph:
         return not metadata or metadata == {"managed_by": "ast_sync"}
 
     @_synchronized
+    def _build_degree_summary(self, node_id: str, active_rel_names: list[str]) -> dict[str, Any]:
+        in_counts: dict[str, int] = {}
+        out_counts: dict[str, int] = {}
+        for rel in sorted(set(active_rel_names) | set(self._incoming) | set(self._outgoing)):
+            cnt_in = len(self._incoming.get(rel, {}).get(node_id, ()))
+            if cnt_in:
+                in_counts[rel] = cnt_in
+            cnt_out = len(self._outgoing.get(rel, {}).get(node_id, ()))
+            if cnt_out:
+                out_counts[rel] = cnt_out
+        degree_summary: dict[str, Any] = {
+            "in": in_counts,
+            "out": out_counts,
+            "total": sum(in_counts.values()) + sum(out_counts.values()),
+        }
+        fallback_counts: dict[str, dict[str, int]] = {}
+        for orig_rel, (fb_out, fb_in) in sorted(self._fallback_index().items()):
+            cnt_in = len(fb_in.get(node_id, ()))
+            cnt_out = len(fb_out.get(node_id, ()))
+            if cnt_in or cnt_out:
+                fallback_counts[orig_rel] = {"in": cnt_in, "out": cnt_out}
+        if fallback_counts:
+            # These edges are already counted under related_to in "in"/"out" above.
+            degree_summary["cycle_fallback_by_original_relation"] = fallback_counts
+        return degree_summary
+
+    def get_node_summary(self, node_id: str) -> dict[str, Any]:
+        """Return compact node summary (type, parent_id, degree counts; no edge lists)."""
+        node = self.get_node(node_id)
+        active_rel_names = [spec.name for spec in self.registry.active_relations()]
+        parent_id = min(self._outgoing.get("part_of", {}).get(node.id, ()), default=None)
+        return {
+            "id": node.id,
+            "node_type": node.type.value,
+            "parent_id": parent_id,
+            "degree_summary": self._build_degree_summary(node.id, active_rel_names),
+        }
+
     def get_node_details(
         self,
         node_id: str,
@@ -462,30 +500,7 @@ class LayeredKnowledgeGraph:
             )
 
         parent_id = min(self._outgoing.get("part_of", {}).get(node.id, ()), default=None)
-
-        in_counts: dict[str, int] = {}
-        out_counts: dict[str, int] = {}
-        for rel in sorted(set(active_rel_names) | set(self._incoming) | set(self._outgoing)):
-            cnt_in = len(self._incoming.get(rel, {}).get(node.id, ()))
-            if cnt_in:
-                in_counts[rel] = cnt_in
-            cnt_out = len(self._outgoing.get(rel, {}).get(node.id, ()))
-            if cnt_out:
-                out_counts[rel] = cnt_out
-        degree_summary: dict[str, Any] = {
-            "in": in_counts,
-            "out": out_counts,
-            "total": sum(in_counts.values()) + sum(out_counts.values()),
-        }
-        fallback_counts: dict[str, dict[str, int]] = {}
-        for orig_rel, (fb_out, fb_in) in sorted(self._fallback_index().items()):
-            cnt_in = len(fb_in.get(node.id, ()))
-            cnt_out = len(fb_out.get(node.id, ()))
-            if cnt_in or cnt_out:
-                fallback_counts[orig_rel] = {"in": cnt_in, "out": cnt_out}
-        if fallback_counts:
-            # These edges are already counted under related_to in "in"/"out" above.
-            degree_summary["cycle_fallback_by_original_relation"] = fallback_counts
+        degree_summary = self._build_degree_summary(node.id, active_rel_names)
 
         in_pairs: list[tuple[str, str]] = []
         out_pairs: list[tuple[str, str]] = []

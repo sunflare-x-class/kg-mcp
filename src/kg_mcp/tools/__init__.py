@@ -26,6 +26,7 @@ from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.limits import (
     DEFAULT_MAX_RESPONSE_CHARS,
     INTERNAL_ERROR_MESSAGE_CHARS,
+    MAX_BATCH_GET_NODES,
     MAX_METADATA_JSON_CHARS,
     MAX_NODE_ID_CHARS,
     MAX_RELATION_LIST_ITEMS,
@@ -169,6 +170,10 @@ logger = logging.getLogger("kg_mcp")
 
 #: Node-ID tool parameter: non-empty, at most MAX_NODE_ID_CHARS characters.
 NodeIdParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)]
+#: Optional batch node-ID list parameter (at most MAX_BATCH_GET_NODES entries).
+NodeIdsParam = (
+    Annotated[list[NodeIdParam], Field(min_length=1, max_length=MAX_BATCH_GET_NODES)] | None
+)
 #: Optional path/ID prefix tool parameter, non-empty and at most MAX_NODE_ID_CHARS characters.
 PrefixParam = Annotated[str, Field(min_length=1, max_length=MAX_NODE_ID_CHARS)] | None
 #: Optional relation-name list tool parameter, at most MAX_RELATION_LIST_ITEMS entries.
@@ -183,6 +188,9 @@ ForgivingSortByParam = Annotated[
 ]
 ForgivingRankByParam = Annotated[
     str, BeforeValidator(lambda v: _coerce_lower(v, field_name="by"))
+]
+ForgivingCombineParam = Annotated[
+    str, BeforeValidator(lambda v: _coerce_lower(v, field_name="combine"))
 ]
 ForgivingDirectionParam = Annotated[
     str, BeforeValidator(lambda v: _coerce_lower(v, field_name="direction"))

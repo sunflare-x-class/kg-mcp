@@ -13,6 +13,7 @@ from kg_mcp.limits import (
     MAX_DESCRIPTION_CHARS,
     MAX_QUERY_CHARS,
 )
+from kg_mcp.models import KGError
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
     ForgivingMissingRelationParam,
@@ -21,10 +22,12 @@ from kg_mcp.tools import (
     ForgivingSortByParam,
     MCPServer,
     NodeIdParam,
+    NodeIdsParam,
     PrefixParam,
     RelationListParam,
     ToolContext,
     check_metadata_size,
+    format_error,
     forgiving_int,
     guarded_tool,
     instrument_tool,
@@ -184,19 +187,49 @@ def register_crud_tools(
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_get_node(
-        node_id: NodeIdParam,
+        node_id: NodeIdParam | None = None,
         include_edges: str = "limited",
         edge_limit: Annotated[
             int, *forgiving_int(field_name="edge_limit", ge=0, le=1000, clamp_max=False)
         ] = 20,
         relations: ForgivingRelationsParam = None,
+        node_ids: NodeIdsParam = None,
     ) -> dict[str, Any]:
-        """Inspect a node: fields, parent_id, degree_summary and incident edges (node_id is normalized).
+        """Inspect a node (or batch of up to 50 via node_ids). Ex: kg_get_node(node_id='pkg/a.py') or kg_get_node(node_ids=['pkg/a.py', 'pkg/b.py']).
 
-        include_edges: one of 'summary', 'limited' (default), 'full'.
-        'summary' returns counts only; 'limited' returns up to edge_limit edges per direction
-        without ast_sync boilerplate. relations=[...] restricts the listed edges.
+        include_edges: 'summary', 'limited' (default), 'full'. Batch node_ids returns type, parent_id, and degree counts without edge lists.
         """
+        from kg_mcp.models import GraphValidationError
+
+        if (node_id is None) == (node_ids is None):
+            raise GraphValidationError("Pass either node_id or node_ids (not both).")
+
+        if node_ids is not None:
+            results: list[dict[str, Any]] = []
+            errors_count = 0
+            for raw_id in dict.fromkeys(node_ids):
+                try:
+                    resolved_id, resolved_from = ctx.graph.resolve_read_node_id(raw_id)
+                    summary = ctx.graph.get_node_summary(resolved_id)
+                    if resolved_from is not None:
+                        summary["resolved_from"] = resolved_from
+                    results.append(summary)
+                except KGError as exc:
+                    errors_count += 1
+                    err = format_error(exc)
+                    err["id"] = raw_id
+                    results.append(err)
+            payload: dict[str, Any] = {
+                "ok": True,
+                "count": len(results),
+                "results": results,
+                "complete": errors_count == 0,
+            }
+            if errors_count:
+                payload["errors_count"] = errors_count
+            return payload
+
+        assert node_id is not None
         resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
         details = ctx.graph.get_node_details(
             resolved_id,
@@ -204,7 +237,7 @@ def register_crud_tools(
             edge_limit=edge_limit,
             relations=relations,
         )
-        payload: dict[str, Any] = {"ok": True, **details}
+        payload = {"ok": True, **details}
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
         return payload

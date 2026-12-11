@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from kg_mcp.models import GraphValidationError, NodeType
+from kg_mcp.models import GraphValidationError, KGError, NodeType
 from kg_mcp.tools import (
+    ForgivingCombineParam,
     MCPServer,
     NodeIdParam,
+    NodeIdsParam,
     ToolContext,
+    format_error,
     guarded_tool,
     instrument_tool,
 )
@@ -43,16 +46,11 @@ def _class_file_hint(ctx: ToolContext, class_id: str) -> str | None:
     return None
 
 
-def _run_lineage_query(
+def _resolve_lineage_node(
     ctx: ToolContext,
-    *,
     node_id: str,
     expected_type: NodeType,
-    relation: str,
-    kind: Literal["ancestors", "descendants"],
-    answer_template: str,
-    transitive: bool,
-) -> dict[str, Any]:
+) -> tuple[str, str | None]:
     resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
     node = ctx.graph.get_node(resolved_id)
 
@@ -92,39 +90,161 @@ def _run_lineage_query(
             f"'{resolved_id}' has type '{node.type.value}', expected 'class'. "
             "Use kg_importers/kg_imports for files or kg_get_node for other nodes."
         )
+    return resolved_id, resolved_from
 
-    lineage = ctx.graph.get_lineage_by_depth(
-        resolved_id, relation, kind, include_cycle_fallback=True
-    )
-    answer = answer_template.format(node_id=resolved_id)
-    payload: dict[str, Any] = {
+
+def _run_lineage_query(
+    ctx: ToolContext,
+    *,
+    node_id: str | None,
+    node_ids: list[str] | None,
+    combine: str,
+    expected_type: NodeType,
+    relation: str,
+    kind: Literal["ancestors", "descendants"],
+    answer_template: str,
+    plural_label: str,
+    transitive: bool,
+) -> dict[str, Any]:
+    if combine not in ("each", "all"):
+        raise GraphValidationError(
+            f"Invalid combine '{combine}'. Must be one of: each, all."
+        )
+    if (node_id is None) == (node_ids is None):
+        raise GraphValidationError("Pass either node_id or node_ids (not both).")
+
+    if node_id is not None:
+        resolved_id, resolved_from = _resolve_lineage_node(ctx, node_id, expected_type)
+        lineage = ctx.graph.get_lineage_by_depth(
+            resolved_id, relation, kind, include_cycle_fallback=True
+        )
+        answer = answer_template.format(node_id=resolved_id)
+        payload: dict[str, Any] = {
+            "ok": True,
+            "node_id": resolved_id,
+            "answer": answer,
+        }
+        if transitive:
+            by_depth = lineage["by_depth"]
+            total = lineage["total_all_depths"]
+            payload["depth"] = "all"
+            payload["count"] = total
+            payload["by_depth"] = by_depth
+        else:
+            direct = lineage["direct"]
+            payload["depth"] = "direct"
+            payload["count"] = len(direct)
+            payload["results"] = direct
+            payload["total_all_depths"] = lineage["total_all_depths"]
+
+        payload["complete"] = True
+        via_fb = (
+            lineage["via_cycle_fallback"]
+            if transitive
+            else lineage["direct_via_cycle_fallback"]
+        )
+        if via_fb:
+            payload["via_cycle_fallback"] = via_fb
+        if resolved_from is not None:
+            payload["resolved_from"] = resolved_from
+        return payload
+
+    assert node_ids is not None
+    unique_raw = list(dict.fromkeys(node_ids))
+    per_item: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    valid_lineages: list[tuple[str, dict[str, Any]]] = []
+    resolved_from_list: list[str] = []
+
+    for raw_id in unique_raw:
+        try:
+            resolved_id, resolved_from = _resolve_lineage_node(ctx, raw_id, expected_type)
+            lineage = ctx.graph.get_lineage_by_depth(
+                resolved_id, relation, kind, include_cycle_fallback=True
+            )
+        except KGError as exc:
+            err = format_error(exc)
+            err["node_id"] = raw_id
+            errors.append(err)
+            per_item.append(err)
+            continue
+
+        if resolved_from is not None:
+            resolved_from_list.append(resolved_from)
+        valid_lineages.append((resolved_id, lineage))
+        item: dict[str, Any] = {"ok": True, "node_id": resolved_id}
+        if transitive:
+            item["count"] = lineage["total_all_depths"]
+            item["by_depth"] = lineage["by_depth"]
+        else:
+            item["count"] = len(lineage["direct"])
+            item["results"] = lineage["direct"]
+            item["total_all_depths"] = lineage["total_all_depths"]
+        via_fb = (
+            lineage["via_cycle_fallback"]
+            if transitive
+            else lineage["direct_via_cycle_fallback"]
+        )
+        if via_fb:
+            item["via_cycle_fallback"] = via_fb
+        if resolved_from is not None:
+            item["resolved_from"] = resolved_from
+        per_item.append(item)
+
+    if combine == "each":
+        payload = {
+            "ok": True,
+            "combine": "each",
+            "depth": "all" if transitive else "direct",
+            "count": len(per_item),
+            "results": per_item,
+            "complete": len(errors) == 0,
+        }
+        if errors:
+            payload["errors_count"] = len(errors)
+        return payload
+
+    # combine == "all" (intersection)
+    if errors:
+        return {
+            "ok": True,
+            "combine": "all",
+            "depth": "all" if transitive else "direct",
+            "count": 0,
+            "results": [],
+            "errors": errors,
+            "complete": False,
+        }
+
+    sets: list[set[str]] = []
+    fb_union: set[str] = set()
+    resolved_ids: list[str] = []
+    for resolved_id, lineage in valid_lineages:
+        resolved_ids.append(resolved_id)
+        if transitive:
+            nodes = {nid for ids in lineage["by_depth"].values() for nid in ids}
+            fb_union.update(lineage["via_cycle_fallback"])
+        else:
+            nodes = set(lineage["direct"])
+            fb_union.update(lineage["direct_via_cycle_fallback"])
+        sets.append(nodes)
+
+    common = sorted(set.intersection(*sets)) if sets else []
+    payload = {
         "ok": True,
-        "node_id": resolved_id,
-        "answer": answer,
+        "node_ids": resolved_ids,
+        "combine": "all",
+        "depth": "all" if transitive else "direct",
+        "answer": f"common {plural_label} of {', '.join(resolved_ids)}",
+        "count": len(common),
+        "results": common,
+        "complete": True,
     }
-    if transitive:
-        by_depth = lineage["by_depth"]
-        total = lineage["total_all_depths"]
-        payload["depth"] = "all"
-        payload["count"] = total
-        payload["by_depth"] = by_depth
-    else:
-        direct = lineage["direct"]
-        payload["depth"] = "direct"
-        payload["count"] = len(direct)
-        payload["results"] = direct
-        payload["total_all_depths"] = lineage["total_all_depths"]
-
-    payload["complete"] = True
-    via_fb = (
-        lineage["via_cycle_fallback"]
-        if transitive
-        else lineage["direct_via_cycle_fallback"]
-    )
-    if via_fb:
-        payload["via_cycle_fallback"] = via_fb
-    if resolved_from is not None:
-        payload["resolved_from"] = resolved_from
+    common_fb = sorted(fb_union & set(common))
+    if common_fb:
+        payload["via_cycle_fallback"] = common_fb
+    if resolved_from_list:
+        payload["resolved_from"] = ", ".join(resolved_from_list)
     return payload
 
 
@@ -135,17 +255,22 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_importers(
-        node_id: NodeIdParam,
+        node_id: NodeIdParam | None = None,
         transitive: bool = False,
+        node_ids: NodeIdsParam = None,
+        combine: ForgivingCombineParam = "each",
     ) -> dict[str, Any]:
-        """Files that import this file (direct by default; transitive=True groups by_depth)."""
+        """Files that import this file (or node_ids with combine='each'|'all'). Ex: kg_importers(node_id='pkg/a.py')."""
         return _run_lineage_query(
             ctx,
             node_id=node_id,
+            node_ids=node_ids,
+            combine=combine,
             expected_type=NodeType.FILE,
             relation="depends_on",
             kind="ancestors",
             answer_template="files that import {node_id}",
+            plural_label="importers",
             transitive=transitive,
         )
 
@@ -153,17 +278,22 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_imports(
-        node_id: NodeIdParam,
+        node_id: NodeIdParam | None = None,
         transitive: bool = False,
+        node_ids: NodeIdsParam = None,
+        combine: ForgivingCombineParam = "each",
     ) -> dict[str, Any]:
-        """Files this file imports (direct by default; transitive=True groups by_depth)."""
+        """Files this file imports (or node_ids with combine='each'|'all'). Ex: kg_imports(node_id='pkg/a.py')."""
         return _run_lineage_query(
             ctx,
             node_id=node_id,
+            node_ids=node_ids,
+            combine=combine,
             expected_type=NodeType.FILE,
             relation="depends_on",
             kind="descendants",
             answer_template="files that {node_id} imports",
+            plural_label="imports",
             transitive=transitive,
         )
 
@@ -171,17 +301,22 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_subclasses(
-        node_id: NodeIdParam,
+        node_id: NodeIdParam | None = None,
         transitive: bool = False,
+        node_ids: NodeIdsParam = None,
+        combine: ForgivingCombineParam = "each",
     ) -> dict[str, Any]:
-        """Classes that inherit from this class (direct by default; transitive=True groups by_depth)."""
+        """Classes that inherit from this class (or node_ids with combine='each'|'all'). Ex: kg_subclasses(node_id='pkg/a.py:Base')."""
         return _run_lineage_query(
             ctx,
             node_id=node_id,
+            node_ids=node_ids,
+            combine=combine,
             expected_type=NodeType.CLASS,
             relation="inherits_from",
             kind="ancestors",
             answer_template="classes that inherit from {node_id}",
+            plural_label="subclasses",
             transitive=transitive,
         )
 
@@ -189,16 +324,21 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
     @instrument_tool(ctx)
     @guarded_tool(ctx)
     def kg_bases(
-        node_id: NodeIdParam,
+        node_id: NodeIdParam | None = None,
         transitive: bool = False,
+        node_ids: NodeIdsParam = None,
+        combine: ForgivingCombineParam = "each",
     ) -> dict[str, Any]:
-        """Classes this class inherits from (direct by default; transitive=True groups by_depth)."""
+        """Classes this class inherits from (or node_ids with combine='each'|'all'). Ex: kg_bases(node_id='pkg/b.py:Sub')."""
         return _run_lineage_query(
             ctx,
             node_id=node_id,
+            node_ids=node_ids,
+            combine=combine,
             expected_type=NodeType.CLASS,
             relation="inherits_from",
             kind="descendants",
             answer_template="classes that {node_id} inherits from",
+            plural_label="bases",
             transitive=transitive,
         )

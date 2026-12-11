@@ -12,6 +12,7 @@ MAX_RELATION_LIST_ITEMS = 32
 MAX_SUBSET_NODES = 5_000
 MAX_BATCH_NODES = 5_000
 MAX_BATCH_EDGES = 20_000
+MAX_BATCH_GET_NODES = 50
 DESC_PREVIEW_CHARS = 120          # description previews in list-shaped outputs
 EXPORT_DESC_CHARS = 200           # description length per node line in kg_export_context
 DEFAULT_MAX_RESPONSE_CHARS = 60_000
@@ -32,6 +33,7 @@ __all__ = [
     "EXPORT_DESC_CHARS",
     "INTERNAL_ERROR_MESSAGE_CHARS",
     "MAX_BATCH_EDGES",
+    "MAX_BATCH_GET_NODES",
     "MAX_BATCH_NODES",
     "MAX_DESCRIPTION_CHARS",
     "MAX_HOPS",
