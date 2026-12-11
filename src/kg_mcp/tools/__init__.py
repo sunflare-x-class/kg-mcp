@@ -523,6 +523,40 @@ def compact_tool_schemas(mcp: Any) -> None:
             pass
 
 
+_SEARCH_RANK_PARAMS: frozenset[str] = frozenset(
+    {
+        "min_degree",
+        "max_degree",
+        "sort_by",
+        "relations",
+        "count_outside",
+        "include_cycle_fallback",
+    }
+)
+
+
+def _search_rank_next_call(call_args: dict[str, Any]) -> dict[str, Any]:
+    sort_by = str(call_args.get("sort_by", "")).strip().lower()
+    rels = call_args.get("relations")
+    rel_str = str(rels[0]).lower() if isinstance(rels, list) and rels else str(rels or "").lower()
+    nt = str(call_args.get("node_type", "")).strip().lower()
+    if nt == "class" or "inherit" in rel_str:
+        by = "bases" if sort_by == "out_degree" else "subclasses"
+    else:
+        by = "imports" if sort_by == "out_degree" else "importers"
+    args: dict[str, Any] = {"by": by}
+    within = call_args.get("within")
+    if isinstance(within, str) and within.strip():
+        args["within"] = within.strip()
+    min_deg = call_args.get("min_degree")
+    if isinstance(min_deg, int) and not isinstance(min_deg, bool) and min_deg >= 0:
+        args["at_least"] = min_deg
+    limit = call_args.get("limit")
+    if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 200:
+        args["top"] = limit
+    return {"tool": "kg_rank", "args": args}
+
+
 def _unknown_arg_replacements(unknown: list[str], accepted: set[str]) -> list[str]:
     hints: list[str] = []
     for key in unknown:
@@ -535,6 +569,10 @@ def _unknown_arg_replacements(unknown: list[str], accepted: set[str]) -> list[st
                 hints.append("use 'within' instead of 'neighbor_prefix'")
         elif key == "relation" and "relations" in accepted:
             hints.append("use 'relations=[...]' instead of 'relation'")
+        elif key == "relation" and "has_relation" in accepted:
+            hints.append("use 'has_relation' or kg_rank instead of 'relation'")
+        elif key in _SEARCH_RANK_PARAMS and "has_relation" in accepted:
+            hints.append(f"use 'kg_rank' instead of '{key}'")
         elif key == "depth" and "transitive" in accepted:
             hints.append("use 'transitive=True' instead of 'depth'")
     return hints
@@ -610,6 +648,9 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
                     if replacements:
                         parts.append(f"Replacements: {'; '.join(replacements)}.")
                     parts.append(f"Accepted arguments: {accepted_str}.")
+                    if name == "kg_search_nodes" and any(k in _SEARCH_RANK_PARAMS for k in unknown):
+                        nc = _search_rank_next_call(call_args)
+                        parts.append(f"next_call={json.dumps(nc, separators=(',', ':'))}")
                     msg = " ".join(parts)
                     if ctx.telemetry.enabled:
                         duration_ms = (time.perf_counter() - start) * 1000.0

@@ -66,8 +66,8 @@ def test_f1_unknown_arguments_rejected_with_replacements(tmp_path: Path) -> None
     async def _run() -> None:
         cases = [
             ("kg_search_nodes", {"scope_prefix": "pkg/"}, "within"),
-            ("kg_search_nodes", {"neighbor_prefix": "pkg/"}, "count_outside"),
-            ("kg_search_nodes", {"relation": "depends_on"}, "relations"),
+            ("kg_search_nodes", {"neighbor_prefix": "pkg/"}, "within"),
+            ("kg_search_nodes", {"relation": "depends_on"}, "has_relation"),
             ("kg_analyze_blast_radius", {"node_id": "pkg/a.py", "id_prefix": "pkg/"}, "within"),
             ("kg_importers", {"node_id": "pkg/a.py", "depth": 3}, "transitive=True"),
         ]

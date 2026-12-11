@@ -19,7 +19,6 @@ from kg_mcp.tools import (
     ForgivingMissingRelationParam,
     ForgivingNodeTypeParam,
     ForgivingRelationsParam,
-    ForgivingSortByParam,
     MCPServer,
     NodeIdParam,
     NodeIdsParam,
@@ -276,46 +275,26 @@ def register_crud_tools(
     def kg_search_nodes(
         query: Annotated[str, Field(max_length=MAX_QUERY_CHARS)] | None = None,
         node_type: ForgivingNodeTypeParam = None,
+        within: PrefixParam = None,
         has_relation: ForgivingHasRelationParam = None,
         missing_relation: ForgivingMissingRelationParam = None,
-        min_degree: Annotated[int, *forgiving_int(field_name="min_degree", ge=0)] | None = None,
-        max_degree: Annotated[int, *forgiving_int(field_name="max_degree", ge=0)] | None = None,
-        sort_by: ForgivingSortByParam = "id",
-        include_parent: bool = True,
         limit: Annotated[int, *forgiving_int(field_name="limit", ge=1, le=200)] = 25,
-        relations: ForgivingRelationsParam = None,
-        within: PrefixParam = None,
-        count_outside: bool = False,
-        include_description: bool = True,
         query_fields: Literal["all", "name"] | None = None,
         case_sensitive: bool = False,
-        include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Search nodes by substring and structure; returns compact matches with parent_id and degrees.
+        """Find nodes by name or structure (for degree ranking use kg_rank). Ex: kg_search_nodes(query='Graph', node_type='class', within='pkg/').
 
-        query_fields: one of 'all', 'name'. With query and node_type='file'|'class', matches names
-        only (reporting description_only_matches); pass query_fields='all' for descriptions too.
-        case_sensitive=False ignores case. include_cycle_fallback=True counts import-cycle edges.
-        within='pkg/' limits both returned nodes and counted neighbors (count_outside=True counts
-        outside neighbors). sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.
-        Top-K hubs: relations=['depends_on'], within='pkg/', sort_by='in_degree', limit=5.
+        query_fields: 'all' or 'name' (auto 'name' for file/class). within='pkg/' scopes IDs.
         """
         results = ctx.graph.search_nodes(
             query=query,
             node_type=node_type,
             has_relation=has_relation,
             missing_relation=missing_relation,
-            min_degree=min_degree,
-            max_degree=max_degree,
-            sort_by=sort_by,  # type: ignore[arg-type]
-            include_parent=include_parent,
             limit=limit,
-            relations=relations,
             within=within,
-            count_outside=count_outside,
-            include_description=include_description,
+            include_description=False,
             query_fields=query_fields,
             case_sensitive=case_sensitive,
-            include_cycle_fallback=include_cycle_fallback,
         )
         return {"ok": True, **results}

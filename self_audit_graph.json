@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-11T04:40:16.997100+00:00",
+  "saved_at": "2026-12-11T04:41:24.261376+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -951,6 +951,14 @@
       "id": "tests/test_v036_rank.py",
       "type": "file",
       "description": "v0.3.6-a: kg_rank parity with engine degree queries, scope, cycle edges, ties.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v036_search_slim.py",
+      "type": "file",
+      "description": "v0.3.6-c: slimmer kg_search_nodes and next_call to kg_rank on removed parameters.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2434,6 +2442,22 @@
       }
     },
     {
+      "source": "tests/test_v036_search_slim.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_search_slim.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -3675,6 +3699,14 @@
     },
     {
       "source": "tests/test_v036_rank.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_search_slim.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

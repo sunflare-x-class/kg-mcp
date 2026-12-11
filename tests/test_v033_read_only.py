@@ -52,7 +52,7 @@ MUTATING_TOOLS = {
 TOOL_ARGS: dict[str, dict[str, Any]] = {
     "kg_list_schema": {},
     "kg_get_node": {"node_id": "pkg/__init__.py", "include_edges": "full"},
-    "kg_search_nodes": {"relations": ["depends_on"], "sort_by": "in_degree"},
+    "kg_search_nodes": {"has_relation": "depends_on", "within": "pkg/"},
     "kg_topological_sort": {"relation": "depends_on"},
     "kg_importers": {"node_id": "pkg/__init__.py"},
     "kg_imports": {"node_id": "pkg/models.py"},
