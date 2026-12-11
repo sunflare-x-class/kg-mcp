@@ -903,6 +903,70 @@ class LayeredKnowledgeGraph:
                 )
         return result
 
+    _RANK_BY_SPEC: dict[str, tuple[NodeType, str, Literal["in", "out"], str, str]] = {
+        "importers": (NodeType.FILE, "depends_on", "in", "files", "direct importers"),
+        "imports": (NodeType.FILE, "depends_on", "out", "files", "direct imports"),
+        "subclasses": (NodeType.CLASS, "inherits_from", "in", "classes", "direct subclasses"),
+        "bases": (NodeType.CLASS, "inherits_from", "out", "classes", "direct bases"),
+    }
+
+    @_synchronized
+    def rank_nodes(
+        self,
+        by: str,
+        *,
+        within: str | None = None,
+        at_least: int | None = None,
+        top: int = 10,
+    ) -> dict[str, Any]:
+        """Rank files or classes by direct link count (including cycle-fallback edges)."""
+        spec = self._RANK_BY_SPEC.get(by)
+        if spec is None:
+            valid = ", ".join(self._RANK_BY_SPEC)
+            raise GraphValidationError(f"Invalid by '{by}'. Must be one of: {valid}.")
+        if at_least is not None and at_least < 0:
+            raise GraphValidationError("at_least must be >= 0.")
+        if top < 1:
+            raise GraphValidationError("top must be >= 1.")
+
+        expected_type, rel, direction, noun, label = spec
+        norm_within = (
+            self._normalize_prefix(within, "within") if within is not None else None
+        )
+        fallback_rels = [rel] if self._fallback_enabled(True, [rel]) else []
+
+        rows: list[tuple[int, str]] = []
+        for node in self.list_nodes():
+            if node.type != expected_type:
+                continue
+            if norm_within is not None and not node.id.startswith(norm_within):
+                continue
+            in_deg, out_deg, _fb_in, _fb_out = self._scoped_node_degrees(
+                node.id, [rel], norm_within, fallback_rels
+            )
+            n = in_deg if direction == "in" else out_deg
+            if at_least is not None and n < at_least:
+                continue
+            rows.append((n, node.id))
+
+        rows.sort(key=lambda item: (-item[0], item[1]))
+        capped = rows[:top]
+        answer = (
+            f"{noun} with at least {at_least} {label}"
+            if at_least is not None
+            else f"{noun} by {label}"
+        )
+        if norm_within is not None:
+            answer = f"{answer} in {norm_within}"
+
+        return {
+            "answer": answer,
+            "total_qualifying": len(rows),
+            "count": len(capped),
+            "results": [{"id": nid, "n": n} for n, nid in capped],
+            "complete": len(capped) == len(rows),
+        }
+
     @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
         """Remove a node and cleanly delete all of its incident edges across all layers."""

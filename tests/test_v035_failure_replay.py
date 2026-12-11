@@ -22,6 +22,7 @@ CORE_TOOLS = {
     "kg_imports",
     "kg_subclasses",
     "kg_bases",
+    "kg_rank",
     "kg_search_nodes",
     "kg_get_node",
     "kg_analyze_blast_radius",
@@ -195,7 +196,7 @@ def test_core_profile_and_schema_budgets(tmp_path: Path, monkeypatch: Any) -> No
     assert core_ctx.read_only is True
     core_names = {t.name for t in asyncio.run(core_mcp.list_tools())}
     assert core_names == CORE_TOOLS
-    assert len(core_names) == 10
+    assert len(core_names) == 11
 
     core_total = schema_chars(core_mcp) + len(core_mcp.instructions or "")
     ro_total = schema_chars(ro_full_mcp) + len(ro_full_mcp.instructions or "")
@@ -239,9 +240,9 @@ def test_live_stdio_both_profiles(tmp_path: Path) -> None:
                 assert res.is_error is False
                 return names
 
-    core_names = asyncio.run(_run_profile("core", 10))
+    core_names = asyncio.run(_run_profile("core", 11))
     assert core_names == CORE_TOOLS
-    full_names = asyncio.run(_run_profile("full", 22))
+    full_names = asyncio.run(_run_profile("full", 23))
     assert CORE_TOOLS <= full_names
 
     # Also verify KG_MCP_PROFILE env var works

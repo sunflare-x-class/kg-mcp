@@ -35,6 +35,7 @@ from kg_mcp.tools.analysis_tools import register_analysis_tools
 from kg_mcp.tools.context_tools import register_context_tools
 from kg_mcp.tools.crud_tools import register_crud_tools
 from kg_mcp.tools.lineage_tools import register_lineage_tools
+from kg_mcp.tools.rank_tools import register_rank_tools
 from kg_mcp.tools.source_tools import register_source_tools
 from kg_mcp.tools.sync_tools import register_sync_tools
 
@@ -147,6 +148,7 @@ def create_server(
     core_only = resolved_profile == "core"
     register_crud_tools(mcp, ctx, read_only=read_only, core_only=core_only)
     register_lineage_tools(mcp, ctx)
+    register_rank_tools(mcp, ctx)
     register_analysis_tools(mcp, ctx, core_only=core_only)
     if not core_only:
         register_context_tools(mcp, ctx)

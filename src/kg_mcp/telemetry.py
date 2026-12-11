@@ -60,6 +60,7 @@ _SCALAR_SUMMARY_KEYS = (
     "exhausted",
     "visited_count",
     "reverse_reachable",
+    "total_qualifying",
 )
 
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-11T04:25:50.828024+00:00",
+  "saved_at": "2026-12-11T04:39:04.680768+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -652,6 +652,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/tools/rank_tools.py",
+      "type": "file",
+      "description": "Degree-ranking MCP tool (``kg_rank``) for set questions.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/source_tools.py",
       "type": "file",
       "description": "Workspace-confined source reading MCP tool (``kg_read_symbol``).",
@@ -927,6 +935,14 @@
       "id": "tests/test_v035_search_and_within.py",
       "type": "file",
       "description": "Tests for v0.3.5 S3 (honest search counts) and S4 (within scoping).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v036_rank.py",
+      "type": "file",
+      "description": "v0.3.6-a: kg_rank parity with engine degree queries, scope, cycle edges, ties.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1355,6 +1371,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/tools/rank_tools.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/tools/source_tools.py",
       "relation": "depends_on",
       "metadata": {
@@ -1539,6 +1563,14 @@
     },
     {
       "source": "src/kg_mcp/tools/lineage_tools.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/rank_tools.py",
       "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
@@ -2355,6 +2387,22 @@
     },
     {
       "source": "tests/test_v035_search_and_within.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_rank.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_rank.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
       "metadata": {
@@ -3314,6 +3362,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/rank_tools.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/source_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
@@ -3579,6 +3635,14 @@
     },
     {
       "source": "tests/test_v035_search_and_within.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_rank.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

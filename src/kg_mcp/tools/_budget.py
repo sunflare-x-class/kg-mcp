@@ -14,6 +14,7 @@ from typing import Any
 from kg_mcp.models import ResponseTooLargeError
 
 TRIM_SPECS: dict[str, tuple[str, ...]] = {
+    "kg_rank": ("results",),
     "kg_importers": ("results", "by_depth.*"),
     "kg_imports": ("results", "by_depth.*"),
     "kg_subclasses": ("results", "by_depth.*"),
@@ -44,6 +45,7 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
 }
 
 HINTS: dict[str, str] = {
+    "kg_rank": "Lower top, raise at_least, or pass within='pkg/'.",
     "kg_importers": "Use transitive=False for direct importers or kg_analyze_blast_radius for counts.",
     "kg_imports": "Use transitive=False for direct imports.",
     "kg_subclasses": "Use transitive=False for direct subclasses.",

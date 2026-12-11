@@ -181,6 +181,9 @@ ForgivingNodeTypeParam = (
 ForgivingSortByParam = Annotated[
     str, BeforeValidator(lambda v: _coerce_lower(v, field_name="sort_by"))
 ]
+ForgivingRankByParam = Annotated[
+    str, BeforeValidator(lambda v: _coerce_lower(v, field_name="by"))
+]
 ForgivingDirectionParam = Annotated[
     str, BeforeValidator(lambda v: _coerce_lower(v, field_name="direction"))
 ]
