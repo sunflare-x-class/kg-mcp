@@ -158,44 +158,86 @@ def test_wrong_node_type_errors(tmp_path: Path) -> None:
     mcp = _setup_repo(tmp_path)
 
     async def _run() -> None:
-        # kg_subclasses on a file lists that file's classes
-        sub_on_file = await _call(mcp, "kg_subclasses", {"node_id": "pkg/a.py"})
-        assert sub_on_file["ok"] is False
-        assert sub_on_file["error_type"] == "GraphValidationError"
-        assert "pkg/a.py:Base" in sub_on_file["error"]
-        assert "kg_importers" in sub_on_file["error"]
+        # kg_subclasses & kg_bases on a file list that file's classes
+        for cls_tool in ("kg_subclasses", "kg_bases"):
+            err = await _call(mcp, cls_tool, {"node_id": "pkg/a.py"})
+            assert err["ok"] is False
+            assert err["error_type"] == "GraphValidationError"
+            assert "pkg/a.py:Base" in err["error"]
+            assert "kg_importers" in err["error"]
 
-        # kg_importers on a class names its file
-        imp_on_class = await _call(mcp, "kg_importers", {"node_id": "pkg/a.py:Base"})
-        assert imp_on_class["ok"] is False
-        assert imp_on_class["error_type"] == "GraphValidationError"
-        assert "pkg/a.py" in imp_on_class["error"]
-        assert "kg_subclasses" in imp_on_class["error"]
+        # kg_importers & kg_imports on a class name its file
+        for file_tool in ("kg_importers", "kg_imports"):
+            err = await _call(mcp, file_tool, {"node_id": "pkg/a.py:Base"})
+            assert err["ok"] is False
+            assert err["error_type"] == "GraphValidationError"
+            assert "pkg/a.py" in err["error"]
+            assert "kg_subclasses" in err["error"]
 
     asyncio.run(_run())
 
 
-def test_truncated_lineage_marks_complete_false(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "tool,node_type,relation,reverse",
+    [
+        ("kg_importers", "file", "depends_on", True),
+        ("kg_imports", "file", "depends_on", False),
+        ("kg_subclasses", "class", "inherits_from", True),
+        ("kg_bases", "class", "inherits_from", False),
+    ],
+)
+def test_all_four_lineage_tools_cycle_empty_and_truncated(
+    tmp_path: Path,
+    tool: str,
+    node_type: str,
+    relation: str,
+    reverse: bool,
+) -> None:
     async def _run() -> None:
-        mcp, _ = create_server(db_path=tmp_path / "trunc.json", max_response_chars=4000)
-        nodes = [{"node_id": "pkg/target.py", "node_type": "file"}] + [
-            {"node_id": f"pkg/importer_{i:03d}_with_a_long_path_name.py", "node_type": "file"}
-            for i in range(150)
+        mcp, _ = create_server(db_path=tmp_path / f"{tool}.json", max_response_chars=4000)
+        suffix = ":C" if node_type == "class" else ""
+        seed = f"pkg/target.py{suffix}"
+        isolated = f"pkg/isolated.py{suffix}"
+        nodes = [
+            {"node_id": seed, "node_type": node_type},
+            {"node_id": isolated, "node_type": node_type},
         ]
-        edges = [
-            {
-                "source": f"pkg/importer_{i:03d}_with_a_long_path_name.py",
-                "target": "pkg/target.py",
-                "relation": "depends_on",
-            }
-            for i in range(150)
-        ]
+        edges: list[dict[str, Any]] = []
+        for i in range(150):
+            other = f"pkg/peer_{i:03d}_with_a_long_path_name.py{suffix}"
+            nodes.append({"node_id": other, "node_type": node_type})
+            src, tgt = (other, seed) if reverse else (seed, other)
+            if i == 0:
+                edges.append(
+                    {
+                        "source": src,
+                        "target": tgt,
+                        "relation": "related_to",
+                        "metadata": {"reason": "cycle_fallback", "original_relation": relation},
+                    }
+                )
+            else:
+                edges.append({"source": src, "target": tgt, "relation": relation})
+
         await _call(mcp, "kg_upsert_batch", {"nodes": nodes, "edges": edges})
-        res = await _call(mcp, "kg_importers", {"node_id": "pkg/target.py"})
-        assert res["ok"] is True
-        assert res["truncated"] is True
-        assert res["complete"] is False
-        assert res["count"] == 150
-        assert len(res["results"]) < 150
+
+        # Empty
+        empty = await _call(mcp, tool, {"node_id": isolated})
+        assert empty["count"] == 0 and empty["results"] == [] and empty["complete"] is True
+
+        # Cycle + truncated (direct)
+        trunc = await _call(mcp, tool, {"node_id": seed})
+        assert trunc["ok"] is True
+        assert trunc["truncated"] is True
+        assert trunc["complete"] is False
+        assert trunc["count"] == 150
+        assert len(trunc["results"]) < 150
+        assert f"pkg/peer_000_with_a_long_path_name.py{suffix}" in trunc["via_cycle_fallback"]
+
+        # Cycle + truncated (transitive)
+        trunc_t = await _call(mcp, tool, {"node_id": seed, "transitive": True})
+        assert trunc_t["truncated"] is True
+        assert trunc_t["complete"] is False
+        assert trunc_t["count"] == 150
 
     asyncio.run(_run())

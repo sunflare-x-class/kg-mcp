@@ -52,9 +52,9 @@ Environment variables:
 - `--read-only` / `KG_MCP_READ_ONLY=1`: Serve the 14 analysis tools only (no add/remove/update/upsert/relink/sync tools). The graph file is never created or written; a missing file serves an empty graph with a warning on stderr.
 - `--profile core|full` / `KG_MCP_PROFILE`: Select `full` (default, all 22 tools) or `core` (implies `--read-only`, registers 10 core analysis tools: the 4 lineage tools, `kg_search_nodes`, `kg_get_node`, `kg_analyze_blast_radius`, `kg_find_path`, `kg_topological_sort`, `kg_read_symbol`).
 - `--log-full-args` / `KG_MCP_LOG_FULL_ARGS=1`: Include unredacted tool arguments in telemetry events (benchmark runs only; off by default).
-- `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 19 tools, or 11 with `--read-only`).
+- `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 21 tools, or 13 with `--read-only`).
 
-On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: edge directions, scoping, counting rule). Tool schemas omit pydantic `title` fields to keep the per-turn schema cost low (default ≈ 17k chars, read-only ≈ 12.3k chars including instructions).
+On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: edge directions, scoping, counting rule). Tool schemas omit pydantic `title` fields to keep the per-turn schema cost low (≈ 16.8k default, ≈ 12.1k read-only, ≈ 9.7k core including instructions).
 
 ### Agent Skill (`SKILL.md`)
 

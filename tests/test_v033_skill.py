@@ -86,6 +86,7 @@ def test_no_benchmark_names_in_skill() -> None:
 def test_version_bumped() -> None:
     assert __version__ == "0.3.5"
     assert f'version = "{__version__}"' in (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    assert f"<!-- kg-mcp-skill-version: {__version__} -->" in skill_cli.bundled_skill_text()
 
 
 # ---------------------------------------------------------------------------

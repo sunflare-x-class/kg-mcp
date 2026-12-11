@@ -293,6 +293,26 @@ def _call_golden(mcp: Any, ctx: Any, tool: str, args: dict[str, Any]) -> Any:
     return _call(mcp, tool, args)
 
 
+_NEW_LINEAGE_TOOL = {
+    ("kg_get_ancestors", "depends_on"): "kg_importers",
+    ("kg_get_descendants", "depends_on"): "kg_imports",
+    ("kg_get_ancestors", "inherits_from"): "kg_subclasses",
+    ("kg_get_descendants", "inherits_from"): "kg_bases",
+}
+
+
+def _assert_new_lineage_parity(mcp: Any, tool: str, args: dict[str, Any], engine_payload: dict[str, Any]) -> None:
+    new_tool = _NEW_LINEAGE_TOOL.get((tool, args.get("relation", "")))
+    if new_tool is None:
+        return
+    list_key = "ancestors" if tool == "kg_get_ancestors" else "descendants"
+    trans_res = _call(mcp, new_tool, {"node_id": args["node_id"], "transitive": True})
+    trans_ids = [nid for depth_list in trans_res["by_depth"].values() for nid in depth_list]
+    assert trans_ids == engine_payload[list_key], (new_tool, args)
+    direct_res = _call(mcp, new_tool, {"node_id": args["node_id"], "transitive": False})
+    assert direct_res["results"] == engine_payload.get("direct", []), (new_tool, args)
+
+
 def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:
     golden = _golden()["cycle_free"]
     mcp, ctx = _server(tmp_path)
@@ -300,7 +320,10 @@ def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:
     assert len(golden) == len(CYCLE_FREE_CASES)
     advised = []
     for tool, args in CYCLE_FREE_CASES:
-        payload, had_advice = _strip_advisory(tool, _call_golden(mcp, ctx, tool, args))
+        raw_payload = _call_golden(mcp, ctx, tool, args)
+        if tool in ("kg_get_ancestors", "kg_get_descendants"):
+            _assert_new_lineage_parity(mcp, tool, args, raw_payload)
+        payload, had_advice = _strip_advisory(tool, raw_payload)
         assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
         if had_advice:
             advised.append(tool)
@@ -318,7 +341,10 @@ def test_cycle_graph_with_fallback_off_byte_identical_to_v032(tmp_path: Path) ->
         raw = _call_golden(mcp, ctx, tool, {**args, "include_cycle_fallback": False})
         payload, _had_advice = _strip_advisory(tool, raw)
         assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
-        if canonical(_call_golden(mcp, ctx, tool, args)) != canonical(raw):
+        fb_on = _call_golden(mcp, ctx, tool, args)
+        if tool in ("kg_get_ancestors", "kg_get_descendants"):
+            _assert_new_lineage_parity(mcp, tool, args, fb_on)
+        if canonical(fb_on) != canonical(raw):
             changed += 1
     assert changed > 0  # the default really is a behavior change on cycle graphs
 

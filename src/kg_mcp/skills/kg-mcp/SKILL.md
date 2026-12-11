@@ -24,7 +24,7 @@ Prefer one precise tool call over many exploratory ones.
 | Classes whose name contains a string | `kg_search_nodes(query="Name", node_type="class", query_fields="name", case_sensitive=True)` |
 | One node's edges and degree counts | `kg_get_node(node_id, include_edges="summary")` |
 | Body of one function or method | `kg_read_symbol(symbol="Class.method")` |
-| Relation names and node types | `kg_list_schema()` |
+| Relation names and node types (`full` profile only) | `kg_list_schema()` |
 
 ## 2. Edge directions and lineage
 
@@ -89,4 +89,6 @@ Mutating tools exist only when the server is not started with `--read-only`.
   them with `kg_trace_requirement_coverage(requirement_id)`.
 - Use `kg_upsert_batch(nodes=[...], edges=[...])` for many changes: it is all-or-nothing.
 
-<!-- kg-mcp-skill-version: 0.3.4 -->
+- Unknown arguments are rejected as errors with accepted-parameter hints.
+
+<!-- kg-mcp-skill-version: 0.3.5 -->
