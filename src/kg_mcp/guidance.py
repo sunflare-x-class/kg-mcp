@@ -11,22 +11,22 @@ from __future__ import annotations
 MAX_INSTRUCTIONS_CHARS = 1_200
 
 _HEAD = """\
-kg-mcp: code knowledge graph of files and classes.
-Lineage (direct by default; pass transitive=True for all depths):
-- Files that import F: kg_importers(F). Files F imports: kg_imports(F).
-- Classes that inherit from C: kg_subclasses(C). Bases of C: kg_bases(C).
-One call per question:
-- Hubs: kg_search_nodes(node_type="file", relations=["depends_on"], within="pkg/", sort_by="in_degree", limit=5). within limits ranked nodes AND counted neighbors.
-- Per-node depth (impact, class tree): kg_analyze_blast_radius(node_id, relations=[...]) groups by hop.
+kg-mcp: code knowledge graph of files and classes. One question, one call:
+- Most/least linked (>=N direct): kg_rank(by="importers"|"imports"|"subclasses"|"bases", within="pkg/", at_least=2, top=10).
+- File importers/imports: kg_importers(F) / kg_imports(F). Batch: node_ids=[...] + combine="all".
+- Subclasses/bases: kg_subclasses(C) / kg_bases(C). All depths: transitive=True.
+- Find by name: kg_search_nodes(query="...", node_type="file"|"class", within="pkg/").
+- Inspect <=50 nodes: kg_get_node(node_id=...) or kg_get_node(node_ids=[...]).
+- Blast radius: kg_analyze_blast_radius(node_id, relations=[...], within="pkg/").
 - Shortest path: kg_find_path(source, target, relations=["depends_on"]).
-- Build order / cycles: kg_topological_sort(relation="depends_on", subset_nodes=[...]).
+- Build order/cycles: kg_topological_sort(relation="depends_on", subset_nodes=[...]).
 """
 
-_SOURCE_LINE = '- Function or method body: kg_read_symbol(symbol="Class.method").\n'
+_SOURCE_LINE = '- Function/method body (no function nodes in graph): kg_read_symbol(symbol="Class.method", match="substring").\n'
 
 _TAIL = (
-    "Counts: report the number of items you list; a tool total may cover a broader query "
-    "than your question."
+    "Follow returned next_call dicts directly. "
+    "Report count of listed items; check `complete: false` for truncated/partial results."
 )
 
 

@@ -19,12 +19,14 @@ Prefer one precise tool call over many exploratory ones.
 | Subclasses of Base | `kg_subclasses(Base)` (direct; `transitive=True` for `by_depth`) |
 | Base classes of Sub | `kg_bases(Sub)` (direct; `transitive=True` for `by_depth`) |
 | Shortest import chain A -> B | `kg_find_path(A, B, relations=["depends_on"])` |
-| Most-imported / most-importing files | `kg_search_nodes(node_type="file", relations=["depends_on"], within="pkg/", sort_by="in_degree", limit=5)` (or `sort_by="out_degree"`) |
+| Most-imported / most-importing files, or >= N direct links | `kg_rank(by="importers"\|"imports"\|"subclasses"\|"bases", within="pkg/", at_least=2, top=10)` |
+| Files importing both A and B (intersection) | `kg_importers(node_ids=["pkg/a.py", "pkg/b.py"], combine="all")` |
+| Batch node summaries (<= 50 nodes) | `kg_get_node(node_ids=["pkg/a.py", "pkg/b.py"])` |
 | Build / refactor order, import cycles | `kg_topological_sort(relation="depends_on", subset_nodes=[...])` |
 | Classes whose name contains a string | `kg_search_nodes(query="Name", node_type="class", query_fields="name", case_sensitive=True)` |
 | One node's edges and degree counts | `kg_get_node(node_id, include_edges="summary")` |
-| Body of one function or method | `kg_read_symbol(symbol="Class.method")` |
-| Relation names and node types (`full` profile only) | `kg_list_schema()` |
+| Body of one function or method | `kg_read_symbol(symbol="Class.method", match="substring")` |
+| Relation names and node types (`full` profile only) | `kg_list_schema()` (or `detail=True`) |
 
 ## 2. Edge directions and lineage
 
@@ -36,9 +38,8 @@ Prefer one precise tool call over many exploratory ones.
 
 ## 3. Scoping
 
-- `within="pkg/"` limits both returned nodes and counted neighbors (`kg_search_nodes`,
+- `within="pkg/"` limits both returned nodes and counted neighbors (`kg_rank`, `kg_search_nodes`,
   `kg_analyze_blast_radius`, `kg_read_symbol`).
-- Pass `count_outside=True` on `kg_search_nodes` to include neighbors outside `within`.
 
 ## 4. Counting rule
 
@@ -89,6 +90,6 @@ Mutating tools exist only when the server is not started with `--read-only`.
   them with `kg_trace_requirement_coverage(requirement_id)`.
 - Use `kg_upsert_batch(nodes=[...], edges=[...])` for many changes: it is all-or-nothing.
 
-- Unknown arguments are rejected as errors with accepted-parameter hints.
+- Unknown arguments are rejected as errors with accepted-parameter hints (and `next_call` to `kg_rank` when degree-ranking arguments are passed to `kg_search_nodes`).
 
-<!-- kg-mcp-skill-version: 0.3.5 -->
+<!-- kg-mcp-skill-version: 0.3.6 -->

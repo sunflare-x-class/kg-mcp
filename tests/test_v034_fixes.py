@@ -82,7 +82,7 @@ def test_empty_lineage_has_no_depth_keys(tmp_path: Path) -> None:
     assert res["count"] == 0 and res["results"] == [] and res["total_all_depths"] == 0
     assert "classes that pkg/m.py:Base inherits from" == res["answer"]
     engine_res = ctx.graph.get_lineage(f"{M}:Base", "inherits_from", "descendants")
-    assert "kg_subclasses" in engine_res["hint"]
+    assert engine_res["next_call"] == {"tool": "kg_subclasses", "args": {"node_id": f"{M}:Base"}}
 
 
 def test_read_symbol_accepts_file_path_as_symbol(tmp_path: Path) -> None:
@@ -103,5 +103,5 @@ def test_read_symbol_accepts_file_path_as_symbol(tmp_path: Path) -> None:
 
 def test_guidance_explains_direct_and_depth() -> None:
     assert len(SERVER_INSTRUCTIONS) <= MAX_INSTRUCTIONS_CHARS
-    assert "direct by default; pass transitive=True" in SERVER_INSTRUCTIONS
-    assert "Per-node depth" in SERVER_INSTRUCTIONS and "kg_analyze_blast_radius" in SERVER_INSTRUCTIONS
+    assert "transitive=True" in SERVER_INSTRUCTIONS
+    assert "kg_analyze_blast_radius" in SERVER_INSTRUCTIONS

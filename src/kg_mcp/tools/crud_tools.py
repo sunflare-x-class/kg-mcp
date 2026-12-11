@@ -168,10 +168,9 @@ def register_crud_tools(
         def kg_list_schema(detail: bool = False) -> dict[str, Any]:
             """What node types and relations exist? Ex: kg_list_schema() or kg_list_schema(detail=True)."""
             schema = ctx.graph.registry.describe_schema(detail=detail)
-            payload: dict[str, Any] = {"ok": True, **schema}
             if detail:
-                payload["strict_types"] = ctx.graph.strict_types
-            return payload
+                return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
+            return {"ok": True, **schema}
 
     @_write_tool()
     @instrument_tool(ctx)

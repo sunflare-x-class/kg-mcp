@@ -48,11 +48,11 @@ Environment variables:
 - `KG_MCP_LAYERS`: Comma-separated layer pack names (default: all packs)
 - `KG_MCP_STRICT_TYPES`: Set `true` / `1` to enforce `allowed_sources` / `allowed_targets` node types
 - `--workspace-root` / `KG_MCP_WORKSPACE_ROOT`: Directory that `kg_sync_python_ast(root_dir=...)` must resolve inside (default: the current working directory). Paths outside it, `..` traversal, and symlinked escapes return `WorkspaceViolationError`.
-- `--max-response-chars` / `KG_MCP_MAX_RESPONSE_CHARS`: Maximum size of any tool response in compact-JSON characters (default `60000`, clamped to `[4000, 1000000]`).
-- `--read-only` / `KG_MCP_READ_ONLY=1`: Serve the 14 analysis tools only (no add/remove/update/upsert/relink/sync tools). The graph file is never created or written; a missing file serves an empty graph with a warning on stderr.
-- `--profile core|full` / `KG_MCP_PROFILE`: Select `full` (default, all 22 tools) or `core` (implies `--read-only`, registers 10 core analysis tools: the 4 lineage tools, `kg_search_nodes`, `kg_get_node`, `kg_analyze_blast_radius`, `kg_find_path`, `kg_topological_sort`, `kg_read_symbol`).
+- `--max-response-chars` / `KG_MCP_MAX_RESPONSE_CHARS`: Maximum size of any tool response in compact-JSON characters (default `60000` in `full`, `12000` in `core`, clamped to `[4000, 1000000]`).
+- `--read-only` / `KG_MCP_READ_ONLY=1`: Serve the 15 analysis tools only (no add/remove/update/upsert/relink/sync tools). The graph file is never created or written; a missing file serves an empty graph with a warning on stderr.
+- `--profile core|full` / `KG_MCP_PROFILE`: Select `full` (default, all 23 tools) or `core` (implies `--read-only`, registers 11 core analysis tools: `kg_rank`, the 4 lineage tools, `kg_search_nodes`, `kg_get_node`, `kg_analyze_blast_radius`, `kg_find_path`, `kg_topological_sort`, `kg_read_symbol`).
 - `--log-full-args` / `KG_MCP_LOG_FULL_ARGS=1`: Include unredacted tool arguments in telemetry events (benchmark runs only; off by default).
-- `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 21 tools, or 13 with `--read-only`).
+- `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 22 tools, or 14 with `--read-only`).
 
 On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: edge directions, scoping, counting rule). Tool schemas omit pydantic `title` fields to keep the per-turn schema cost low (≈ 16.8k default, ≈ 12.1k read-only, ≈ 9.7k core including instructions).
 

@@ -68,25 +68,29 @@ def test_s1_forgiving_read_inputs(tmp_path: Path) -> None:
     mcp = _seed_graph(tmp_path)
 
     async def _run() -> None:
-        # node_type case-insensitive + sort_by case-insensitive + limit clamped
+        # node_type case-insensitive + has_relation alias + limit clamped
         res = await _call(
             mcp,
             "kg_search_nodes",
             {
                 "node_type": "Class",
-                "sort_by": "IN_DEGREE",
                 "limit": 500,
-                "relations": "subclass_of",
+                "has_relation": "subclass_of",
             },
         )
         assert res["ok"] is True
-        assert res["count"] == 4
+        assert res["count"] == 2
         assert "input_corrections" in res
         corrs = " | ".join(res["input_corrections"])
         assert "node_type" in corrs
-        assert "sort_by" in corrs
         assert "limit 500 → 200" in corrs
         assert "inherits_from" in corrs
+
+        rank_res = await _call(mcp, "kg_rank", {"by": "SUBCLASSES", "top": "500"})
+        assert rank_res["ok"] is True
+        assert "input_corrections" in rank_res
+        rank_corrs = " | ".join(rank_res["input_corrections"])
+        assert "by" in rank_corrs and "top 500 → 200" in rank_corrs
 
         # numeric string + clamped max_hops + relation alias 'imports'
         blast = await _call(

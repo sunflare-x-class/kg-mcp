@@ -126,36 +126,28 @@ def test_s4_within_replaces_prefixes_across_tools(tmp_path: Path) -> None:
             },
         )
 
-        # kg_search_nodes: within limits both nodes and neighbors (in_degree=2, not 3)
+        # kg_rank: within limits both nodes and neighbors (n=2, not 3)
         hubs = await _call(
             mcp,
-            "kg_search_nodes",
+            "kg_rank",
             {
-                "node_type": "file",
-                "relations": ["depends_on"],
+                "by": "importers",
                 "within": "pkg/",
-                "sort_by": "in_degree",
             },
         )
-        init = next(m for m in hubs["matches"] if m["id"] == "pkg/__init__.py")
-        assert init["in_degree"] == 2
-        assert "scope_hint" not in hubs
+        init = next(m for m in hubs["results"] if m["id"] == "pkg/__init__.py")
+        assert init["n"] == 2
 
-        # count_outside=True counts tests/t1.py as well
-        hubs_out = await _call(
+        # kg_rank without within counts tests/t1.py as well (n=3)
+        hubs_all = await _call(
             mcp,
-            "kg_search_nodes",
+            "kg_rank",
             {
-                "node_type": "file",
-                "relations": ["depends_on"],
-                "within": "pkg/",
-                "count_outside": True,
-                "sort_by": "in_degree",
+                "by": "importers",
             },
         )
-        init_out = next(m for m in hubs_out["matches"] if m["id"] == "pkg/__init__.py")
-        assert init_out["in_degree"] == 3
-        assert "scope_hint" in hubs_out
+        init_all = next(m for m in hubs_all["results"] if m["id"] == "pkg/__init__.py")
+        assert init_all["n"] == 3
 
         # kg_analyze_blast_radius: within excludes tests/t1.py
         blast = await _call(

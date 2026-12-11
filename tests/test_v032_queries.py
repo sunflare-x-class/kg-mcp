@@ -438,7 +438,7 @@ def test_search_nodes_default_keys_and_directional_hubs() -> None:
 
     # Default invocation preserves exact v0.3.1 keys
     default_res = graph.search_nodes(node_type="file", limit=3)
-    assert set(default_res) == {"matches", "count", "total_matches"}
+    assert set(default_res) == {"matches", "count", "total_matches", "complete", "omitted"}
     for item in default_res["matches"]:
         assert set(item) == {"id", "type", "total_degree", "description", "parent_id"}
         assert "in_degree" not in item
@@ -454,12 +454,6 @@ def test_search_nodes_default_keys_and_directional_hubs() -> None:
         include_description=False,
         limit=5,
     )
-    assert t4_in["degree_scope"] == {
-        "relations": ["depends_on"],
-        "id_prefix": "pkg/",
-        "neighbor_prefix": "pkg/",
-        "sort_by": "in_degree",
-    }
     assert [(m["id"], m["in_degree"], m["out_degree"], m["total_degree"]) for m in t4_in["matches"]] == [
         ("pkg/sub/exec.py", 2, 0, 2),
         ("pkg/core.py", 1, 0, 1),
@@ -707,7 +701,7 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools_resp = await session.list_tools()
-                assert len(tools_resp.tools) == 22
+                assert len(tools_resp.tools) == 23
 
                 await session.call_tool(
                     "kg_upsert_batch",
@@ -766,21 +760,11 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
 
                 hubs = _payload(
                     await session.call_tool(
-                        "kg_search_nodes",
-                        {
-                            "node_type": "file",
-                            "within": "pkg/",
-                            "relations": ["depends_on"],
-                            "sort_by": "in_degree",
-                            "include_description": False,
-                            "limit": 5,
-                        },
+                        "kg_rank",
+                        {"by": "importers", "within": "pkg/", "top": 5},
                     )
                 )
-                assert hubs["matches"][0]["id"] == "pkg/a.py"
-                assert hubs["matches"][0]["in_degree"] == 2
-                assert hubs["matches"][0]["cycle_fallback_in_degree"] == 1
-                assert "description" not in hubs["matches"][0]
+                assert hubs["results"][0] == {"id": "pkg/a.py", "n": 2}
 
                 blast = _payload(
                     await session.call_tool(

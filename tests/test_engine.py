@@ -249,7 +249,7 @@ def test_analyze_blast_radius_and_export_context_and_stats() -> None:
     }
 
     ctx_1_hop = graph.export_llm_context("models.py", max_hops=1, relations=["depends_on"])
-    assert "# Context Subgraph: models.py (max_hops=1)" in ctx_1_hop
+    assert "# Context Subgraph (ranked and truncated, not exhaustive): models.py (max_hops=1)" in ctx_1_hop
     assert "engine.py --[depends_on]--> models.py" in ctx_1_hop
     assert "server.py" not in ctx_1_hop
 

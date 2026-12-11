@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-11T04:42:57.219790+00:00",
+  "saved_at": "2026-12-11T04:53:17.084802+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -943,6 +943,14 @@
       "id": "tests/test_v036_batch.py",
       "type": "file",
       "description": "v0.3.6-b: batch node_ids, combine='each'|'all', unknown IDs per item, limit of 50.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v036_one_call.py",
+      "type": "file",
+      "description": "v0.3.6-e: one-call question shapes, S4/S5 gates, schema budgets, median size reduction.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2434,6 +2442,38 @@
       }
     },
     {
+      "source": "tests/test_v036_one_call.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_one_call.py",
+      "target": "src/kg_mcp/guidance.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_one_call.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_one_call.py",
+      "target": "tests/_v033_drift.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v036_rank.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
@@ -3715,6 +3755,14 @@
     },
     {
       "source": "tests/test_v036_batch.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_one_call.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

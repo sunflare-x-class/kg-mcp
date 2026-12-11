@@ -148,7 +148,7 @@ def test_all_twelve_tools_and_auto_persistence(tmp_path: Path) -> None:
         md = await _call_tool_in_process(mcp, "kg_export_context", {
             "seed_node_id": "api.py", "max_hops": 1
         })
-        assert "# Context Subgraph: api.py (max_hops=1)" in md
+        assert "# Context Subgraph (ranked and truncated, not exhaustive): api.py (max_hops=1)" in md
 
         bad_md = await _call_tool_in_process(mcp, "kg_export_context", {
             "seed_node_id": "missing_node", "max_hops": 1
@@ -217,6 +217,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_imports",
                     "kg_subclasses",
                     "kg_bases",
+                    "kg_rank",
                     "kg_analyze_blast_radius",
                     "kg_graph_stats",
                     "kg_find_path",
@@ -227,7 +228,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_read_symbol",
                 }
                 assert tool_names == expected_tools
-                assert len(tool_names) == 22
+                assert len(tool_names) == 23
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]

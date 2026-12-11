@@ -72,7 +72,7 @@ def test_skill_frontmatter_sections_and_size() -> None:
 def test_skill_and_instructions_have_no_drift(tmp_path: Path) -> None:
     mcp, _ctx = create_server(db_path=tmp_path / "g.json", workspace_root=tmp_path)
     params = tool_params(mcp)
-    assert len(params) == 22
+    assert len(params) == 23
     assert drift_problems(skill_cli.bundled_skill_text(), params) == []
     assert drift_problems(SERVER_INSTRUCTIONS, params) == []
 
@@ -84,7 +84,7 @@ def test_no_benchmark_names_in_skill() -> None:
 
 
 def test_version_bumped() -> None:
-    assert __version__ == "0.3.5"
+    assert __version__ == "0.3.6"
     assert f'version = "{__version__}"' in (REPO / "pyproject.toml").read_text(encoding="utf-8")
     assert f"<!-- kg-mcp-skill-version: {__version__} -->" in skill_cli.bundled_skill_text()
 
@@ -214,7 +214,7 @@ def test_guide_prompt_returns_bundled_text(tmp_path: Path, read_only: bool) -> N
     names, text = asyncio.run(_run_prompt())
     assert names == ["kg_mcp_guide"]
     assert text == skill_cli.bundled_skill_text()
-    assert len(asyncio.run(mcp.list_tools())) == (14 if read_only else 22)  # no tool added
+    assert len(asyncio.run(mcp.list_tools())) == (15 if read_only else 23)  # no tool added
 
 
 def test_zero_stdout_bytes_before_first_jsonrpc_frame(tmp_path: Path) -> None:

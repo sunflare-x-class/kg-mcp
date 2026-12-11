@@ -2980,7 +2980,7 @@ class LayeredKnowledgeGraph:
             effective = ranking_mode if ranking_mode != "bfs" else f"weighted-sum(focus={focus})"
             relations_line += f" | Ranking: {effective}"
         header_lines = [
-            f"# Context Subgraph: {_escape_controls(seed_id)} (max_hops={max_hops})",
+            f"# Context Subgraph (ranked and truncated, not exhaustive): {_escape_controls(seed_id)} (max_hops={max_hops})",
             relations_line,
         ]
         if resolved_from is not None:

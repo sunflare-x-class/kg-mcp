@@ -109,13 +109,11 @@ def test_t3_and_mt3_shortest_paths(oracle: Oracle) -> None:
 
 def test_t4_scoped_hubs_in_two_calls(oracle: Oracle) -> None:
     oracle.task = "T4"
-    common = {"node_type": "file", "relations": ["depends_on"], "within": "toyinfer/", "limit": 5}
-    top_in = oracle("kg_search_nodes", sort_by="in_degree", **common)
-    top_out = oracle("kg_search_nodes", sort_by="out_degree", **common)
-    first = top_in["matches"][0]
-    assert first["id"] == "toyinfer/__init__.py"
-    assert first["in_degree"] == 7 and first["cycle_fallback_in_degree"] == 1  # 6 + platform.py
-    assert top_out["matches"][0]["out_degree"] >= top_out["matches"][-1]["out_degree"]
+    top_in = oracle("kg_rank", by="importers", within="toyinfer/", top=5)
+    top_out = oracle("kg_rank", by="imports", within="toyinfer/", top=5)
+    first = top_in["results"][0]
+    assert first == {"id": "toyinfer/__init__.py", "n": 7}
+    assert top_out["results"][0]["n"] >= top_out["results"][-1]["n"]
     assert oracle.calls["T4"] == 2
 
 
@@ -166,10 +164,11 @@ def test_t7_function_body_in_one_call(oracle: Oracle) -> None:
 
 def test_mt1_mt2_multi_turn(oracle: Oracle) -> None:
     oracle.task = "MT1"
-    r = oracle("kg_search_nodes", node_type="file", relations=["depends_on"],
-               within="toyinfer/model_executor/", count_outside=True,
-               sort_by="in_degree", limit=3)
-    assert [m["id"] for m in r["matches"][:2]] == [PSTATE, "toyinfer/model_executor/utils.py"]
+    r = oracle("kg_rank", by="importers", within="toyinfer/model_executor/", top=3)
+    assert [m["id"] for m in r["results"][:2]] == [
+        "toyinfer/model_executor/utils.py",
+        "toyinfer/model_executor/layers/sampler.py",
+    ]
     oracle.task = "MT2"
     r = oracle("kg_analyze_blast_radius", node_id=PSTATE, relations=["depends_on"],
                within="toyinfer/")
@@ -185,7 +184,7 @@ def test_mt1_mt2_multi_turn(oracle: Oracle) -> None:
 
 def test_mutation_tools_unavailable(oracle: Oracle) -> None:
     names = {t.name for t in asyncio.run(oracle.mcp.list_tools())}
-    assert "kg_sync_python_ast" not in names and "kg_read_symbol" in names and len(names) == 14
+    assert "kg_sync_python_ast" not in names and "kg_read_symbol" in names and len(names) == 15
 
 
 @pytest.mark.skipif(not os.environ.get("KG_MCP_DEEPINFER_DIR"), reason="KG_MCP_DEEPINFER_DIR not set")

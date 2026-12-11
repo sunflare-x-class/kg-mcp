@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kg-mcp"
-version = "0.3.5"
+version = "0.3.6"
 description = "Modular, local-first Layered Knowledge Graph MCP server with per-relationship-layer acyclicity"
 readme = "README.md"
 requires-python = ">=3.11"

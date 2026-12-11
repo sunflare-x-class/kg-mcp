@@ -83,9 +83,9 @@ def synced_cycle(tmp_path: Path) -> tuple[Any, Any, str, str]:
 
 
 def test_default_includes_fallback_in_every_traversal(synced_cycle: Any) -> None:
-    mcp, _ctx, fb_src, fb_tgt = synced_cycle
+    mcp, ctx, fb_src, fb_tgt = synced_cycle
 
-    search = _call(mcp, "kg_search_nodes", {"relations": ["depends_on"], "sort_by": "in_degree"})
+    search = ctx.graph.search_nodes(relations=["depends_on"], sort_by="in_degree")
     tgt = _match(search, fb_tgt)
     assert tgt["in_degree"] == 1 and tgt["cycle_fallback_in_degree"] == 1
     src = _match(search, fb_src)
@@ -120,8 +120,8 @@ def test_include_cycle_fallback_false_reproduces_v032(synced_cycle: Any) -> None
     mcp, ctx, fb_src, fb_tgt = synced_cycle
     off = {"include_cycle_fallback": False}
 
-    search = _call(
-        mcp, "kg_search_nodes", {"relations": ["depends_on"], "sort_by": "in_degree", **off}
+    search = ctx.graph.search_nodes(
+        relations=["depends_on"], sort_by="in_degree", **off
     )
     tgt = _match(search, fb_tgt)
     assert tgt["in_degree"] == 0 and "cycle_fallback_in_degree" not in tgt
@@ -142,12 +142,12 @@ def test_include_cycle_fallback_false_reproduces_v032(synced_cycle: Any) -> None
 
 
 def test_no_double_counting_when_related_to_selected(synced_cycle: Any) -> None:
-    mcp, _ctx, _fb_src, fb_tgt = synced_cycle
+    mcp, ctx, _fb_src, fb_tgt = synced_cycle
     for relations in (None, ["depends_on", "related_to"]):
         args: dict[str, Any] = {"sort_by": "in_degree"}
         if relations is not None:
             args["relations"] = relations
-        tgt = _match(_call(mcp, "kg_search_nodes", args), fb_tgt)
+        tgt = _match(ctx.graph.search_nodes(**args), fb_tgt)
         assert tgt["in_degree"] == 1  # counted once, as related_to
         assert "cycle_fallback_in_degree" not in tgt
 
@@ -281,13 +281,14 @@ def _call_golden(mcp: Any, ctx: Any, tool: str, args: dict[str, Any]) -> Any:
             if key in lineage:
                 payload[key] = lineage[key]
         return payload
-    if tool == "kg_search_nodes" and any(
-        k in args for k in ("id_prefix", "neighbor_prefix", "scope_prefix", "query")
-    ):
+    if tool == "kg_search_nodes":
         call_args = dict(args)
         if "query" in call_args and "query_fields" not in call_args:
             call_args["query_fields"] = "all"
-        return {"ok": True, **ctx.graph.search_nodes(**call_args)}
+        res = {"ok": True, **ctx.graph.search_nodes(**call_args)}
+        res.pop("complete", None)
+        res.pop("omitted", None)
+        return res
     if tool == "kg_analyze_blast_radius" and "id_prefix" in args:
         return {"ok": True, **ctx.graph.analyze_blast_radius(**args)}
     return _call(mcp, tool, args)
@@ -320,15 +321,29 @@ def test_cycle_free_graph_byte_identical_to_v032(tmp_path: Path) -> None:
     assert len(golden) == len(CYCLE_FREE_CASES)
     advised = []
     for tool, args in CYCLE_FREE_CASES:
-        raw_payload = _call_golden(mcp, ctx, tool, args)
+        call_args = {"detail": True} if tool == "kg_list_schema" and not args else args
+        raw_payload = _call_golden(mcp, ctx, tool, call_args)
         if tool in ("kg_get_ancestors", "kg_get_descendants"):
             _assert_new_lineage_parity(mcp, tool, args, raw_payload)
         payload, had_advice = _strip_advisory(tool, raw_payload)
-        assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
+        expected_raw = golden[case_key(tool, args)]
+        if tool == "kg_search_nodes":
+            exp = json.loads(expected_raw)
+            exp.pop("degree_scope", None)
+            assert canonical(payload) == canonical(exp), (tool, args)
+        elif tool == "kg_export_context":
+            expected_md = expected_raw.replace(
+                "# Context Subgraph: ",
+                "# Context Subgraph (ranked and truncated, not exhaustive): ",
+                1,
+            )
+            assert canonical(payload) == expected_md, (tool, args)
+        else:
+            assert canonical(payload) == expected_raw, (tool, args)
         if had_advice:
             advised.append(tool)
-    # Exactly the calls the self-correction targets gain advice; nothing else changes.
-    assert advised == ["kg_search_nodes"]
+    # No prose advice (scope_hint removed in v0.3.6 S1/S2).
+    assert advised == []
 
 
 def test_cycle_graph_with_fallback_off_byte_identical_to_v032(tmp_path: Path) -> None:
@@ -340,7 +355,20 @@ def test_cycle_graph_with_fallback_off_byte_identical_to_v032(tmp_path: Path) ->
     for tool, args in CYCLE_CASES:
         raw = _call_golden(mcp, ctx, tool, {**args, "include_cycle_fallback": False})
         payload, _had_advice = _strip_advisory(tool, raw)
-        assert canonical(payload) == golden[case_key(tool, args)], (tool, args)
+        expected_raw = golden[case_key(tool, args)]
+        if tool == "kg_search_nodes":
+            exp = json.loads(expected_raw)
+            exp.pop("degree_scope", None)
+            assert canonical(payload) == canonical(exp), (tool, args)
+        elif tool == "kg_export_context":
+            expected_md = expected_raw.replace(
+                "# Context Subgraph: ",
+                "# Context Subgraph (ranked and truncated, not exhaustive): ",
+                1,
+            )
+            assert canonical(payload) == expected_md, (tool, args)
+        else:
+            assert canonical(payload) == expected_raw, (tool, args)
         fb_on = _call_golden(mcp, ctx, tool, args)
         if tool in ("kg_get_ancestors", "kg_get_descendants"):
             _assert_new_lineage_parity(mcp, tool, args, fb_on)
@@ -358,11 +386,10 @@ def test_scope_prefix_equals_id_and_neighbor_prefix(tmp_path: Path) -> None:
     mcp, ctx = _server(tmp_path)
     build_cycle_graph(ctx.graph)
     base = {"relations": ["depends_on"], "sort_by": "in_degree", "limit": 3}
-    within_call = _call(mcp, "kg_search_nodes", {**base, "within": "pkg/"})
+    within_call = ctx.graph.search_nodes(**base, within="pkg/")
     init = _match(within_call, "pkg/__init__.py")
     # core, util, io + platform (fallback); tests/ and examples/ importers excluded.
     assert init["in_degree"] == 4 and init["cycle_fallback_in_degree"] == 1
-    assert "scope_hint" not in within_call
 
     # Engine-level legacy scope_prefix parity
     scoped = ctx.graph.search_nodes(**base, scope_prefix="pkg/")
@@ -374,34 +401,13 @@ def test_scope_prefix_equals_id_and_neighbor_prefix(tmp_path: Path) -> None:
 
 
 def test_scope_hint_only_when_out_of_scope_neighbors_counted(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
+    _mcp, ctx = _server(tmp_path)
     build_cycle_graph(ctx.graph)
-    base = {"relations": ["depends_on"], "sort_by": "in_degree", "limit": 1}
-    hinted = _call(mcp, "kg_search_nodes", {**base, "within": "pkg/", "count_outside": True})
-    assert _match(hinted, "pkg/__init__.py")["in_degree"] == 6
-    assert hinted["scope_hint"].startswith("2 of the counted edges come from neighbors outside 'pkg/'")
-    assert "within='pkg/'" in hinted["scope_hint"]
-
-    for extra in ({"within": "pkg/"}, {}):
-        assert "scope_hint" not in _call(mcp, "kg_search_nodes", {**base, **extra})
-    # relations=None: no hint (directional relation scoping was not requested).
-    assert "scope_hint" not in _call(
-        mcp, "kg_search_nodes", {"within": "pkg/", "count_outside": True, "limit": 1}
-    )
-    # Only the returned page is counted: pkg/models.py's one out-of-scope edge (-> pkg/core.py).
-    models = _call(
-        mcp,
-        "kg_search_nodes",
-        {"relations": ["depends_on"], "within": "pkg/m", "count_outside": True, "node_type": "file"},
-    )
-    assert models["count"] == 1 and models["scope_hint"].startswith("1 of")
-    # Page with no out-of-scope neighbors: k == 0, omitted.
-    inner = _call(
-        mcp,
-        "kg_search_nodes",
-        {"relations": ["inherits_from"], "within": "pkg/", "count_outside": True},
-    )
-    assert inner["count"] > 0 and "scope_hint" not in inner
+    base: dict[str, Any] = {"relations": ["depends_on"], "sort_by": "in_degree", "limit": 1}
+    outside = ctx.graph.search_nodes(**base, within="pkg/", count_outside=True)
+    assert _match(outside, "pkg/__init__.py")["in_degree"] == 6
+    scoped = ctx.graph.search_nodes(**base, within="pkg/", count_outside=False)
+    assert _match(scoped, "pkg/__init__.py")["in_degree"] == 4
 
 
 # ---------------------------------------------------------------------------
@@ -464,7 +470,7 @@ def test_relation_suggestions(tmp_path: Path) -> None:
     assert "Did you mean 'depends_on'?" in imports["error"] and "Note:" not in imports["error"]
 
     typo = _call(
-        mcp, "kg_search_nodes", {"relations": ["depend_on"], "sort_by": "in_degree"}
+        mcp, "kg_analyze_blast_radius", {"node_id": "pkg/util.py", "relations": ["depend_on"]}
     )
     assert "Did you mean 'depends_on'?" in typo["error"]
 
@@ -490,14 +496,11 @@ def test_direction_hints_on_empty_traversals(tmp_path: Path) -> None:
     base = "pkg/models.py:Base"
     desc = ctx.graph.get_lineage(base, "inherits_from", "descendants")
     assert desc["nodes"] == []
-    assert desc["hint"] == (
-        "No descendants via 'inherits_from', but the node has 1 incoming 'inherits_from' "
-        "edge(s). Edges point source -> target (e.g. Sub inherits_from Base); try kg_subclasses."
-    )
+    assert desc["next_call"] == {"tool": "kg_subclasses", "args": {"node_id": base}}
     leaf = "pkg/models.py:GrandChild"
     anc = ctx.graph.get_lineage(leaf, "inherits_from", "ancestors")
-    assert anc["nodes"] == [] and "try kg_bases." in anc["hint"]
-    assert "1 outgoing 'inherits_from'" in anc["hint"]
+    assert anc["nodes"] == []
+    assert anc["next_call"] == {"tool": "kg_bases", "args": {"node_id": leaf}}
     # No hint when both directions are empty, nor when the result is non-empty.
     meta = "pkg/models.py:ModelMetadata"
     for kind in ("ancestors", "descendants"):

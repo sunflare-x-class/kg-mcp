@@ -35,11 +35,9 @@ def register_analysis_tools(
         relation: ForgivingRelationParam,
         subset_nodes: ForgivingSubsetNodesParam = None,
     ) -> dict[str, Any]:
-        """Return deterministic topological (Kahn) order for an acyclic relation.
+        """In what dependency/build order should nodes be processed (and what cycles exist)? Ex: kg_topological_sort(relation='depends_on', subset_nodes=['pkg/a.py', 'pkg/b.py']).
 
-        subset_nodes filters an order computed on the FULL layer, so transitive dependencies
-        through omitted nodes still hold. Import cycles recorded as related_to
-        (reason='cycle_fallback') are reported in cycle_fallback_edges and cycle_groups.
+        subset_nodes filters an order computed on the FULL layer. Import cycles (cycle_fallback) are reported in cycle_fallback_edges and cycle_groups.
         """
         resolved_subset: list[str] | None = None
         resolved_from_items: list[str] = []
@@ -82,11 +80,9 @@ def register_analysis_tools(
         max_hops: Annotated[int, *forgiving_int(field_name="max_hops", ge=1, le=MAX_HOPS)] | None = None,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Transitive impact of changing node_id: every node that depends_on, calls or inherits_from it.
+        """What is the transitive impact of changing node_id? Ex: kg_analyze_blast_radius(node_id='pkg/a.py', relations=['depends_on'], within='pkg/').
 
-        relations=[...] overrides those relations. within keeps only affected nodes under it
-        (e.g. 'pkg/' excludes tests/); max_hops caps depth (max_hops_reached). compact=True
-        returns affected_by_hop. include_cycle_fallback=True also follows import-cycle edges.
+        within keeps affected nodes under prefix; max_hops caps depth; compact=True returns affected_by_hop.
         """
         resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
         report = ctx.graph.analyze_blast_radius(
@@ -107,7 +103,7 @@ def register_analysis_tools(
         @instrument_tool(ctx)
         @guarded_tool(ctx)
         def kg_graph_stats() -> dict[str, Any]:
-            """Return node counts by type, edge counts by relation, orphan node IDs, and cycle_fallback_edges_by_relation when present."""
+            """How many nodes/edges exist and which nodes are orphans or tombstones? Ex: kg_graph_stats()."""
             stats = ctx.graph.graph_stats()
             return {"ok": True, **stats}
 
@@ -126,11 +122,9 @@ def register_analysis_tools(
         ] = 3,
         include_cycle_fallback: bool = True,
     ) -> dict[str, Any]:
-        """Find the shortest simple path(s) from source to target in one call.
+        """What is the shortest path between two nodes? Ex: kg_find_path(source='pkg/b.py', target='pkg/a.py', relations=['depends_on']).
 
-        direction: one of 'outgoing' (default), 'incoming', 'both'.
-        found=False carries diagnostics; exhausted=True means no path of any length exists.
-        include_cycle_fallback=True lets paths use import-cycle edges (marked cycle_fallback).
+        direction: 'outgoing' (default), 'incoming', 'both'. exhausted=True means no path of any length exists.
         """
         resolved_src, src_from = ctx.graph.resolve_read_node_id(source)
         resolved_tgt, tgt_from = ctx.graph.resolve_read_node_id(target)

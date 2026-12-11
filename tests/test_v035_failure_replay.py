@@ -132,22 +132,19 @@ def test_v035_failure_replay_all_classes(tmp_path: Path) -> None:
             assert cls_search["description_only_matches"] == 2
             assert any("node_type" in c for c in cls_search["input_corrections"])
 
-            # 3. String where list expected, string max_hops, clamped limit
+            # 3. Case-insensitive by, clamped top, within='pkg/' excludes tests/test_app.py (1, not 2)
             hubs = await _call(
                 mcp,
-                "kg_search_nodes",
+                "kg_rank",
                 {
-                    "node_type": "file",
-                    "relations": "imports",
+                    "by": "IMPORTERS",
                     "within": "pkg/",
-                    "sort_by": "IN_DEGREE",
-                    "limit": 500,
+                    "top": 500,
                 },
             )
             assert hubs["ok"] is True
-            base_hub = next(m for m in hubs["matches"] if m["id"] == "pkg/base.py")
-            # 4. within='pkg/' excludes tests/test_app.py (1, not 2)
-            assert base_hub["in_degree"] == 1
+            base_hub = next(m for m in hubs["results"] if m["id"] == "pkg/base.py")
+            assert base_hub["n"] == 1
 
             topo = await _call(
                 mcp,
@@ -179,7 +176,7 @@ def test_v035_failure_replay_all_classes(tmp_path: Path) -> None:
         assert events[-1]["ok"] is False
         assert events[-1]["error_type"] == "ValidationError"
         assert events[-1]["profile"] == "core"
-        assert events[-1]["server_version"] == __version__ == "0.3.5"
+        assert events[-1]["server_version"] == __version__
 
     asyncio.run(_run())
 

@@ -91,7 +91,6 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
     tools = _tools(mcp)
     assert _prop(tools["kg_search_nodes"], "limit")["maximum"] == 200
-    assert _prop(tools["kg_search_nodes"], "relations")["maxItems"] == 32
     assert _prop(tools["kg_search_nodes"], "within")["minLength"] == 1
     assert _prop(tools["kg_search_nodes"], "within")["maxLength"] == 512
     assert _prop(tools["kg_search_nodes"], "query_fields")["enum"] == ["all", "name"]
@@ -301,7 +300,7 @@ def test_export_output_char_budget(tmp_path: Path) -> None:
     assert isinstance(out, str)
     assert len(out) <= 4000
     assert "Output truncated at max_chars=4000" in out
-    assert out.startswith("# Context Subgraph: hub.py")
+    assert out.startswith("# Context Subgraph (ranked and truncated, not exhaustive): hub.py")
 
 
 def _export_fixture() -> LayeredKnowledgeGraph:
@@ -442,7 +441,7 @@ def test_backtick_ids_render_valid_code_span() -> None:
 #     "<build _golden_fixture(); print(repr(g.export_llm_context('models.py')))>" \
 #     && git worktree remove /tmp/kgmcp-v030
 _V030_GOLDEN_EXPORT = (
-    "# Context Subgraph: models.py (max_hops=2)\n"
+    "# Context Subgraph (ranked and truncated, not exhaustive): models.py (max_hops=2)\n"
     "Relations: part_of, inherits_from, implements, depends_on, blocks, calls, notifies, causes, "
     "supports, supersedes, conflicts_with, related_to | Direction: both\n"
     "\n"
@@ -532,19 +531,19 @@ def test_mode_parameter_docstrings_enumerate_values(tmp_path: Path) -> None:
             set(ctx.graph.FOCUS_RELATION_WEIGHTS),
         ),
         ("kg_get_node", "include_edges"): (
-            "include_edges: one of 'summary', 'limited' (default), 'full'.",
+            "include_edges: 'summary', 'limited' (default), 'full'.",
             {"summary", "limited", "full"},
         ),
-        ("kg_search_nodes", "sort_by"): (
-            "sort_by: one of 'id' (default), 'degree', 'in_degree', 'out_degree'.",
-            {"id", "degree", "in_degree", "out_degree"},
+        ("kg_rank", "by"): (
+            "by: one of 'importers', 'imports', 'subclasses', 'bases'.",
+            {"importers", "imports", "subclasses", "bases"},
         ),
         ("kg_find_path", "direction"): (
-            "direction: one of 'outgoing' (default), 'incoming', 'both'.",
+            "direction: 'outgoing' (default), 'incoming', 'both'.",
             {"outgoing", "incoming", "both"},
         ),
         ("kg_search_nodes", "query_fields"): (
-            "query_fields: one of 'all', 'name'.",
+            "query_fields: 'all' or 'name'",
             {"all", "name"},
         ),
     }
