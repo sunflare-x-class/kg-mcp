@@ -892,30 +892,12 @@ class LayeredKnowledgeGraph:
             "matches": compact_matches,
             "count": len(compact_matches),
             "total_matches": len(matched),
+            "complete": len(compact_matches) == len(matched),
         }
+        if len(compact_matches) < len(matched):
+            result["omitted"] = len(matched) - len(compact_matches)
         if auto_name_mode:
             result["description_only_matches"] = description_only_matches
-        if include_directional:
-            result["degree_scope"] = {
-                "relations": degree_rels,
-                "id_prefix": norm_id_prefix,
-                "neighbor_prefix": norm_neighbor_prefix,
-                "sort_by": sort_by,
-            }
-            if within is not None:
-                result["degree_scope"]["within"] = norm_id_prefix
-                result["degree_scope"]["count_outside"] = count_outside
-        if relations is not None and norm_id_prefix is not None and norm_neighbor_prefix is None:
-            outside = sum(
-                self._count_out_of_scope_edges(node.id, degree_rels, fallback_rels, norm_id_prefix)
-                for node, *_rest in capped
-            )
-            if outside:
-                result["scope_hint"] = (
-                    f"{outside} of the counted edges come from neighbors outside "
-                    f"'{norm_id_prefix}'. Pass within='{norm_id_prefix}' with "
-                    "count_outside=False to count only in-scope neighbors."
-                )
         return result
 
     _RANK_BY_SPEC: dict[str, tuple[NodeType, str, Literal["in", "out"], str, str]] = {
@@ -2011,12 +1993,10 @@ class LayeredKnowledgeGraph:
                     (spec.name, other),
                     "kg_analyze_blast_radius" if other == "in" else "kg_get_node",
                 )
-                result["hint"] = (
-                    f"No {kind} via '{spec.name}', but the node has {opposite} "
-                    f"{'outgoing' if other == 'out' else 'incoming'} '{spec.name}' edge(s). "
-                    f"Edges point source -> target (e.g. Sub inherits_from Base); "
-                    f"try {suggested}."
-                )
+                result["next_call"] = {
+                    "tool": suggested,
+                    "args": {"node_id": resolved_id},
+                }
         return result
 
     @_synchronized

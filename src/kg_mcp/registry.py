@@ -177,8 +177,20 @@ class LayerRegistry:
                 specs.extend(pack.relations)
         return specs
 
-    def describe_schema(self) -> dict[str, Any]:
+    def describe_schema(self, *, detail: bool = True) -> dict[str, Any]:
         """Return a JSON-serializable summary of active packs, node types, and relations."""
+        if not detail:
+            relations_compact: dict[str, str] = {}
+            for spec in self.active_relations():
+                desc = spec.description.strip()
+                dot = desc.find(".")
+                relations_compact[spec.name] = desc[: dot + 1] if dot != -1 else desc
+            return {
+                "node_types": [nt.value for nt in NodeType],
+                "active_packs": self.active_pack_names(),
+                "relations": relations_compact,
+            }
+
         relations_info: dict[str, dict[str, Any]] = {}
         for spec in self.active_relations():
             relations_info[spec.name] = {

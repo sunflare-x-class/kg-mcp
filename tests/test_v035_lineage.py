@@ -164,7 +164,7 @@ def test_wrong_node_type_errors(tmp_path: Path) -> None:
             assert err["ok"] is False
             assert err["error_type"] == "GraphValidationError"
             assert "pkg/a.py:Base" in err["error"]
-            assert "kg_importers" in err["error"]
+            assert err["next_call"] == {"tool": cls_tool, "args": {"node_id": "pkg/a.py:Base"}}
 
         # kg_importers & kg_imports on a class name its file
         for file_tool in ("kg_importers", "kg_imports"):
@@ -172,7 +172,7 @@ def test_wrong_node_type_errors(tmp_path: Path) -> None:
             assert err["ok"] is False
             assert err["error_type"] == "GraphValidationError"
             assert "pkg/a.py" in err["error"]
-            assert "kg_subclasses" in err["error"]
+            assert err["next_call"] == {"tool": file_tool, "args": {"node_id": "pkg/a.py"}}
 
     asyncio.run(_run())
 

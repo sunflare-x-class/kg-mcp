@@ -252,6 +252,7 @@ class ToolContext:
     workspace_root: Path = field(default_factory=lambda: Path.cwd().resolve())
     max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS
     read_only: bool = False
+    source_tools: bool = True
     symbol_cache: SymbolIndexCache = field(default_factory=SymbolIndexCache)
 
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
@@ -474,6 +475,9 @@ def format_error(exc: Exception) -> dict[str, Any]:
         payload["cycle_path"] = exc.cycle_path
     elif isinstance(exc, NodeNotFoundError) and exc.candidates:
         payload["candidates"] = exc.candidates[:10]
+    next_call = getattr(exc, "next_call", None)
+    if next_call is not None:
+        payload["next_call"] = next_call
     return payload
 
 

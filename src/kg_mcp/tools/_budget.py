@@ -54,7 +54,7 @@ HINTS: dict[str, str] = {
     "kg_analyze_blast_radius": (
         "Nearest hops are kept; counts_by_relation and total_affected are complete."
     ),
-    "kg_graph_stats": "Use kg_search_nodes(max_degree=0) to page orphans.",
+    "kg_graph_stats": "Use kg_search_nodes(node_type='file') to list files.",
     "kg_search_nodes": "Refine query/node_type or lower limit.",
     "kg_get_node": "Pass relations=[...] or include_edges='limited' with a smaller edge_limit.",
     "kg_find_path": "Lower max_paths or restrict relations.",
@@ -134,9 +134,13 @@ def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) ->
             if lost > 0:
                 omitted[path] = lost
         result["truncated"] = True
-        if "complete" in result:
-            result["complete"] = False
-        result["truncation"] = {"max_chars": max_chars, "omitted": omitted, "hint": hint}
+        result["complete"] = False
+        result["truncation"] = {
+            "max_chars": max_chars,
+            "omitted": omitted,
+            "omitted_total": sum(omitted.values()),
+            "hint": hint,
+        }
         return result
 
     def fits(trims: dict[str, int]) -> bool:

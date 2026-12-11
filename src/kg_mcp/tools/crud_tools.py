@@ -165,10 +165,13 @@ def register_crud_tools(
         @mcp.tool()
         @instrument_tool(ctx)
         @guarded_tool(ctx)
-        def kg_list_schema() -> dict[str, Any]:
-            """List active layer packs, supported node types, and relation acyclicity rules."""
-            schema = ctx.graph.registry.describe_schema()
-            return {"ok": True, "strict_types": ctx.graph.strict_types, **schema}
+        def kg_list_schema(detail: bool = False) -> dict[str, Any]:
+            """What node types and relations exist? Ex: kg_list_schema() or kg_list_schema(detail=True)."""
+            schema = ctx.graph.registry.describe_schema(detail=detail)
+            payload: dict[str, Any] = {"ok": True, **schema}
+            if detail:
+                payload["strict_types"] = ctx.graph.strict_types
+            return payload
 
     @_write_tool()
     @instrument_tool(ctx)
@@ -286,6 +289,25 @@ def register_crud_tools(
 
         query_fields: 'all' or 'name' (auto 'name' for file/class). within='pkg/' scopes IDs.
         """
+        if isinstance(node_type, str) and node_type.strip().lower() in ("function", "method"):
+            payload: dict[str, Any] = {
+                "ok": True,
+                "matches": [],
+                "count": 0,
+                "total_matches": 0,
+                "complete": True,
+                "note": "No function/method nodes in the graph; use kg_read_symbol.",
+            }
+            if ctx.source_tools:
+                args: dict[str, Any] = {"match": "substring"}
+                if query and query.strip():
+                    args["symbol"] = query.strip()
+                else:
+                    args["symbol"] = "_"
+                    if within:
+                        args["within"] = within
+                payload["next_call"] = {"tool": "kg_read_symbol", "args": args}
+            return payload
         results = ctx.graph.search_nodes(
             query=query,
             node_type=node_type,

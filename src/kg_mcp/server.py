@@ -11,6 +11,7 @@ from pathlib import Path
 
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.limits import (
+    CORE_DEFAULT_MAX_RESPONSE_CHARS,
     DEFAULT_MAX_RESPONSE_CHARS,
     MAX_MAX_RESPONSE_CHARS,
     MIN_MAX_RESPONSE_CHARS,
@@ -71,7 +72,7 @@ def create_server(
     log_full_args: bool = False,
     run_id: str | None = None,
     workspace_root: str | Path | None = None,
-    max_response_chars: int = DEFAULT_MAX_RESPONSE_CHARS,
+    max_response_chars: int | None = None,
     read_only: bool = False,
     source_tools: bool = True,
     profile: str = "full",
@@ -93,7 +94,12 @@ def create_server(
     if resolved_profile == "core":
         read_only = True
     resolved_workspace = _resolve_workspace_root(workspace_root)
-    resolved_max_chars = _clamp_max_response_chars(max_response_chars)
+    effective_max_chars = (
+        max_response_chars
+        if max_response_chars is not None
+        else (CORE_DEFAULT_MAX_RESPONSE_CHARS if resolved_profile == "core" else DEFAULT_MAX_RESPONSE_CHARS)
+    )
+    resolved_max_chars = _clamp_max_response_chars(effective_max_chars)
     resolved_db = Path(db_path) if db_path is not None else Path(DEFAULT_DB_PATH)
     registry = LayerRegistry(enabled_packs=layers)
     graph = LayeredKnowledgeGraph(registry=registry, strict_types=strict_types)
@@ -139,6 +145,7 @@ def create_server(
         workspace_root=resolved_workspace,
         max_response_chars=resolved_max_chars,
         read_only=read_only,
+        source_tools=source_tools,
     )
     mcp = MCPServer(
         "kg-mcp",
@@ -388,13 +395,13 @@ def main(argv: list[str] | None = None) -> None:
         resolved_log_full_args = _parse_bool_env(os.environ.get("KG_MCP_LOG_FULL_ARGS"))
     resolved_run_id = os.environ.get("KG_MCP_RUN_ID") or None
 
-    resolved_max_response_chars = (
-        args.max_response_chars
-        if args.max_response_chars is not None
-        else _parse_int_env(
-            os.environ.get("KG_MCP_MAX_RESPONSE_CHARS"), DEFAULT_MAX_RESPONSE_CHARS
-        )
-    )
+    raw_max_env = os.environ.get("KG_MCP_MAX_RESPONSE_CHARS")
+    if args.max_response_chars is not None:
+        resolved_max_response_chars: int | None = args.max_response_chars
+    elif raw_max_env is not None and raw_max_env.strip():
+        resolved_max_response_chars = _parse_int_env(raw_max_env, DEFAULT_MAX_RESPONSE_CHARS)
+    else:
+        resolved_max_response_chars = None
 
     resolved_workspace_root = (
         args.workspace_root

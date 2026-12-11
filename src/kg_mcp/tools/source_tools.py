@@ -56,16 +56,19 @@ def _fit_source(
     if payload_size(payload) <= max_chars:
         return payload
     payload["source_truncated"] = True
+    payload["complete"] = False
     payload["returned_end_line"] = first_line - 1
-    payload["hint"] = ""
+    payload["omitted_lines"] = len(rendered)
 
     def fits(n: int) -> bool:
         payload["source"] = "\n".join(rendered[:n])
         payload["returned_end_line"] = first_line + n - 1
-        payload["hint"] = (
-            f"Source truncated after line {first_line + n - 1} to fit the response limit; "
-            f"read on with file_path and start_line={first_line + n}."
-        )
+        payload["omitted_lines"] = len(rendered) - n
+        if "file" in payload:
+            payload["next_call"] = {
+                "tool": "kg_read_symbol",
+                "args": {"file_path": payload["file"], "start_line": first_line + n},
+            }
         return payload_size(payload) <= max_chars
 
     lo, hi = 0, len(rendered) - 1
@@ -255,17 +258,17 @@ def _symbol_result(
         pool = scope_entries if scope_entries is not None else reader.all_entries(candidates or [])
         suggestions = suggest_names(symbol, pool)
         payload = {**base, "mode": "symbol", "found": False, "symbol": symbol, "total_matches": 0}
-        if match == "exact":
-            hint = f"No exact definition named '{symbol}'."
-            if suggestions:
-                hint += " Similar: pass one of 'suggestions' or match='substring'."
-            else:
-                hint += " Try match='substring'."
-        else:
-            hint = f"No definition contains '{symbol}'."
-        payload["hint"] = hint
         if suggestions:
             payload["suggestions"] = suggestions
+            nc_args: dict[str, Any] = {"symbol": suggestions[0]}
+            if "file" in base:
+                nc_args["file_path"] = base["file"]
+            payload["next_call"] = {"tool": "kg_read_symbol", "args": nc_args}
+        elif match == "exact":
+            nc_args = {"symbol": symbol, "match": "substring"}
+            if "file" in base:
+                nc_args["file_path"] = base["file"]
+            payload["next_call"] = {"tool": "kg_read_symbol", "args": nc_args}
         return payload
 
     if len(matches) > 1:
@@ -276,16 +279,18 @@ def _symbol_result(
             item = entry.summary()
             item["in_graph"] = entry.file in present
             listed.append(item)
+        first = listed[0]
         return {
             **base,
             "mode": "symbol",
             "found": True,
             "total_matches": len(matches),
             "matches": listed,
-            "hint": (
-                f"{len(matches)} definitions match; pass file_path or a qualified name such as "
-                f"'Class.method' to read one."
-            ),
+            "complete": len(listed) == len(matches),
+            "next_call": {
+                "tool": "kg_read_symbol",
+                "args": {"symbol": first["qualified_name"], "file_path": first["file"]},
+            },
         }
 
     entry = matches[0]

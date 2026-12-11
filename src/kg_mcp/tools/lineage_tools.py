@@ -50,6 +50,7 @@ def _resolve_lineage_node(
     ctx: ToolContext,
     node_id: str,
     expected_type: NodeType,
+    tool_name: str,
 ) -> tuple[str, str | None]:
     resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
     node = ctx.graph.get_node(resolved_id)
@@ -58,37 +59,41 @@ def _resolve_lineage_node(
         if expected_type == NodeType.FILE:
             if node.type == NodeType.CLASS:
                 file_hint = _class_file_hint(ctx, resolved_id)
-                file_msg = (
-                    f" or call kg_importers/kg_imports on its file '{file_hint}'"
+                next_call = (
+                    {"tool": tool_name, "args": {"node_id": file_hint}}
                     if file_hint
-                    else ""
+                    else {
+                        "tool": "kg_subclasses" if tool_name == "kg_importers" else "kg_bases",
+                        "args": {"node_id": resolved_id},
+                    }
                 )
                 raise GraphValidationError(
-                    f"'{resolved_id}' is a class, not a file. "
-                    f"Use kg_subclasses/kg_bases for classes{file_msg}."
+                    f"'{resolved_id}' is a class, not a file.",
+                    next_call=next_call,
                 )
             raise GraphValidationError(
-                f"'{resolved_id}' has type '{node.type.value}', expected 'file'. "
-                "Use kg_subclasses/kg_bases for classes or kg_get_node for other nodes."
+                f"'{resolved_id}' has type '{node.type.value}', expected 'file'.",
+                next_call={"tool": "kg_get_node", "args": {"node_id": resolved_id}},
             )
 
         # expected_type == NodeType.CLASS
         if node.type == NodeType.FILE:
             classes = _file_classes(ctx, resolved_id)
             if classes:
-                shown = ", ".join(classes[:10])
                 raise GraphValidationError(
-                    f"'{resolved_id}' is a file, not a class. "
-                    f"Use kg_importers/kg_imports for files, or call kg_subclasses/kg_bases "
-                    f"on one of its classes: [{shown}]."
+                    f"'{resolved_id}' is a file, not a class. Classes in file: [{', '.join(classes[:10])}].",
+                    next_call={"tool": tool_name, "args": {"node_id": classes[0]}},
                 )
             raise GraphValidationError(
-                f"'{resolved_id}' is a file with no classes, not a class. "
-                "Use kg_importers/kg_imports for files."
+                f"'{resolved_id}' is a file with no classes, not a class.",
+                next_call={
+                    "tool": "kg_importers" if tool_name == "kg_subclasses" else "kg_imports",
+                    "args": {"node_id": resolved_id},
+                },
             )
         raise GraphValidationError(
-            f"'{resolved_id}' has type '{node.type.value}', expected 'class'. "
-            "Use kg_importers/kg_imports for files or kg_get_node for other nodes."
+            f"'{resolved_id}' has type '{node.type.value}', expected 'class'.",
+            next_call={"tool": "kg_get_node", "args": {"node_id": resolved_id}},
         )
     return resolved_id, resolved_from
 
@@ -113,8 +118,14 @@ def _run_lineage_query(
     if (node_id is None) == (node_ids is None):
         raise GraphValidationError("Pass either node_id or node_ids (not both).")
 
+    tool_name = (
+        ("kg_importers" if kind == "ancestors" else "kg_imports")
+        if expected_type == NodeType.FILE
+        else ("kg_subclasses" if kind == "ancestors" else "kg_bases")
+    )
+
     if node_id is not None:
-        resolved_id, resolved_from = _resolve_lineage_node(ctx, node_id, expected_type)
+        resolved_id, resolved_from = _resolve_lineage_node(ctx, node_id, expected_type, tool_name)
         lineage = ctx.graph.get_lineage_by_depth(
             resolved_id, relation, kind, include_cycle_fallback=True
         )
@@ -147,6 +158,16 @@ def _run_lineage_query(
             payload["via_cycle_fallback"] = via_fb
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
+        if payload["count"] == 0:
+            opp_dir: Literal["in", "out"] = "out" if kind == "ancestors" else "in"
+            if ctx.graph._adjacency(relation, opp_dir, True).get(resolved_id):
+                opp_tool = {
+                    ("depends_on", "out"): "kg_imports",
+                    ("depends_on", "in"): "kg_importers",
+                    ("inherits_from", "out"): "kg_bases",
+                    ("inherits_from", "in"): "kg_subclasses",
+                }[(relation, opp_dir)]
+                payload["next_call"] = {"tool": opp_tool, "args": {"node_id": resolved_id}}
         return payload
 
     assert node_ids is not None
@@ -158,7 +179,7 @@ def _run_lineage_query(
 
     for raw_id in unique_raw:
         try:
-            resolved_id, resolved_from = _resolve_lineage_node(ctx, raw_id, expected_type)
+            resolved_id, resolved_from = _resolve_lineage_node(ctx, raw_id, expected_type, tool_name)
             lineage = ctx.graph.get_lineage_by_depth(
                 resolved_id, relation, kind, include_cycle_fallback=True
             )

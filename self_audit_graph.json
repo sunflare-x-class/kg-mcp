@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-11T04:41:24.261376+00:00",
+  "saved_at": "2026-12-11T04:42:57.219790+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -951,6 +951,14 @@
       "id": "tests/test_v036_rank.py",
       "type": "file",
       "description": "v0.3.6-a: kg_rank parity with engine degree queries, scope, cycle edges, ties.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v036_s1_s2_s3.py",
+      "type": "file",
+      "description": "v0.3.6-d: S1 compact responses, S2 executable next_call hints, S3 function requests.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2442,6 +2450,22 @@
       }
     },
     {
+      "source": "tests/test_v036_s1_s2_s3.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_s1_s2_s3.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v036_search_slim.py",
       "target": "src/kg_mcp/server.py",
       "relation": "depends_on",
@@ -3699,6 +3723,14 @@
     },
     {
       "source": "tests/test_v036_rank.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v036_s1_s2_s3.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

@@ -143,6 +143,10 @@ class LayerPack(BaseModel):
 class KGError(Exception):
     """Base exception for all knowledge graph errors."""
 
+    def __init__(self, message: str = "", *, next_call: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.next_call = next_call
+
 
 class InternalToolError(KGError):
     """Typing marker for unexpected (non-KGError) tool failures.

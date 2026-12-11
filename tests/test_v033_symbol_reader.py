@@ -195,7 +195,10 @@ def test_multi_and_zero_matches(repo: Any) -> None:
     assert "source" not in multi
     assert [m["file"] for m in multi["matches"]] == ["pkg/mod.py", "pkg/other.py"]
     assert all(m["in_graph"] for m in multi["matches"])
-    assert "file_path" in multi["hint"] and "Class.method" in multi["hint"]
+    assert multi["next_call"] == {
+        "tool": "kg_read_symbol",
+        "args": {"symbol": "top", "file_path": "pkg/mod.py"},
+    }
     capped = _read(mcp, symbol="method", max_matches=1)
     assert capped["total_matches"] == 2 and len(capped["matches"]) == 1
     picked = _read(mcp, symbol="top", file_path="pkg/other.py")
@@ -204,7 +207,7 @@ def test_multi_and_zero_matches(repo: Any) -> None:
     miss = _read(mcp, symbol="metho")
     assert miss["found"] is False and miss["total_matches"] == 0
     assert "pkg/mod.py:Outer.method" in miss["suggestions"]
-    assert "match='substring'" in miss["hint"]
+    assert miss["next_call"]["tool"] == "kg_read_symbol"
     sub = _read(mcp, symbol="metho", match="substring")
     assert sub["total_matches"] == 3  # Outer.Inner.method, Outer.method, Outer.amethod
     nothing = _read(mcp, symbol="zzzqqq")
@@ -306,7 +309,12 @@ def test_huge_body_truncated_on_line_boundaries(tmp_path: Path) -> None:
     assert rendered[-1] == f"{res['returned_end_line']}\t" + split_lines(
         (root / "huge.py").read_text()
     )[res["returned_end_line"] - 1]
-    assert f"start_line={res['returned_end_line'] + 1}" in res["hint"]
+    assert res["complete"] is False
+    assert res["omitted_lines"] == 602 - res["returned_end_line"]
+    assert res["next_call"] == {
+        "tool": "kg_read_symbol",
+        "args": {"file_path": "huge.py", "start_line": res["returned_end_line"] + 1},
+    }
     assert len(json.dumps(res, ensure_ascii=False, separators=(",", ":"))) <= 4_000
 
 
