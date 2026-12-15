@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T09:23:09.553524+00:00",
+  "saved_at": "2026-12-15T09:33:57.772412+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -2764,6 +2764,14 @@
     {
       "source": "tests/test_v041_missing_edges.py",
       "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_no_dead_ends.py",
+      "target": "src/kg_mcp/tools/_budget.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"

@@ -25,6 +25,7 @@ from kg_mcp.tools import (
     NodeIdParam,
     PrefixParam,
     ToolContext,
+    _input_corrections,
     _record_correction,
     forgiving_int,
     guarded_tool,
@@ -54,7 +55,13 @@ def _graph_view(ctx: ToolContext, file_ids: list[str]) -> tuple[list[str], set[s
 def _fit_source(
     payload: dict[str, Any], rendered: list[str], first_line: int, max_chars: int
 ) -> dict[str, Any]:
-    """Cut payload['source'] on whole-line boundaries so the payload fits max_chars."""
+    """Cut payload['source'] on whole-line boundaries so the payload fits max_chars.
+
+    Everything else must be in the payload already, the corrections ``guarded_tool`` reports
+    included: added later, they would push a body cut to the limit over it.
+    """
+    if corrections := _input_corrections.get():
+        payload["input_corrections"] = list(dict.fromkeys(corrections))
     payload["source"] = "\n".join(rendered)
     if payload_size(payload) <= max_chars:
         return payload
@@ -247,17 +254,14 @@ def read_symbol(
     if not scan.matches:  # no function/class: module constants and class attributes
         scan = reader.scan(candidates, predicate, substring_prefilter=symbol, attrs=True)
     base = {"ok": True}
-    extra: dict[str, Any] = {}
     if scan.files_unparsable:
-        extra["files_unparsable"] = scan.files_unparsable
+        base["files_unparsable"] = scan.files_unparsable
     if scan.files_too_large:
-        extra["files_too_large"] = scan.files_too_large
-    result = _symbol_result(
+        base["files_too_large"] = scan.files_too_large
+    return _symbol_result(
         ctx, reader, symbol, match, scan.matches, None, base, include_line_numbers, max_matches,
         candidates=candidates,
     )
-    result.update(extra)
-    return result
 
 
 def _reexport_result(

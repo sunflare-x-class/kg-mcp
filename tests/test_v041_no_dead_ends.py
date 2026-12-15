@@ -17,8 +17,9 @@ import pytest
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from kg_mcp.tools._budget import payload_size
 from kg_mcp.workspace import normalize_scope_argument
-from tests._v040_helpers import call, payload_of, server, write_tree
+from tests._v040_helpers import call, follow, payload_of, server, write_tree
 
 FILES = {
     "pkg/__init__.py": "",
@@ -151,6 +152,28 @@ def test_symbol_with_lines_returns_the_symbol(root: Path) -> None:
             assert "input_corrections" not in res
 
     _in_session(root, body)
+
+
+def test_long_symbol_leaves_room_for_the_notes(tmp_path: Path) -> None:
+    """A body cut to the response limit must still fit once corrections and scan notes are added."""
+    body = "".join(f"    attribute_{i:04} = {i}\n" for i in range(600))
+    write_tree(tmp_path, {"pkg/big.py": f"class Big:\n{body}", "pkg/bad.py": "class Big(:\n"})
+    mcp, ctx = server(tmp_path, max_response_chars=4_000)
+    for nid in ("pkg/big.py", "pkg/bad.py"):
+        ctx.graph.add_node(nid, "file")
+    for args in (
+        {"start_line": 2, "end_line": 3},
+        {"file_path": "pkg/big.py", "start_line": 2},
+        {"within": "pkg"},
+        {"within": str(tmp_path)},
+    ):
+        res = call(mcp, "kg_read_symbol", {"symbol": "Big", **args})
+        assert res["ok"] is True and res["input_corrections"], (args, res)
+        assert res["source_truncated"] is True and "attribute_0000" in res["source"]
+        assert payload_size(res) <= 4_000
+        follow(mcp, res)
+    scanned = call(mcp, "kg_read_symbol", {"symbol": "Big"})
+    assert scanned["files_unparsable"] == 1 and payload_size(scanned) <= 4_000
 
 
 def test_correction_survives_telemetry_and_paging(tmp_path: Path) -> None:
