@@ -550,9 +550,11 @@ def _strip_schema_titles(schema: Any) -> None:
                 _strip_schema_titles(value)
 
 
-#: Set to ``array`` to publish optional parameters as ``"type": [T, "null"]`` (default: ``anyOf``).
+#: Set to ``array`` to publish optional parameters as ``"type": [T, "null"]`` (default: plain ``T``).
 SCHEMA_NULLABLE_ENV = "KG_MCP_SCHEMA_NULLABLE"
-_LENGTH_KEYWORDS = ("maxLength", "minLength")
+#: ``minLength`` is published on purpose: without it, DeepSeek via Sail Research writes arguments in
+#: alphabetical order and loses those that sort earlier (Bench-0, tool_description_bench).
+_UNPUBLISHED_KEYWORDS = ("maxLength", "minItems")
 
 
 def _subschemas(schema: dict[str, Any]) -> list[dict[str, Any]]:
@@ -575,9 +577,10 @@ def _compact_input_schema(schema: Any, *, nullable_array: bool = False) -> None:
     """Drop redundant input-schema keywords in place; runtime validation is unaffected.
 
     * ``"default": null`` on properties that are not required (absent already means optional);
-    * ``maxLength`` / ``minLength`` (still enforced by the pydantic argument model);
-    * with ``nullable_array``, ``anyOf: [T, null]`` becomes ``type: [T, "null"]`` when ``T`` is a
-      plain single-type schema.
+    * ``maxLength`` / ``minItems`` (still enforced by the pydantic argument model);
+    * ``anyOf: [T, null]`` becomes plain ``T`` when ``T`` is a single-type schema: the parameter is
+      optional because it is not in ``required``, and an explicit ``null`` is still accepted. With
+      ``nullable_array`` it becomes ``type: [T, "null"]`` instead.
     """
     if not isinstance(schema, dict):
         return
@@ -592,24 +595,25 @@ def _compact_input_schema(schema: Any, *, nullable_array: bool = False) -> None:
                 and prop["default"] is None
             ):
                 del prop["default"]
-    for key in _LENGTH_KEYWORDS:
+    for key in _UNPUBLISHED_KEYWORDS:
         if isinstance(schema.get(key), int):
             del schema[key]
     for child in _subschemas(schema):
         _compact_input_schema(child, nullable_array=nullable_array)
-    if nullable_array:
-        null = {"type": "null"}
-        branches = schema.get("anyOf")
-        if isinstance(branches, list) and len(branches) == 2 and branches.count(null) == 1:
-            other = branches[0] if branches[1] == null else branches[1]
-            if isinstance(other, dict) and isinstance(other.get("type"), str):
-                rest = {k: v for k, v in schema.items() if k != "anyOf"}
-                schema.clear()
-                schema.update({**other, "type": [other["type"], "null"], **rest})
+    null = {"type": "null"}
+    branches = schema.get("anyOf")
+    if isinstance(branches, list) and len(branches) == 2 and branches.count(null) == 1:
+        other = branches[0] if branches[1] == null else branches[1]
+        if isinstance(other, dict) and isinstance(other.get("type"), str):
+            rest = {k: v for k, v in schema.items() if k != "anyOf"}
+            schema.clear()
+            schema.update({**other, **rest})
+            if nullable_array:
+                schema["type"] = [other["type"], "null"]
 
 
 def compact_tool_schemas(mcp: Any) -> None:
-    """Drop published-schema keywords that carry no semantics for the model.
+    """Drop published-schema keywords that the model does not need.
 
     Removes pydantic's auto-generated titles ("Node Id", "kg_xArguments", ...) everywhere and, on
     input schemas, the keywords listed in ``_compact_input_schema``. Schemas are re-sent to the

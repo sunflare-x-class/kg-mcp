@@ -53,9 +53,9 @@ Environment variables:
 - `--profile core|full` / `KG_MCP_PROFILE`: Select `full` (default, all 24 tools) or `core` (implies `--read-only`, registers 12 core analysis tools: `kg_rank`, `kg_packages`, the 4 lineage tools, `kg_search_nodes`, `kg_get_node`, `kg_analyze_blast_radius`, `kg_find_path`, `kg_topological_sort`, `kg_read_symbol`).
 - `--log-full-args` / `KG_MCP_LOG_FULL_ARGS=1`: Include unredacted tool arguments in telemetry events (benchmark runs only; off by default).
 - `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 23 tools, or 15 with `--read-only`).
-- `KG_MCP_SCHEMA_NULLABLE=array`: Publish optional tool parameters as `"type": [T, "null"]` instead of `anyOf` (smaller schemas; off by default because not every client route accepts type arrays).
+- `KG_MCP_SCHEMA_NULLABLE=array`: Publish optional tool parameters as `"type": [T, "null"]` instead of the plain type `T` (off by default because not every client route accepts type arrays).
 
-On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: one call per question, what edges cover, completeness flags). Published tool schemas omit pydantic titles, `default: null` and string-length bounds to keep the per-turn schema cost low (≈ 17.0k chars default, ≈ 12.8k read-only, ≈ 10.5k core, including instructions).
+On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: one call per question, what edges cover, completeness flags). Published tool schemas omit pydantic titles, `default: null`, the `null` branch of optional parameters, `maxLength` and `minItems` to keep the per-turn schema cost low (≈ 16.2k chars default, ≈ 12.0k read-only, ≈ 9.7k core, including instructions).
 
 ### Agent Skill (`SKILL.md`)
 

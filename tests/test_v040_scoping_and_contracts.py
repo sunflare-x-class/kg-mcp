@@ -19,7 +19,7 @@ from tests._v040_helpers import FB_META, add_files, call, follow, server
 LINEAGE_TOOLS = ("kg_importers", "kg_imports", "kg_subclasses", "kg_bases")
 
 #: sha256[:16] of the published ``core`` input schemas; update deliberately with the tool surface.
-CORE_SCHEMA_HASH = "a96530fefebf14cb"
+CORE_SCHEMA_HASH = "95f597799d70376c"
 
 
 @pytest.fixture()
@@ -349,20 +349,16 @@ def test_published_schemas_are_compact_and_validation_is_unchanged(
         schema = info.parameters
         required = set(schema.get("required", ()))
         for node in _walk(schema):
-            assert "maxLength" not in node and "minLength" not in node, info.name
+            assert "maxLength" not in node and "minItems" not in node, info.name
             assert not ("default" in node and node["default"] is None), info.name
-            if nullable == "array":
-                assert {"type": "null"} not in node.get("anyOf", []), info.name
+            assert {"type": "null"} not in node.get("anyOf", []), info.name
+            assert nullable == "array" or not isinstance(node.get("type"), list), info.name
         model = info.fn_metadata.arg_model
         filler = {name: _minimal(schema["properties"][name]) for name in required}
         assert model.model_validate(filler) is not None
         for name, prop in schema["properties"].items():
-            types = prop.get("type")
-            accepts_null = {"type": "null"} in prop.get("anyOf", []) or (
-                isinstance(types, list) and "null" in types
-            )
-            if name in required or not accepts_null:
-                continue
+            if name in required or model.model_fields[name].default is not None:
+                continue  # optional parameters without a published default accept null
             assert getattr(model.model_validate({**filler, name: None}), name) is None
             optional_checked += 1
     assert optional_checked >= 30
@@ -370,6 +366,14 @@ def test_published_schemas_are_compact_and_validation_is_unchanged(
 
 def _minimal(prop: dict[str, Any]) -> Any:
     return {"string": "x", "integer": 1, "boolean": True, "array": [], "object": {}}[prop["type"]]
+
+
+def test_min_length_is_published_wherever_it_is_enforced(tmp_path: Path) -> None:
+    """Do not strip it again without a replay on the benchmark route: arguments get lost (Bench-0)."""
+    mcp, _ctx = server(tmp_path)
+    for info in mcp._tool_manager.list_tools():
+        enforced = json.dumps(info.fn_metadata.arg_model.model_json_schema()).count('"minLength"')
+        assert json.dumps(info.parameters).count('"minLength"') == enforced, info.name
 
 
 def test_compaction_keeps_parameters_named_like_keywords() -> None:
@@ -388,7 +392,7 @@ def test_compaction_keeps_parameters_named_like_keywords() -> None:
         "properties": {
             "maxLength": {"type": "integer"},
             "kept": {"type": "string", "default": None},
-            "tags": {"type": ["array", "null"], "items": {"type": "string"}},
+            "tags": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
         },
         "required": ["kept"],
         "type": "object",
@@ -398,14 +402,14 @@ def test_compaction_keeps_parameters_named_like_keywords() -> None:
 def test_nullable_array_is_opt_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(SCHEMA_NULLABLE_ENV, raising=False)
     default_mcp, _ = server(tmp_path, profile="core")
-    assert any(
-        "anyOf" in node
+    assert not any(
+        "anyOf" in node or isinstance(node.get("type"), list)
         for info in default_mcp._tool_manager.list_tools()
         for node in _walk(info.parameters)
     )
     monkeypatch.setenv(SCHEMA_NULLABLE_ENV, "array")
     array_mcp, ctx = server(tmp_path, profile="core")
-    assert schema_chars(array_mcp) < schema_chars(default_mcp)
+    assert schema_chars(array_mcp) > schema_chars(default_mcp)
     ctx.graph.add_node("pkg/a.py", "file")
     res = call(array_mcp, "kg_importers", {"node_id": "pkg/a.py", "within": None})
     assert res["ok"] is True and "within" not in res
