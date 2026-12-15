@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import os
+import posixpath
+import re
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
-from kg_mcp.limits import MAX_SOURCE_FILE_BYTES
+from kg_mcp.limits import MAX_NODE_ID_CHARS, MAX_SOURCE_FILE_BYTES
 from kg_mcp.models import SCOPE_PYTHON_ONLY, GraphValidationError, WorkspaceViolationError
 
 
@@ -69,4 +72,34 @@ def resolve_file_in_workspace(
     return resolved
 
 
-__all__ = ["resolve_file_in_workspace", "resolve_in_workspace"]
+def normalize_scope_argument(value: str, workspace_root: Path) -> tuple[str | None, str | None]:
+    """Make a raw ``within`` argument relative to the workspace; returns ``(scope, correction)``.
+
+    An empty value, ``"."``, ``"./"`` and the workspace root itself mean the whole project: the
+    scope is ``None``. An absolute path inside the workspace becomes relative. Anything else,
+    absolute paths outside the workspace included, is returned unchanged, so that a scope that
+    matches nothing is still an error.
+    """
+    if len(value) > MAX_NODE_ID_CHARS:
+        return value, None
+    raw = re.sub(r"/+", "/", value.strip(" \t\r\n").replace("\\", "/"))
+    if posixpath.normpath(raw or ".") == ".":
+        return None, f"within {value!r} → no scope (whole project)"
+    if not (raw.startswith("/") or Path(raw).is_absolute()):
+        return value, None
+    root = workspace_root.as_posix()
+    paths = [posixpath.normpath(raw)]
+    try:  # the same place reached through a symlink (the workspace root is stored resolved)
+        paths.append(Path(os.path.realpath(raw)).as_posix())
+    except (OSError, ValueError):
+        pass
+    for path in paths:
+        if path == root:
+            return None, f"within {value!r} → no scope (it is the workspace root: whole project)"
+        if path.startswith(f"{root.rstrip('/')}/"):
+            relative = path[len(root.rstrip("/")) + 1 :] + ("/" if raw.endswith("/") else "")
+            return relative, f"within {value!r} → {relative!r} (relative to the workspace root)"
+    return value, None
+
+
+__all__ = ["normalize_scope_argument", "resolve_file_in_workspace", "resolve_in_workspace"]

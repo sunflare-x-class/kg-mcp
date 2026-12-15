@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T06:26:53.218344+00:00",
+  "saved_at": "2026-12-15T09:13:41.097911+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -708,6 +708,14 @@
       }
     },
     {
+      "id": "tests/conftest.py",
+      "type": "file",
+      "description": "Every test, and every server a test starts, runs this checkout's ``src/``.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_ast_ownership.py",
       "type": "file",
       "description": "Regression tests for v0.3.1-d: AST-sync ownership, tombstones, relinking, and confinement.",
@@ -999,6 +1007,14 @@
       "id": "tests/test_v040_symbol_and_scope.py",
       "type": "file",
       "description": "v0.4.0-c: kg_read_symbol constants/attributes/re-exports, substring pre-filter, scope_boundary.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v041_no_dead_ends.py",
+      "type": "file",
+      "description": "v0.4.1-b: scope values that mean \"everything\", and symbol plus line numbers, are answered.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1522,6 +1538,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/_budget.py",
       "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
@@ -1740,6 +1764,14 @@
     {
       "source": "tests/_v040_helpers.py",
       "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/conftest.py",
+      "target": "src/kg_mcp/__init__.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -2683,6 +2715,22 @@
     },
     {
       "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_no_dead_ends.py",
+      "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_no_dead_ends.py",
       "target": "tests/_v040_helpers.py",
       "relation": "depends_on",
       "metadata": {
@@ -3778,6 +3826,14 @@
       }
     },
     {
+      "source": "tests/conftest.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_ast_ownership.py",
       "target": "tests",
       "relation": "part_of",
@@ -4067,6 +4123,14 @@
     },
     {
       "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_no_dead_ends.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

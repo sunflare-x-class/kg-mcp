@@ -52,6 +52,7 @@ from kg_mcp.telemetry import (
     extract_tool_metrics,
     extract_tool_summary,
 )
+from kg_mcp.workspace import normalize_scope_argument
 
 _tool_call_logged: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "_tool_call_logged", default=False
@@ -65,6 +66,9 @@ _RELATION_ALIASES: dict[str, str] = {
     "extends": "inherits_from",
     "imports": "depends_on",
 }
+
+#: Scope parameters normalised before validation (``id_prefix`` is the pre-v0.4.0 name).
+_SCOPE_PARAMS = ("within", "id_prefix")
 
 _MUTATING_TOOLS: frozenset[str] = frozenset(
     {
@@ -754,6 +758,18 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
         if isinstance(call_args, dict) and tool_info is not None:
             props = (getattr(tool_info, "parameters", None) or {}).get("properties", {})
             if isinstance(props, dict):
+                # Here, not in the tools: the argument model rejects "" before a tool runs.
+                for key in _SCOPE_PARAMS:
+                    if key not in props or not isinstance(call_args.get(key), str):
+                        continue
+                    scope, correction = normalize_scope_argument(
+                        call_args[key], ctx.workspace_root
+                    )
+                    if correction is not None:
+                        call_args = {**call_args, key: scope}
+                        if scope is None:
+                            del call_args[key]
+                        corr_buf.append(correction)
                 accepted = set(props)
                 unknown = sorted(k for k in call_args if k not in accepted)
                 if unknown:

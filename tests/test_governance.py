@@ -103,11 +103,9 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     assert _prop(tools["kg_export_context"], "max_nodes")["maximum"] == 200
     assert _prop(tools["kg_upsert_batch"], "nodes")["maxItems"] == 5000
     assert _prop(tools["kg_upsert_batch"], "edges")["maxItems"] == 20000
-    # Length bounds are enforced by the argument models but no longer published (v0.4.0-a).
+    # Length bounds are enforced by the argument models; maxLength is not published (v0.4.0-a).
     for tool, args, field in (
-        ("kg_search_nodes", {"within": ""}, "within"),
         ("kg_search_nodes", {"within": "x" * 513}, "within"),
-        ("kg_analyze_blast_radius", {"node_id": "a.py", "within": ""}, "within"),
         ("kg_analyze_blast_radius", {"node_id": "a.py", "within": "x" * 513}, "within"),
         ("kg_add_node", {"node_id": "x" * 513, "node_type": "file"}, "node_id"),
         ("kg_add_node", {"node_id": "a", "node_type": "file", "description": "x" * 8001}, "description"),

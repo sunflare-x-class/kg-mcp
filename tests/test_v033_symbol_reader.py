@@ -236,7 +236,6 @@ def test_outline_and_line_range(repo: Any) -> None:
         ({"file_path": "pkg/mod.py", "start_line": 5, "end_line": 4}, "end_line"),
         ({"file_path": "pkg/mod.py", "start_line": 1, "end_line": 201}, "limit is 200"),
         ({"file_path": "pkg/mod.py", "start_line": 999}, "beyond the end"),
-        ({"symbol": "top", "start_line": 1}, "do not combine"),
         ({}, "Pass symbol and/or file_path"),
     ):
         res = _read(mcp, **args)

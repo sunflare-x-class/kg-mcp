@@ -790,11 +790,8 @@ def test_v032_live_stdio_end_to_end_and_frozen_tool_count(tmp_path: Path) -> Non
                     {"node_id": "pkg/b.py", "max_hops": 0},
                 )
                 assert bad_hops.is_error is True
-                bad_prefix = await session.call_tool(
-                    "kg_search_nodes",
-                    {"within": ""},
-                )
-                assert bad_prefix.is_error is True
+                bad_node_id = await session.call_tool("kg_get_node", {"node_id": ""})
+                assert bad_node_id.is_error is True
 
     asyncio.run(_run())
 
@@ -806,6 +803,6 @@ def test_v032_in_process_schema_bounds(tmp_path: Path) -> None:
         with pytest.raises(ToolError, match="max_hops"):
             await mcp.call_tool("kg_analyze_blast_radius", {"node_id": "a.py", "max_hops": 0})
         with pytest.raises(ToolError, match="within"):
-            await mcp.call_tool("kg_search_nodes", {"within": ""})
+            await mcp.call_tool("kg_search_nodes", {"within": "x" * 513})
 
     asyncio.run(_run())

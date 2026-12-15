@@ -25,6 +25,7 @@ from kg_mcp.tools import (
     NodeIdParam,
     PrefixParam,
     ToolContext,
+    _record_correction,
     forgiving_int,
     guarded_tool,
     instrument_tool,
@@ -162,9 +163,12 @@ def read_symbol(
             )
         file_path, symbol = symbol, None
     if symbol and (start_line is not None or end_line is not None):
-        raise GraphValidationError(
-            "start_line/end_line select a line range of file_path; do not combine with symbol."
+        # The whole definition answers the question; an error here only costs the model a turn.
+        _record_correction(
+            "start_line/end_line ignored: symbol returns the whole definition "
+            "(for a line range pass file_path without symbol)"
         )
+        start_line = end_line = None
 
     reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
     # Checked against the files actually scanned below: they may come from disk, not the graph.
