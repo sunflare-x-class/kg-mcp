@@ -167,7 +167,10 @@ def read_symbol(
         )
 
     reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
-    norm_prefix = resolve_within(ctx, within if within is not None else id_prefix)
+    # Checked against the files actually scanned below: they may come from disk, not the graph.
+    norm_prefix = resolve_within(
+        ctx, within if within is not None else id_prefix, must_exist=False
+    )
 
     if file_path:
         fid = normalize_file_id(file_path)
@@ -230,6 +233,8 @@ def read_symbol(
     assert symbol is not None
     active, _present = _graph_view(ctx, [])
     candidates = reader.candidate_files(active, norm_prefix)
+    if norm_prefix is not None and not candidates:
+        raise ctx.graph.scope_error(norm_prefix)
     predicate = symbol_matcher(symbol, match)
     if match == "exact":
         scan = reader.scan(candidates, predicate, prefilter_name=symbol.rsplit(".", 1)[-1])
@@ -282,15 +287,17 @@ def _reexport_result(
                 max_matches, extra=notes,
             )
         module = found.modules[0]
-        next_call = (
-            {"tool": "kg_search_nodes", "args": {"node_type": "file", "within": module}}
-            if module.endswith("/")
-            else {"tool": "kg_read_symbol", "args": {"file_path": module}}
-        )
-        return {
+        payload: dict[str, Any] = {
             "ok": True, "mode": "symbol", "found": True, "symbol": symbol, "kind": "module",
-            "file": module, **notes, "next_call": next_call,
+            "file": module, **notes,
         }
+        if not module.endswith("/"):
+            payload["next_call"] = {"tool": "kg_read_symbol", "args": {"file_path": module}}
+        elif ctx.graph.has_scope(module):  # a directory on disk may not be synced yet
+            payload["next_call"] = {
+                "tool": "kg_search_nodes", "args": {"node_type": "file", "within": module},
+            }
+        return payload
 
     if found.targets():  # several possible definitions: list them all, never pick one
         listed = [

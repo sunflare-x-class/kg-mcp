@@ -268,4 +268,5 @@ def test_tool_defaults_treat_unpublished_defaults_as_null(tmp_path: Path) -> Non
     defaults = render_reports.Context({}, tmp_path).tool_defaults()
     node = defaults["kg_get_node"]
     assert node["edge_limit"] == 20 and node["relations"] is None
+    assert "node_id" not in node and "node_ids" not in node  # the target is not an override
     assert "by" not in defaults["kg_rank"] and defaults["kg_rank"]["within"] is None

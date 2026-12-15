@@ -41,6 +41,7 @@ from kg_mcp.models import (
     KGError,
     NodeNotFoundError,
     PersistenceError,
+    ScopeNotFoundError,
 )
 from kg_mcp.storage import GraphStorage
 from kg_mcp.symbol_reader import SymbolIndexCache
@@ -232,13 +233,21 @@ ForgivingSubsetNodesParam = (
 )
 
 
-def resolve_within(ctx: ToolContext, within: str | None) -> str | None:
-    """Normalize a ``within`` prefix; a directory named without '/' is corrected and reported."""
+def resolve_within(
+    ctx: ToolContext, within: str | None, *, must_exist: bool = True
+) -> str | None:
+    """Normalize a ``within`` prefix; a directory named without '/' is corrected and reported.
+
+    A prefix that matches no node raises ``ScopeNotFoundError``: "0 results, complete" for a
+    mistyped directory is a wrong answer that looks right.
+    """
     if within is None:
         return None
     prefix, correction = ctx.graph.normalize_within(within)
     if correction is not None:
         _record_correction(correction)
+    if must_exist:
+        ctx.graph.require_scope(prefix)
     return prefix
 
 
@@ -457,6 +466,11 @@ def guarded_tool(
                 return result
             except KGError as exc:
                 payload = format_error(exc)
+                if isinstance(exc, ScopeNotFoundError) and exc.suggested_within is not None:
+                    payload["next_call"] = {
+                        "tool": tool_name,
+                        "args": {**explicit_args(args, kwargs), "within": exc.suggested_within},
+                    }
             except Exception as exc:  # noqa: BLE001
                 logger.exception("kg-mcp tool %s raised an unexpected exception", fn.__name__)
                 payload = {

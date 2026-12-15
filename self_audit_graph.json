@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T05:30:51.833950+00:00",
+  "saved_at": "2026-12-15T06:26:53.218344+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -383,6 +383,14 @@
       "id": "src/kg_mcp/models.py:ResponseTooLargeError",
       "type": "class",
       "description": "Raised when a tool response cannot be brought within the configured size budget.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/models.py:ScopeNotFoundError",
+      "type": "class",
+      "description": "Raised when no node lies under a ``within`` prefix (an empty answer would look real).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -3070,6 +3078,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/models.py:ScopeNotFoundError",
+      "target": "src/kg_mcp/models.py:NodeNotFoundError",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/models.py:WorkspaceViolationError",
       "target": "src/kg_mcp/models.py:KGError",
       "relation": "inherits_from",
@@ -3443,6 +3459,14 @@
     },
     {
       "source": "src/kg_mcp/models.py:ResponseTooLargeError",
+      "target": "src/kg_mcp/models.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/models.py:ScopeNotFoundError",
       "target": "src/kg_mcp/models.py",
       "relation": "part_of",
       "metadata": {

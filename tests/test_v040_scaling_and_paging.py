@@ -169,10 +169,10 @@ def test_rank_pages_cover_everything_once(hub: Any) -> None:
     expected = ctx.graph.rank_nodes("importers", at_least=1, top=10_000)
     assert seen == [row["id"] for row in expected["results"]] and len(seen) == 401
 
+    # A finished top-K answer does not invite further calls; offset still works when asked for.
     first = call(mcp, "kg_rank", {"by": "importers"})
-    assert first["complete"] is True and first["has_more"] is True
-    assert first["next_call"] == {"tool": "kg_rank", "args": {"by": "importers", "offset": 10}}
-    second = follow(mcp, first)
+    assert first["complete"] is True and first["has_more"] is True and "next_call" not in first
+    second = call(mcp, "kg_rank", {"by": "importers", "offset": 10})
     assert second["offset"] == 10
     assert [*first["results"], *second["results"]] == expected["results"][:20]
 
@@ -189,11 +189,38 @@ def test_trimmed_top_k_resumes_within_the_requested_k(hub: Any, tmp_path: Path) 
         res = follow(mcp, res)
         rows += res["results"]
     assert rows == ctx.graph.rank_nodes("imports", top=120)["results"]
+    assert res["complete"] is True and "next_call" not in res  # stops at K
+
+
+def test_trimmed_set_pages_keep_their_size(tmp_path: Path) -> None:
+    """A trimmed at_least page must not shrink the pages after it to its leftover."""
+    mcp, ctx = server(tmp_path, max_response_chars=4_000)
+    add_files(ctx.graph, [(f"pkg/{'x' * 40}{i:03d}.py", "pkg/hub.py") for i in range(600)])
+    args = {"by": "imports", "at_least": 1, "top": 60}
+    kept = len(call(mcp, "kg_rank", args)["results"])
+    assert kept < 60
+    seen, calls = _walk(mcp, "kg_rank", args, "results")
+    assert len(seen) == len(set(seen)) == 600 and calls <= 600 // kept + 2
+
+
+def test_package_keys_match_their_scope(tmp_path: Path) -> None:
+    """A counts_by_package key ending in '/' equals the count of the same query scoped to it."""
+    mcp, ctx = server(tmp_path)
+    files = [f"tests/t{i}.py" for i in range(20)] + [f"tests/ui/t{i}.py" for i in range(9)]
+    files += [f"docs/d{i}.py" for i in range(5)]
+    add_files(ctx.graph, [(fid, "src/app/hub.py") for fid in files])
+    args = {"node_id": "src/app/hub.py", "transitive": True}
+    counts = call(mcp, "kg_importers", args)["counts_by_package"]
+    assert counts == {"tests/*": 20, "tests/ui/": 9, "docs/": 5}
+    for key in ("tests/ui/", "docs/"):
+        assert call(mcp, "kg_importers", {**args, "within": key})["count"] == counts[key]
 
 
 def test_next_call_carries_the_corrected_scope(hub: Any) -> None:
     mcp, _ctx = hub
-    first = call(mcp, "kg_rank", {"by": "importers", "within": "src/app", "top": 2})
+    first = call(
+        mcp, "kg_rank", {"by": "importers", "within": "src/app", "at_least": 0, "top": 2}
+    )
     assert first["input_corrections"]
     assert first["next_call"]["args"]["within"] == "src/app/"
     assert "input_corrections" not in follow(mcp, first)
@@ -320,7 +347,7 @@ def test_next_call_is_included_in_the_budget(hub: Any) -> None:
     mcp, _ctx = hub
     for tool, args in (
         ("kg_search_nodes", {"node_type": "file", "limit": 200}),
-        ("kg_rank", {"by": "imports", "top": 200}),
+        ("kg_rank", {"by": "imports", "at_least": 0, "top": 200}),
         ("kg_importers", {"node_id": HUB, "transitive": True}),
         ("kg_analyze_blast_radius", {"node_id": HUB, "relations": ["depends_on"]}),
     ):

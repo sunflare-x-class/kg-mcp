@@ -7,6 +7,7 @@ import ast
 import fnmatch
 import json
 import os
+import posixpath
 import sys
 from collections import defaultdict
 from collections.abc import Callable
@@ -361,9 +362,29 @@ def scan_python_project(
                 "kind": "ambiguous_module_name",
                 "module": name,
                 "file_count": len(files),
-                "message": f"Imports of '{name}' could mean {len(files)} files ({shown}); no edge added.",
+                "message": (
+                    f"Imports of '{name}' could mean {len(files)} files ({shown}); no edge added "
+                    "unless one is on the importer's own import root."
+                ),
             }
         )
+    known_files = {rel for _path, rel in discovered}
+
+    def _module_file(name: str, importer: str) -> str | None:
+        """File that ``name`` means in ``importer``.
+
+        A name claimed by several files resolves only to the one on the importer's own import
+        root (its directory, or the parent of its topmost package), where Python looks first.
+        """
+        claimed = ambiguous_modules.get(name)
+        if claimed is None:
+            return module_to_file.get(name)
+        root = posixpath.dirname(importer)
+        while root and f"{root}/__init__.py" in known_files:
+            root = posixpath.dirname(root)
+        stem = posixpath.join(root, *name.split("."))
+        return next((f for f in (f"{stem}/__init__.py", f"{stem}.py") if f in claimed), None)
+
     parsed_files: list[_ParsedFile] = []
     failed_files: list[str] = []
 
@@ -510,7 +531,7 @@ def scan_python_project(
         for imp in file_imports:
             if isinstance(imp, ast.Import):
                 for alias in imp.names:
-                    target_file = module_to_file.get(alias.name)
+                    target_file = _module_file(alias.name, pf.rel_posix)
                     if target_file is not None and target_file != pf.rel_posix:
                         depends_on_pairs.add((pf.rel_posix, target_file))
                         bind_name = alias.asname or alias.name.split(".")[0]
@@ -522,7 +543,7 @@ def scan_python_project(
                     continue
                 for alias in imp.names:
                     if alias.name == "*":
-                        target_file = module_to_file.get(base_mod)
+                        target_file = _module_file(base_mod, pf.rel_posix)
                         if target_file is not None and target_file != pf.rel_posix:
                             depends_on_pairs.add((pf.rel_posix, target_file))
                             for exported_sym, exported_id in local_classes.get(
@@ -535,10 +556,10 @@ def scan_python_project(
                         continue
 
                     sub_mod = f"{base_mod}.{alias.name}"
-                    if sub_mod in ambiguous_modules:
+                    sub_file = _module_file(sub_mod, pf.rel_posix)
+                    if sub_file is None and sub_mod in ambiguous_modules:
                         continue  # never fall back to the package file for an unclear submodule
-                    sub_file = module_to_file.get(sub_mod)
-                    base_file = module_to_file.get(base_mod)
+                    base_file = _module_file(base_mod, pf.rel_posix)
                     local_name = alias.asname or alias.name
 
                     if sub_file is not None:
@@ -573,8 +594,9 @@ def scan_python_project(
         attr_name = parts[-1]
         mod_parts = parts[:-1]
         dotted_mod = ".".join(mod_parts)
-        if dotted_mod in module_to_file:
-            return _resolve_class_symbol(module_to_file[dotted_mod], attr_name)
+        mod_file = _module_file(dotted_mod, file_path)
+        if mod_file is not None:
+            return _resolve_class_symbol(mod_file, attr_name)
         if len(mod_parts) == 1 and mod_parts[0] in module_aliases.get(file_path, {}):
             target_file = module_aliases[file_path][mod_parts[0]]
             return _resolve_class_symbol(target_file, attr_name)

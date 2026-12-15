@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
 from kg_mcp.server import create_server
 
@@ -62,39 +63,31 @@ def bench(tmp_path_factory: pytest.TempPathFactory) -> Any:
     assert hashlib.sha256(db.read_bytes()).hexdigest() == BENCH_SHA256
 
 
-def _init(result: dict[str, Any]) -> dict[str, Any]:
-    return next(m for m in result["matches"] if m["id"] == INIT)
+def _importers(ranked: dict[str, Any]) -> int:
+    return next(row["n"] for row in ranked["results"] if row["id"] == INIT)
 
 
-def test_e4b_t4_missing_neighbor_scope_gets_scope_hint(bench: Any) -> None:
-    # raw_streams/gemma4-e4b_A_T4.ndjson, call 1 (v0.3.2: 73, no hint)
-    with_outside = {"within": "deepinfer/", "count_outside": True, "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"}
-    res = bench("kg_search_nodes", with_outside)
-    hint = res["scope_hint"]
-    outside = int(hint.split(" ", 1)[0])
-    assert outside >= 6  # includes the 6 tests/ + examples/ importers of __init__.py
-    assert "within='deepinfer/'" in hint
-    scoped = bench("kg_search_nodes", {"within": "deepinfer/", "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"})
-    assert _init(scoped)["in_degree"] == 68
-    assert "scope_hint" not in scoped
+def test_e4b_t4_removed_rank_params_redirect_to_kg_rank(bench: Any) -> None:
+    # raw_streams/gemma4-e4b_A_T4.ndjson, call 1 (v0.3.2: 73, unscoped, no hint)
+    with pytest.raises(ToolError) as excinfo:
+        bench(
+            "kg_search_nodes",
+            {"within": "deepinfer/", "limit": 5, "relations": ["depends_on"], "sort_by": "in_degree"},
+        )
+    next_call = json.loads(str(excinfo.value).split("next_call=", 1)[1])
+    assert next_call["tool"] == "kg_rank" and next_call["args"]["within"] == "deepinfer/"
+    assert _importers(bench(next_call["tool"], next_call["args"])) == 68
+    # The unscoped count also has the 6 tests/ + examples/ importers of __init__.py.
+    assert _importers(bench("kg_rank", {"by": "importers", "top": 5})) >= 68 + 6
 
 
 def test_t4_scoped_hub_count_includes_cycle_fallback_import(bench: Any) -> None:
     # raw_streams/qwen4-35b-a3b_A_T4 and gemma4-26b_A_T4 (v0.3.2: 67)
-    spec_call = {
-        "node_type": "file",
-        "relations": ["depends_on"],
-        "within": "deepinfer/",
-        "sort_by": "in_degree",
-        "limit": 5,
-    }
-    init = _init(bench("kg_search_nodes", spec_call))
-    assert init["in_degree"] == 68 and init["cycle_fallback_in_degree"] == 1
-    # kg_importers agrees with kg_search_nodes.
-    imp = bench("kg_importers", {"node_id": INIT, "transitive": True})
-    assert "deepinfer/platform.py" in imp["via_cycle_fallback"]
-    all_imp = [nid for group in imp["by_depth"].values() for nid in group]
-    assert "deepinfer/platform.py" in all_imp
+    ranked = bench("kg_rank", {"by": "importers", "within": "deepinfer/", "top": 5})
+    assert _importers(ranked) == 68
+    # kg_importers agrees with kg_rank, including the one import stored as cycle_fallback.
+    imp = bench("kg_importers", {"node_id": INIT, "within": "deepinfer/"})
+    assert imp["count"] == 68 and imp["via_cycle_fallback"] == ["deepinfer/platform.py"]
 
 
 def test_e4b_t2_relation_suggestion_then_direction_hint(bench: Any) -> None:

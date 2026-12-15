@@ -29,6 +29,7 @@ from kg_mcp.models import (
     RelationNotFoundError,
     RelationSpec,
     ResponseTooLargeError,
+    ScopeNotFoundError,
     TopologicalDirection,
     is_non_python_filename,
     normalize_node_id,
@@ -621,9 +622,13 @@ class LayeredKnowledgeGraph:
         """Normalize a ``within`` scope; returns ``(prefix, correction or None)``.
 
         ``within="pkg"`` would also match ``pkg_utils/...``: when nodes exist under ``pkg/`` and
-        the value is not a ``.py`` path, it is taken as that directory.
+        the value is not a ``.py`` path, it is taken as that directory. A trailing ``/*`` or
+        ``/**`` is dropped: prefixes always include subdirectories.
         """
         norm = self._normalize_prefix(raw, "within")
+        if norm.endswith(("/*", "/**")):
+            directory = norm.rstrip("*")
+            return directory, f"within {raw!r} → {directory!r} (includes subdirectories)"
         if norm.endswith(("/", ".py")):
             return norm, None
         directory = f"{norm}/"
@@ -631,13 +636,55 @@ class LayeredKnowledgeGraph:
             return directory, f"within {raw!r} → {directory!r}"
         return norm, None
 
+    @_synchronized
+    def has_scope(self, prefix: str) -> bool:
+        """Whether any node ID starts with ``prefix``."""
+        return any(nid.startswith(prefix) for nid in self._nodes)
+
+    @_synchronized
+    def require_scope(self, prefix: str) -> None:
+        """Raise ``ScopeNotFoundError`` when no node ID starts with ``prefix``."""
+        if not self.has_scope(prefix):
+            raise self.scope_error(prefix)
+
+    @_synchronized
+    def scope_error(self, prefix: str) -> ScopeNotFoundError:
+        """Error for a ``within`` prefix that matches nothing, with the prefixes it may mean."""
+        wanted = prefix.strip("/")
+        if "/" not in wanted and not wanted.endswith(".py"):
+            wanted = wanted.replace(".", "/").strip("/")  # dotted module path
+        segments = [segment for segment in wanted.lower().split("/") if segment]
+        paths = {nid.split(":", 1)[0] for nid in self._nodes if "/" in nid or ".py" in nid}
+        candidates: list[str] = []
+        dropped = 0
+        # "textual/" for "src/textual/" first, then "lib/textual/" by its shorter tails.
+        for dropped in range(len(segments)):
+            needle = "/" + "/".join(segments[dropped:]) + "/"
+            counts: dict[str, int] = defaultdict(int)
+            for path in paths:
+                at = f"/{path}/".lower().find(needle)
+                if at >= 0:
+                    counts[path[: at + len(needle) - 1]] += 1
+            if counts:
+                candidates = sorted(counts, key=lambda key: (-counts[key], key))
+                break
+        message = f"No indexed node is under within={prefix!r}; this is not an empty result."
+        if candidates:
+            message += f" Did you mean {', '.join(repr(c) for c in candidates[:3])}?"
+        else:
+            message += " Call kg_packages() to list the directories."
+        error = ScopeNotFoundError(message, candidates=candidates or None)
+        if len(candidates) == 1 and dropped == 0:
+            error.suggested_within = candidates[0]
+        return error
+
     @staticmethod
     def _package_bucket(node_id: str, depth: int, base: str = "") -> str:
         """Directory bucket of a file/class ID: ``depth`` levels below ``base``.
 
         Without ``base``, one leading ``src/`` or ``lib/`` is skipped when counting levels but kept
         in the result, so a bucket is always a valid ``within`` prefix. Files directly in ``base``
-        map to ``base``; repo-root files map to ``"."``.
+        map to ``base``; repo-root files map to ``"."``. See ``_bucket_labels`` for display.
         """
         path = node_id.rsplit(":", 1)[0] if ":" in node_id else node_id
         directory = path[: path.rfind("/") + 1]
@@ -650,6 +697,22 @@ class LayeredKnowledgeGraph:
                 head, segments = f"{segments[0]}/", segments[1:]
         bucket = head + "".join(f"{segment}/" for segment in segments[:depth])
         return bucket or "."
+
+    @staticmethod
+    def _bucket_labels(buckets: Iterable[str]) -> dict[str, str]:
+        """Display name per bucket, so that a name ending in ``/`` always covers its whole tree.
+
+        A directory listed next to its own subdirectories holds only the files directly in it and
+        is shown as ``dir/*``; ``within="dir/"`` would return more than that row counts.
+        """
+        names = set(buckets)
+        parents = {
+            name[: end + 1]
+            for name in names
+            for end in range(len(name) - 1)
+            if name[end] == "/"
+        }
+        return {name: f"{name}*" if name in parents else name for name in names}
 
     def _counts_by_package(
         self, ids: Iterable[str], depth: int, base: str = "", max_buckets: int = 25
@@ -666,7 +729,11 @@ class LayeredKnowledgeGraph:
                 counts[self._package_bucket(nid, depth, base)] += 1
             else:
                 counts[f"({node_type.value})"] += 1
-        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        labels = self._bucket_labels(counts)
+        ranked = sorted(
+            ((labels[bucket], n) for bucket, n in counts.items()),
+            key=lambda item: (-item[1], item[0]),
+        )
         result = dict(ranked[:max_buckets])
         tail = sum(n for _bucket, n in ranked[max_buckets:])
         if tail:
@@ -1069,7 +1136,8 @@ class LayeredKnowledgeGraph:
         Directories are ``depth`` levels below ``within`` (or below the repo root, after one
         leading ``src/``/``lib/``). Counts are file-to-file imports including cycle-fallback ones:
         ``internal`` stays inside the directory, ``in``/``out`` cross it. Files outside ``within``
-        appear only as ``"<outside>"``.
+        appear only as ``"<outside>"``. A directory shown next to its subdirectories is named
+        ``dir/*`` (only the files directly in it).
         """
         if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
             raise GraphValidationError("depth must be an integer >= 1.")
@@ -1115,12 +1183,16 @@ class LayeredKnowledgeGraph:
         ranked = sorted(edges.items(), key=lambda item: (-item[1][0], item[0]))
         shown = ranked[: self.MAX_PACKAGE_EDGES]
         rows = sorted(packages.items(), key=lambda item: (-item[1]["files"], item[0]))
+        labels = {"<outside>": "<outside>", **self._bucket_labels(packages)}
         result: dict[str, Any] = {
             "depth": depth,
             "count": len(rows),
-            "packages": [{"package": name, **row} for name, row in rows],
+            "packages": [{"package": labels[name], **row} for name, row in rows],
             "edges": [
-                {"from": src, "to": tgt, "n": n, **({"fallback": fb} if fb else {})}
+                {
+                    "from": labels[src], "to": labels[tgt], "n": n,
+                    **({"fallback": fb} if fb else {}),
+                }
                 for (src, tgt), (n, fb) in shown
             ],
             "edges_total": len(ranked),

@@ -220,6 +220,13 @@ class NodeNotFoundError(GraphValidationError):
         self.scope_boundary = scope_boundary
 
 
+class ScopeNotFoundError(NodeNotFoundError):
+    """Raised when no node lies under a ``within`` prefix (an empty answer would look real)."""
+
+    #: The one prefix that was clearly meant, when the given path is the tail of exactly one.
+    suggested_within: str | None = None
+
+
 class RelationNotFoundError(GraphValidationError):
     """Raised when a referenced relation is unknown or not currently active."""
 

@@ -49,7 +49,10 @@ Prefer one precise tool call over many exploratory ones.
   grouped as `<outside>`. Files directly in a directory are listed under that directory.
 - `kg_search_nodes` / `kg_read_symbol`: limits the returned IDs / files.
 - Large traversals add `counts_by_hop` / `counts_by_depth` and `counts_by_package`; these and all
-  totals stay exact when lists are trimmed. A package key ending in `/` is a ready `within` value.
+  totals stay exact when lists are trimmed. A package ending in `/` counts its whole tree and is a
+  ready `within` value; `pkg/*` counts only files directly in `pkg/` (subdirectories are listed
+  separately).
+- A `within` that matches nothing is a `ScopeNotFoundError` with `candidates`, not a zero.
 
 ## 4. Counting rule
 
@@ -57,13 +60,13 @@ Report the number of items **you list**, after applying every condition of the q
 A tool total (`total_matches`, `count`) counts the tool's query, which may be broader:
 with `query` and `node_type` of `file` or `class`, `kg_search_nodes` matches names only and
 reports `description_only_matches` (pass `query_fields="all"` to include descriptions).
-`has_more: true` or `truncated: true` comes with a `next_call` when more can be fetched: run it
-as written (`kg_rank` and `kg_search_nodes` page with `offset`).
+A partial result (`complete: false`) comes with a `next_call` when more can be fetched: run it as
+written (`kg_rank` and `kg_search_nodes` page with `offset`).
 
 Edges = static imports/bases in `.py` files, including function-local imports; not
 `TYPE_CHECKING` imports, dynamic or lazy imports, or non-`.py` files. `complete: true` = nothing
-was omitted; `has_more: true` = page with `next_call`. A `kg_rank` top-K list is complete even when
-`has_more` is true; an `at_least=N` list is not.
+was omitted. A `kg_rank` top-K list is complete even when `has_more` is true (lower-ranked rows
+exist; raise `top` only if the question needs them); an `at_least=N` list is not.
 
 Import cycles: an import that would close a cycle is stored as a `related_to` edge with
 reason `cycle_fallback`. Traversals and degree counts include these edges by default

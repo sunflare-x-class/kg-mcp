@@ -162,8 +162,11 @@ def _page_next_call(
     if kept == 0 or not (trimmed or result.get("has_more")):
         return None
     next_args = {**args, "offset": args.get("offset", 0) + kept}
-    if trimmed and tool == "kg_rank":
-        next_args[size_param] = page - kept  # the rest of the requested top-K, not beyond it
+    if tool == "kg_rank" and "at_least" not in args:
+        # A top-K question: finish the requested K, then stop. Rows past K were not asked for.
+        if not trimmed:
+            return None
+        next_args[size_param] = page - kept
     return next_args
 
 

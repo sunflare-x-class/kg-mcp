@@ -143,6 +143,9 @@ class Context:
                 defaults[tool.name] = {
                     name: prop.get("default") for name, prop in props.items() if name not in required
                 }
+                # One of these two is always needed: the query target, not an override.
+                if {"node_id", "node_ids"} <= props.keys():
+                    del defaults[tool.name]["node_id"], defaults[tool.name]["node_ids"]
             self._defaults = defaults
         return self._defaults
 

@@ -75,6 +75,9 @@ def test_ambiguous_names_make_no_edge_and_one_warning(tmp_path: Path) -> None:
         ("src/app/main.py", "src/app/core.py"),
         ("ex/use.py", "src/app/core.py"),
         ("ex/use.py", "ex/two/tests/only_two.py"),  # claimed by one file only
+        # Claimed twice, but one claim is on the importer's own import root:
+        ("ex/one/tests/sub/a.py", "ex/one/tests/__init__.py"),
+        ("ex/two/tests/only_two.py", "ex/two/tests/sub/__init__.py"),
     }
     assert _ambiguous(scan) == {"pkg": 2, "tests": 2, "tests.sub": 2}
 
@@ -94,6 +97,40 @@ def test_bare_stem_collisions(tmp_path: Path) -> None:
     assert _ambiguous(scan) == {"helper": 2}
     message = next(w["message"] for w in scan.warnings)
     assert "scripts/a/helper.py" in message and "no edge" in message
+
+
+def test_ambiguous_name_prefers_the_importers_own_root(tmp_path: Path) -> None:
+    files: dict[str, str | bytes] = {}
+    for side in ("a", "b"):
+        files |= {
+            f"{side}/utils.py": "class U: pass\n",
+            f"{side}/main.py": "import utils\nclass M(utils.U): pass\n",
+            f"{side}/star.py": "from utils import *\nclass S(U): pass\n",
+            f"{side}/lib/__init__.py": "",
+            f"{side}/lib/mod.py": "class C: pass\n",
+            f"{side}/lib/sub/__init__.py": "",
+            f"{side}/lib/sub/deep.py": "from lib.mod import C\nfrom ..mod import C as D\n",
+            f"{side}/dotted.py": "import lib.mod\nclass X(lib.mod.C): pass\n",
+        }
+    files["other/use.py"] = "import utils\nfrom lib import mod\n"
+    scan = _scan(tmp_path / "repo", files)
+    expected = set()
+    for side in ("a", "b"):
+        expected |= {
+            (f"{side}/main.py", f"{side}/utils.py"),
+            (f"{side}/star.py", f"{side}/utils.py"),
+            (f"{side}/lib/sub/deep.py", f"{side}/lib/mod.py"),
+            (f"{side}/dotted.py", f"{side}/lib/mod.py"),
+        }
+    assert _imports(scan) == expected  # other/use.py stays without a guess
+    bases = {(e["source"], e["target"]) for e in scan.edges if e["relation"] == "inherits_from"}
+    assert bases == {
+        (f"{side}/{child}", f"{side}/{base}")
+        for side in ("a", "b")
+        for child, base in (
+            ("main.py:M", "utils.py:U"), ("star.py:S", "utils.py:U"), ("dotted.py:X", "lib/mod.py:C"),
+        )
+    }
 
 
 def test_package_shadows_sibling_module(tmp_path: Path) -> None:
@@ -119,9 +156,10 @@ def test_unclear_submodule_does_not_fall_back_to_the_package(tmp_path: Path) -> 
             "vendor/tests/__init__.py": "",
             "vendor/tests/util.py": "",
             "tests/test_a.py": "from tests import util\n",
+            "tools/use.py": "from tests import util\n",
         },
     )
-    assert _imports(scan) == set()
+    assert _imports(scan) == {("tests/test_a.py", "tests/util.py")}  # tools/use.py: unclear
     assert set(_ambiguous(scan)) == {"tests", "tests.util"}
 
 
@@ -235,19 +273,22 @@ def test_packages_within_is_relative_and_counts_fallback(packages: Any) -> None:
     assert _rows(res) == {
         "src/app/css/": (2, 0, 1, 2, 1),
         "src/app/ui/": (2, 1, 1, 3, 2),
-        "src/app/": (1, 0, 0, 1, 1),
+        "src/app/*": (1, 0, 0, 1, 1),  # only the file directly in src/app/
     }
     assert _edges(res) == [
         ("src/app/ui/", "src/app/css/", 2, 0),
-        ("<outside>", "src/app/", 1, 0),
+        ("<outside>", "src/app/*", 1, 0),
         ("<outside>", "src/app/ui/", 1, 0),
-        ("src/app/", "src/app/ui/", 1, 0),
+        ("src/app/*", "src/app/ui/", 1, 0),
         ("src/app/css/", "src/app/ui/", 1, 1),
     ]
-    # Every printed package is itself a valid scope.
+    # A package ending in "/" is a scope holding exactly the files it counts.
     for package in res["packages"]:
-        files = call(mcp, "kg_search_nodes", {"node_type": "file", "within": package["package"]})
-        assert files["total_matches"] >= package["files"]
+        if package["package"].endswith("/"):
+            files = call(
+                mcp, "kg_search_nodes", {"node_type": "file", "within": package["package"]}
+            )
+            assert files["total_matches"] == package["files"]
 
 
 def test_packages_agree_with_the_graph(packages: Any) -> None:
@@ -273,7 +314,7 @@ def test_packages_validation_and_empty(packages: Any) -> None:
             ctx.graph.summarize_packages(depth=bad)  # type: ignore[arg-type]
     clamped = call(mcp, "kg_packages", {"depth": 9})
     assert clamped["depth"] == 4 and clamped["input_corrections"]
-    empty = call(mcp, "kg_packages", {"within": "nope/"})
+    empty = ctx.graph.summarize_packages(within="nope/")
     assert empty["packages"] == [] and empty["edges"] == [] and empty["count"] == 0
 
 

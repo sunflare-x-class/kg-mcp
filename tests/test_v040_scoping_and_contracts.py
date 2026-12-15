@@ -14,7 +14,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from kg_mcp.guidance import MAX_INSTRUCTIONS_CHARS
 from kg_mcp.tools import SCHEMA_NULLABLE_ENV, _compact_input_schema
 from tests._v033_drift import drift_problems, schema_chars, tool_params
-from tests._v040_helpers import FB_META, add_files, call, server
+from tests._v040_helpers import FB_META, add_files, call, follow, server
 
 LINEAGE_TOOLS = ("kg_importers", "kg_imports", "kg_subclasses", "kg_bases")
 
@@ -119,12 +119,56 @@ def test_seed_may_lie_outside_within(bridged: Any) -> None:
 
 
 def test_empty_scope_is_not_reported_as_wrong_direction(bridged: Any) -> None:
-    mcp, _ctx = bridged
+    mcp, ctx = bridged
+    ctx.graph.add_node("docs/conf.py", "file")
     res = call(mcp, "kg_importers", {"node_id": "pkg/a.py", "within": "docs/"})
     assert res["count"] == 0 and res["results"] == [] and res["total_all_depths"] == 0
     assert "next_call" not in res  # importers exist, just not under docs/
     none = call(mcp, "kg_importers", {"node_id": "pkg/b.py", "within": "pkg/"})
     assert none["next_call"] == {"tool": "kg_imports", "args": {"node_id": "pkg/b.py"}}
+
+
+#: Every tool that takes ``within``, with the arguments it needs besides.
+SCOPED_CALLS: list[tuple[str, dict[str, Any]]] = [
+    ("kg_importers", {"node_id": "src/app/ui/a.py"}),
+    ("kg_imports", {"node_ids": ["src/app/ui/a.py"], "transitive": True}),
+    ("kg_subclasses", {"node_id": "src/app/ui/a.py:Base"}),
+    ("kg_bases", {"node_id": "src/app/ui/a.py:Base"}),
+    ("kg_rank", {"by": "importers"}),
+    ("kg_packages", {}),
+    ("kg_search_nodes", {"query": "a"}),
+    ("kg_analyze_blast_radius", {"node_id": "src/app/ui/a.py"}),
+]
+
+
+@pytest.mark.parametrize(("tool", "args"), SCOPED_CALLS, ids=[t for t, _ in SCOPED_CALLS])
+def test_scope_matching_nothing_is_an_error_not_a_zero(
+    tmp_path: Path, tool: str, args: dict[str, Any]
+) -> None:
+    mcp, ctx = server(tmp_path)
+    add_files(
+        ctx.graph,
+        [("src/app/ui/b.py", "src/app/ui/a.py"), ("lib/x/util/m.py", "lib/y/util/m.py")],
+    )
+    ctx.graph.add_node("src/app/ui/a.py:Base", "class")
+
+    for wrong in ("app/ui/", "app/ui", "App/UI/", "app.ui", "/app/ui/"):
+        res = call(mcp, tool, {**args, "within": wrong})
+        assert res["ok"] is False and res["error_type"] == "ScopeNotFoundError", wrong
+        assert res["candidates"] == ["src/app/ui/"] and "src/app/ui/" in res["error"]
+        assert res["next_call"] == {"tool": tool, "args": {**args, "within": "src/app/ui/"}}
+        assert follow(mcp, res)["ok"] is True
+
+    # Several candidates, or only a partial match: listed, never chosen.
+    several = call(mcp, tool, {**args, "within": "util/"})
+    assert several["candidates"] == ["lib/x/util/", "lib/y/util/"] and "next_call" not in several
+    partial = call(mcp, tool, {**args, "within": "old/app/ui/"})
+    assert partial["candidates"] == ["src/app/ui/"] and "next_call" not in partial
+    unknown = call(mcp, tool, {**args, "within": "nope/"})
+    assert unknown["ok"] is False and "candidates" not in unknown
+
+    starred = call(mcp, tool, {**args, "within": "src/app/**"})
+    assert starred["ok"] is True and "src/app/" in starred["input_corrections"][0]
 
 
 def test_batch_each_and_all_use_filtered_sets(bridged: Any) -> None:

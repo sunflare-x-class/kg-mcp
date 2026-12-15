@@ -157,7 +157,7 @@ def test_chain_length_and_cycles(tmp_path: Path) -> None:
 @pytest.mark.skipif(not hasattr(os, "symlink"), reason="symlinks unsupported")
 def test_symlink_escape_is_rejected(tmp_path: Path) -> None:
     mcp = _repo(tmp_path, {"pkg/__init__.py": "from .link import secret\nfrom . import link\n"})
-    (tmp_path / "secret.py").write_text("def secret():\n    return 42\n", encoding="utf-8")
+    (tmp_path / "secret.py").write_text('def secret():\n    return "LEAKED"\n', encoding="utf-8")
     (tmp_path / "repo" / "pkg" / "link.py").symlink_to(tmp_path / "secret.py")
     outside = tmp_path / "outside"
     write_tree(outside, {"inner.py": "X = 1\n"})
@@ -166,7 +166,7 @@ def test_symlink_escape_is_rejected(tmp_path: Path) -> None:
     for symbol in ("secret", "link"):
         res = _read(mcp, symbol=symbol, file_path="pkg/__init__.py")
         assert res["ok"] is False and res["error_type"] == "WorkspaceViolationError"
-        assert "42" not in str(res)
+        assert "LEAKED" not in str(res)
     linked_dir = _read(mcp, symbol="ext", file_path="use.py")
     assert linked_dir["found"] is False and linked_dir["external"] == "ext"
     above = _read(mcp, symbol="y", file_path="use.py")
@@ -216,7 +216,21 @@ def test_module_bindings(tmp_path: Path) -> None:
         )
     namespace = _read(mcp, symbol="deep", file_path="src/pkg/sibling.py")
     assert namespace["file"] == "src/pkg/deep/"
-    follow(mcp, namespace)
+    assert "next_call" not in namespace  # nothing synced: searching the graph there would fail
+    call(mcp, "kg_sync_python_ast", {"root_dir": str(tmp_path / "repo")})
+    namespace = _read(mcp, symbol="deep", file_path="src/pkg/sibling.py")
+    assert follow(mcp, namespace)["matches"][0]["id"] == "src/pkg/deep/mod.py"
+
+
+def test_read_symbol_scope_without_files_is_an_error(tmp_path: Path) -> None:
+    mcp = _repo(tmp_path, {"src/pkg/a.py": "def run(): pass\n"})
+    assert _read(mcp, symbol="run", within="src/pkg/")["found"] is True  # from disk, no sync
+    missing = call(mcp, "kg_read_symbol", {"symbol": "run", "within": "pkg/"})
+    assert missing["ok"] is False and missing["error_type"] == "ScopeNotFoundError"
+    call(mcp, "kg_sync_python_ast", {"root_dir": str(tmp_path / "repo")})
+    missing = call(mcp, "kg_read_symbol", {"symbol": "run", "within": "pkg/"})
+    assert missing["candidates"] == ["src/pkg/"]
+    assert follow(mcp, missing)["qualified_name"] == "run"
 
 
 def test_star_imports_resolve_only_when_decidable(tmp_path: Path) -> None:
