@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import ast
 import fnmatch
+import functools
 import json
 import os
 import posixpath
 import sys
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -161,6 +162,58 @@ def _collect_import_nodes(
     return collected
 
 
+def _module_level_bindings(
+    stmts: list[ast.stmt],
+) -> tuple[set[str], list[ast.ImportFrom]]:
+    """(names bound at run time, ``from`` imports under ``if TYPE_CHECKING:``) at module level.
+
+    Run-time names come from imports (external ones too), assignments, functions and classes.
+    """
+    bound: set[str] = set()
+    type_checking: list[ast.ImportFrom] = []
+
+    def bind_target(target: ast.expr) -> None:
+        if isinstance(target, ast.Name):
+            bound.add(target.id)
+        elif isinstance(target, ast.Starred):
+            bind_target(target.value)
+        elif isinstance(target, (ast.Tuple, ast.List)):
+            for item in target.elts:
+                bind_target(item)
+
+    def visit(body: list[ast.stmt], guarded: bool) -> None:
+        for stmt in body:
+            if isinstance(stmt, ast.If):
+                visit(stmt.body, guarded or _is_type_checking_guard(stmt.test))
+                visit(stmt.orelse, guarded)
+                continue
+            if guarded:
+                if isinstance(stmt, ast.ImportFrom):
+                    type_checking.append(stmt)
+            elif isinstance(stmt, (ast.Import, ast.ImportFrom)):
+                bound.update(a.asname or a.name.split(".")[0] for a in stmt.names)
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bound.add(stmt.name)
+                continue
+            elif isinstance(stmt, ast.Assign):
+                for target in stmt.targets:
+                    bind_target(target)
+            elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+                bind_target(stmt.target)
+            if isinstance(stmt, (ast.For, ast.AsyncFor, ast.While)):
+                visit([*stmt.body, *stmt.orelse], guarded)
+            elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+                visit(stmt.body, guarded)
+            elif isinstance(stmt, ast.Try):
+                visit(stmt.body, guarded)
+                for handler in stmt.handlers:
+                    visit(handler.body, guarded)
+                visit([*stmt.orelse, *stmt.finalbody], guarded)
+
+    visit(stmts, False)
+    return bound, type_checking
+
+
 def _resolve_relative_base(
     current_package: str | None, module: str | None, level: int
 ) -> str | None:
@@ -191,6 +244,16 @@ def _flatten_attr_chain(expr: ast.expr) -> list[str] | None:
     return None
 
 
+def _import_root(directory: Path, packages: Container[Path]) -> Path:
+    """Parent of the topmost package at or above ``directory`` (itself when there is none)."""
+    root = directory
+    while directory != Path("."):
+        if directory in packages:
+            root = directory.parent
+        directory = directory.parent
+    return root
+
+
 def _build_package_hierarchy(
     discovered_files: list[tuple[Path, str]],
 ) -> tuple[
@@ -207,6 +270,9 @@ def _build_package_hierarchy(
     Module names are relative to their topmost package, so two unrelated directories can yield
     the same name. Such packages share one module node, and a dotted name claimed by several
     files is returned in the last mapping (name -> files) instead of the module->file map.
+
+    A directory without ``__init__.py`` below a package (a namespace portion of it) gets no module
+    node, but Python imports its files by their full dotted path, so that is the name they claim.
     """
     pkg_dirs: set[Path] = set()
     has_tests_dir = False
@@ -275,17 +341,18 @@ def _build_package_hierarchy(
             cursor = cursor.parent
 
         file_to_parent_module[rel_posix] = parent_mod
-        pkg_mod = dir_to_module.get(parent)
-        file_to_package[rel_posix] = pkg_mod or parent_mod
+        root = _import_root(parent, dir_to_module)
+        package = ".".join(parent.relative_to(root).parts) or None
+        file_to_package[rel_posix] = package
 
-        if rel_path.name == "__init__.py" and pkg_mod is not None:
-            claims[pkg_mod].append(rel_posix)
-        elif pkg_mod is not None:
-            claims[f"{pkg_mod}.{rel_path.stem}"].append(rel_posix)
-        elif parent_mod is not None and rel_path.parts[0] == "tests":
-            sub_parts = [*rel_path.relative_to("tests").parent.parts, rel_path.stem]
-            claims[f"{parent_mod}.{'.'.join(sub_parts)}"].append(rel_posix)
-        else:
+        # A package below a namespace directory ("pkg/ns/inner/") also keeps the name of its module
+        # node ("inner"), which scripts and tests that extend sys.path import.
+        for name in dict.fromkeys([package, dir_to_module.get(parent)]):
+            if name is not None and rel_path.name == "__init__.py" and parent in dir_to_module:
+                claims[name].append(rel_posix)
+            elif name is not None:
+                claims[f"{name}.{rel_path.stem}"].append(rel_posix)
+        if package is None:
             claims[rel_path.stem].append(rel_posix)
 
     module_to_file: dict[str, str] = {}
@@ -345,7 +412,7 @@ def scan_python_project(
             continue
         discovered.append((abs_path, rel_posix))
     (
-        _dir_to_module,
+        dir_to_module,
         file_to_parent_module,
         module_to_file,
         file_to_package,
@@ -370,20 +437,40 @@ def scan_python_project(
         )
     known_files = {rel for _path, rel in discovered}
 
+    @functools.cache
+    def _roots(directory: str) -> tuple[str, str]:
+        """(parent of the unbroken package chain around ``directory``, parent of its topmost
+        package): they differ below a package when a directory in between has no __init__.py."""
+        own = directory
+        while own and f"{own}/__init__.py" in known_files:
+            own = posixpath.dirname(own)
+        top = _import_root(Path(directory), dir_to_module).as_posix()
+        return own, "" if top == "." else top
+
     def _module_file(name: str, importer: str) -> str | None:
         """File that ``name`` means in ``importer``.
 
         A name claimed by several files resolves only to the one on the importer's own import
         root (its directory, or the parent of its topmost package), where Python looks first.
+        Below a package, a directory without ``__init__.py`` is a second root: files in it import
+        each other by bare name when run as scripts. A package in it ("tests/app/") gives way to a
+        package of that name elsewhere ("src/app/"), which is what its tests import.
         """
+
+        def under(root: str) -> list[str]:
+            stem = posixpath.join(root, *name.split("."))
+            return [f for f in (f"{stem}/__init__.py", f"{stem}.py") if f in known_files]
+
+        own, top = _roots(posixpath.dirname(importer))
+        siblings = under(own) if own != top else []
+        sibling = siblings[0] if siblings else None
+        in_package = posixpath.join(own, name.split(".")[0], "__init__.py") in known_files
+        if sibling is not None and not in_package:
+            return sibling
         claimed = ambiguous_modules.get(name)
         if claimed is None:
-            return module_to_file.get(name)
-        root = posixpath.dirname(importer)
-        while root and f"{root}/__init__.py" in known_files:
-            root = posixpath.dirname(root)
-        stem = posixpath.join(root, *name.split("."))
-        return next((f for f in (f"{stem}/__init__.py", f"{stem}.py") if f in claimed), None)
+            return module_to_file.get(name, sibling)
+        return next((f for f in [*siblings, *under(top)] if f in claimed), None)
 
     parsed_files: list[_ParsedFile] = []
     failed_files: list[str] = []
@@ -495,6 +582,9 @@ def scan_python_project(
     depends_on_pairs: set[tuple[str, str]] = set()
     symbol_imports: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
     module_aliases: dict[str, dict[str, str]] = defaultdict(dict)
+    # Names a module only imports under TYPE_CHECKING and serves lazily (module __getattr__).
+    # They say which class an importer of that module gets; they are never import edges.
+    lazy_exports: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
 
     for pf in parsed_files:
         file_nodes.append(
@@ -517,6 +607,7 @@ def scan_python_project(
 
         try:
             file_imports = _collect_import_nodes(pf.tree.body, include_type_checking)
+            bound_names, type_checking_imports = _module_level_bindings(pf.tree.body)
         except RecursionError as exc:
             _fail(
                 pf.rel_posix,
@@ -571,15 +662,29 @@ def scan_python_project(
                             depends_on_pairs.add((pf.rel_posix, base_file))
                         symbol_imports[pf.rel_posix][local_name] = (base_file, alias.name)
 
+        for imp in type_checking_imports:
+            base_mod = _resolve_relative_base(pf.package_name, imp.module, imp.level)
+            base_file = _module_file(base_mod, pf.rel_posix) if base_mod else None
+            if base_file is None:
+                continue
+            for alias in imp.names:
+                local_name = alias.asname or alias.name
+                if alias.name != "*" and local_name not in bound_names:
+                    lazy_exports[pf.rel_posix][local_name] = (base_file, alias.name)
+
     def _resolve_class_symbol(
-        file_path: str, sym_name: str, depth: int = 0
+        file_path: str, sym_name: str, depth: int = 0, *, lazy: bool = True
     ) -> str | None:
+        """Class that ``sym_name`` means in ``file_path``; ``lazy=False`` for the file's own code,
+        where a TYPE_CHECKING name does not exist at run time."""
         if depth > 3:
             return None
         direct = local_classes.get(file_path, {}).get(sym_name)
         if direct is not None:
             return direct
         imported = symbol_imports.get(file_path, {}).get(sym_name)
+        if imported is None and lazy:
+            imported = lazy_exports.get(file_path, {}).get(sym_name)
         if imported is not None:
             target_file, orig_name = imported
             return _resolve_class_symbol(target_file, orig_name, depth + 1)
@@ -590,7 +695,7 @@ def scan_python_project(
         if not parts:
             return None
         if len(parts) == 1:
-            return _resolve_class_symbol(file_path, parts[0])
+            return _resolve_class_symbol(file_path, parts[0], lazy=False)
         attr_name = parts[-1]
         mod_parts = parts[:-1]
         dotted_mod = ".".join(mod_parts)

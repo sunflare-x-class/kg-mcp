@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T09:16:35.279478+00:00",
+  "saved_at": "2026-12-15T09:23:09.553524+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -1007,6 +1007,14 @@
       "id": "tests/test_v040_symbol_and_scope.py",
       "type": "file",
       "description": "v0.4.0-c: kg_read_symbol constants/attributes/re-exports, substring pre-filter, scope_boundary.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v041_missing_edges.py",
+      "type": "file",
+      "description": "v0.4.1-d: imports of folders without __init__.py, and classes a package exports lazily.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2730,6 +2738,38 @@
       }
     },
     {
+      "source": "tests/test_v041_missing_edges.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_missing_edges.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_missing_edges.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_missing_edges.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v041_no_dead_ends.py",
       "target": "src/kg_mcp/workspace.py",
       "relation": "depends_on",
@@ -4139,6 +4179,14 @@
     },
     {
       "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v041_missing_edges.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
