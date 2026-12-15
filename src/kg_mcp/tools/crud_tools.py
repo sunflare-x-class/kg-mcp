@@ -284,6 +284,7 @@ def register_crud_tools(
         limit: Annotated[int, *forgiving_int(field_name="limit", ge=1, le=200)] = 25,
         query_fields: Literal["all", "name"] | None = None,
         case_sensitive: bool = False,
+        offset: Annotated[int, *forgiving_int(field_name="offset", ge=0)] = 0,
     ) -> dict[str, Any]:
         """Find nodes by name or structure (for degree ranking use kg_rank). Ex: kg_search_nodes(query='Graph', node_type='class', within='pkg/').
 
@@ -318,5 +319,10 @@ def register_crud_tools(
             include_description=False,
             query_fields=query_fields,
             case_sensitive=case_sensitive,
+            offset=offset,
         )
+        if node_type == "class":
+            for item in results["matches"]:
+                if item.get("parent_id") == item["id"].split(":")[0]:
+                    del item["parent_id"]  # repeats the ID's file part
         return {"ok": True, **results}

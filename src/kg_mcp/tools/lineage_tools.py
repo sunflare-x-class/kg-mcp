@@ -129,9 +129,24 @@ def _run_lineage_query(
         transitive=transitive,
         within=scope,
     )
+    if transitive:
+        for item in payload["results"] if payload.get("combine") == "each" else [payload]:
+            _add_counts(ctx, item, scope)
     if scope is not None:
         payload["within"] = scope
     return payload
+
+
+def _add_counts(ctx: ToolContext, item: dict[str, Any], scope: str | None) -> None:
+    """Append counts_by_depth and, for large results, counts_by_package to a transitive result."""
+    by_depth = item.get("by_depth")
+    if by_depth is not None:
+        item["counts_by_depth"] = {depth: len(ids) for depth, ids in by_depth.items()}
+        ids = [nid for group in by_depth.values() for nid in group]
+    else:
+        ids = item.get("results") or []
+    if len(ids) > ctx.graph.ROLLUP_MIN_ITEMS:
+        item["counts_by_package"] = ctx.graph.package_rollup(ids, scope)
 
 
 def _lineage_payload(

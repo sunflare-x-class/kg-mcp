@@ -291,8 +291,8 @@ def _call_golden(mcp: Any, ctx: Any, tool: str, args: dict[str, Any]) -> Any:
         if "query" in call_args and "query_fields" not in call_args:
             call_args["query_fields"] = "all"
         res = {"ok": True, **ctx.graph.search_nodes(**call_args)}
-        res.pop("complete", None)
-        res.pop("omitted", None)
+        for added in ("complete", "omitted", "has_more"):
+            res.pop(added, None)
         return res
     if tool == "kg_analyze_blast_radius" and "id_prefix" in args:
         return {"ok": True, **ctx.graph.analyze_blast_radius(**args)}

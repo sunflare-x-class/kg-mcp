@@ -438,7 +438,9 @@ def test_search_nodes_default_keys_and_directional_hubs() -> None:
 
     # Default invocation preserves exact v0.3.1 keys
     default_res = graph.search_nodes(node_type="file", limit=3)
-    assert set(default_res) == {"matches", "count", "total_matches", "complete", "omitted"}
+    assert set(default_res) == {
+        "matches", "count", "total_matches", "complete", "has_more", "omitted"
+    }
     for item in default_res["matches"]:
         assert set(item) == {"id", "type", "total_degree", "description", "parent_id"}
         assert "in_degree" not in item

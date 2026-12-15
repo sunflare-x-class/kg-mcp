@@ -1,8 +1,11 @@
-"""Response-size budget for MCP tool payloads (compact-JSON characters).
+"""Response-size budget and continuation calls for MCP tool payloads (compact-JSON characters).
 
 Oversized list fields are trimmed in a fixed per-tool order (nearest/most relevant items are
 kept first), and a ``truncation`` block records exactly how many items each path lost. Count and
 total fields are never rewritten, so they always describe the untruncated result.
+
+``add_next_call`` is the single place that turns "there is more" (engine paging or trimming) into
+an executable ``next_call``; the returned payload, including that call, fits the budget.
 """
 
 from __future__ import annotations
@@ -11,6 +14,7 @@ import copy
 import json
 from typing import Any
 
+from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.models import ResponseTooLargeError
 
 TRIM_SPECS: dict[str, tuple[str, ...]] = {
@@ -21,10 +25,11 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
     "kg_bases": ("results", "by_depth.*"),
     "kg_topological_sort": ("order", "cycle_fallback_edges", "cycle_groups"),
     "kg_analyze_blast_radius": (
+        # The first two repeat affected_by_hop, so the nearest hops survive.
         "transitive_impacts",
-        "affected_by_hop.*",
-        "affected_nodes",
         "direct_impacts",
+        "affected_nodes",
+        "affected_by_hop.*",
     ),
     "kg_graph_stats": ("orphan_nodes", "tombstoned_nodes"),
     "kg_search_nodes": ("matches",),
@@ -45,17 +50,17 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
 }
 
 HINTS: dict[str, str] = {
-    "kg_rank": "Lower top, raise at_least, or pass within='pkg/'.",
+    "kg_rank": "Follow next_call for the rest, or pass within='pkg/'.",
     "kg_importers": "Use transitive=False for direct importers or kg_analyze_blast_radius for counts.",
     "kg_imports": "Use transitive=False for direct imports.",
     "kg_subclasses": "Use transitive=False for direct subclasses.",
     "kg_bases": "Use transitive=False for direct bases.",
     "kg_topological_sort": "Pass subset_nodes to scope the order.",
     "kg_analyze_blast_radius": (
-        "Nearest hops are kept; counts_by_relation and total_affected are complete."
+        "Nearest hops are kept; total_affected, counts_by_hop and counts_by_package are complete."
     ),
     "kg_graph_stats": "Use kg_search_nodes(node_type='file') to list files.",
-    "kg_search_nodes": "Refine query/node_type or lower limit.",
+    "kg_search_nodes": "Follow next_call for the rest, or refine query/within.",
     "kg_get_node": "Pass relations=[...] or include_edges='limited' with a smaller edge_limit.",
     "kg_find_path": "Lower max_paths or restrict relations.",
     "kg_trace_requirement_coverage": "Trace a narrower sub-requirement.",
@@ -111,10 +116,147 @@ def _trim_path(result: dict[str, Any], path: str, keep: int) -> None:
         result[path] = value[:keep]
 
 
-def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) -> dict[str, Any]:
-    """Return payload trimmed so its compact-JSON size is <= max_chars (see module docstring)."""
+#: Lists that repeat another field: {tool: (repeated lists, field that holds every item)}.
+#: Trimming only these loses nothing, so the result stays as complete as it was.
+_REPEATED_LISTS: dict[str, tuple[frozenset[str], str]] = {
+    "kg_analyze_blast_radius": (
+        frozenset({"transitive_impacts", "direct_impacts"}), "affected_by_hop",
+    ),
+}
+
+#: Paged tools: (list field, page-size parameter).
+_PAGED_TOOLS: dict[str, tuple[str, str]] = {
+    "kg_rank": ("results", "top"),
+    "kg_search_nodes": ("matches", "limit"),
+}
+_LINEAGE_TOOLS = ("kg_importers", "kg_imports", "kg_subclasses", "kg_bases")
+
+
+def _narrower_scope(ids: list[str], within: str) -> str | None:
+    """Largest directory holding some but not all ``ids``, below ``within`` (None if none)."""
+    base = within
+    while True:
+        counts: dict[str, int] = {}
+        for nid in ids:
+            bucket = LayeredKnowledgeGraph._package_bucket(nid, 1 if base else 2, base)
+            if bucket.endswith("/") and bucket != base and bucket.startswith(base):
+                counts[bucket] = counts.get(bucket, 0) + 1
+        if not counts:
+            return None
+        bucket = min(counts, key=lambda key: (-counts[key], key))
+        if counts[bucket] < len(ids):
+            return bucket
+        base = bucket  # everything lives below this directory: look one level deeper
+
+
+def _page_next_call(
+    tool: str, result: dict[str, Any], args: dict[str, Any], original: dict[str, Any]
+) -> dict[str, Any] | None:
+    field, size_param = _PAGED_TOOLS[tool]
+    kept, page = len(result.get(field) or ()), len(original.get(field) or ())
+    trimmed = kept < page
+    if kept == 0 or not (trimmed or result.get("has_more")):
+        return None
+    next_args = {**args, "offset": args.get("offset", 0) + kept}
+    if trimmed and tool == "kg_rank":
+        next_args[size_param] = page - kept  # the rest of the requested top-K, not beyond it
+    return next_args
+
+
+def _lineage_next_call(
+    result: dict[str, Any], args: dict[str, Any], original: dict[str, Any]
+) -> dict[str, Any] | None:
+    if original.get("combine") == "each":
+        kept = len(result["results"])
+        rest = [item["node_id"] for item in original["results"][kept:]]
+        if kept:
+            return {**args, "node_ids": rest}
+        # Not even one item fits: the single-node form trims inside the item instead.
+        single = {k: v for k, v in args.items() if k not in ("node_ids", "combine")}
+        return {**single, "node_id": rest[0]}
+    by_depth = original.get("by_depth")
+    ids = (
+        [nid for group in by_depth.values() for nid in group]
+        if isinstance(by_depth, dict)
+        else list(original.get("results") or ())
+    )
+    scope = _narrower_scope(ids, original.get("within", ""))
+    return {**args, "within": scope} if scope is not None else None
+
+
+def _blast_next_call(
+    result: dict[str, Any], args: dict[str, Any], original: dict[str, Any]
+) -> tuple[str, dict[str, Any]]:
+    """Continuation of a trimmed blast radius.
+
+    Narrowing ``within`` here would switch to inside-only traversal and silently change the
+    numbers, so a single-relation import/inheritance query continues on the lineage tool, whose
+    ``within`` filters the same set. Anything else falls back to the complete counts.
+    """
+    target = original["target_node"]
+    lineage = {"depends_on": "kg_importers", "inherits_from": "kg_subclasses"}
+    relations = original.get("active_impact_relations") or []
+    if (
+        len(relations) == 1
+        and relations[0] in lineage
+        and not {"within", "max_hops", "include_cycle_fallback"} & set(args)
+        and target.endswith(".py") == (relations[0] == "depends_on")
+    ):
+        key = "affected_nodes" if "affected_nodes" in original else "affected_by_hop"
+        items = original[key]
+        if isinstance(items, dict):
+            items = [item for group in items.values() for item in group]
+        scope = _narrower_scope([item["id"] for item in items], "")
+        if scope is not None:
+            return lineage[relations[0]], {
+                "node_id": target, "transitive": True, "within": scope,
+            }
+    return "kg_analyze_blast_radius", {
+        **{k: v for k, v in args.items() if k != "compact"}, "summary_only": True,
+    }
+
+
+def add_next_call(
+    tool: str,
+    result: dict[str, Any],
+    call_args: dict[str, Any] | None,
+    original: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Append an executable ``next_call`` when ``result`` is a page or a trimmed ``original``.
+
+    ``call_args`` are the arguments the tool ran with (defaults omitted). A tool that already set
+    its own ``next_call`` keeps it.
+    """
+    if call_args is None or "next_call" in result or result.get("ok") is False:
+        return result
+    original = original if original is not None else result
+    trimmed = bool(result.get("truncated"))
+    next_tool, next_args = tool, None
+    if tool in _PAGED_TOOLS:
+        next_args = _page_next_call(tool, result, call_args, original)
+    elif trimmed and tool in _LINEAGE_TOOLS:
+        next_args = _lineage_next_call(result, call_args, original)
+    elif trimmed and tool == "kg_analyze_blast_radius":
+        next_tool, next_args = _blast_next_call(result, call_args, original)
+    if next_args is not None:
+        result["next_call"] = {"tool": next_tool, "args": next_args}
+    return result
+
+
+def apply_response_budget(
+    tool: str,
+    payload: dict[str, Any],
+    max_chars: int,
+    call_args: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return payload trimmed so its compact-JSON size is <= max_chars (see module docstring).
+
+    With ``call_args``, a partial result also carries the ``next_call`` that continues it.
+    """
     if payload.get("ok") is False:
         return payload
+    original = payload
+    payload = add_next_call(tool, dict(payload), call_args)
     size = payload_size(payload)
     if size <= max_chars:
         return payload
@@ -126,7 +268,7 @@ def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) ->
     original_lengths = {path: _path_length(payload, path) for path in specs}
 
     def candidate(trims: dict[str, int]) -> dict[str, Any]:
-        result = copy.copy(payload)
+        result = copy.copy(original)
         omitted: dict[str, int] = {}
         for path, keep in trims.items():
             _trim_path(result, path, keep)
@@ -141,7 +283,14 @@ def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) ->
             "omitted_total": sum(omitted.values()),
             "hint": hint,
         }
-        return result
+        repeated, full_field = _REPEATED_LISTS.get(tool, (frozenset(), ""))
+        if full_field in original and repeated.issuperset(omitted):
+            result["complete"] = original.get("complete", True)
+            result["truncation"]["hint"] = f"Nothing is missing: {full_field} lists every item."
+            return result
+        if tool in _PAGED_TOOLS:
+            result["has_more"] = True
+        return add_next_call(tool, result, call_args, original)
 
     def fits(trims: dict[str, int]) -> bool:
         return payload_size(candidate(trims)) <= max_chars
@@ -176,4 +325,4 @@ def apply_response_budget(tool: str, payload: dict[str, Any], max_chars: int) ->
     return error
 
 
-__all__ = ["HINTS", "TRIM_SPECS", "apply_response_budget", "payload_size"]
+__all__ = ["HINTS", "TRIM_SPECS", "add_next_call", "apply_response_budget", "payload_size"]

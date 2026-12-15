@@ -10,7 +10,7 @@ import math
 import re
 import threading
 from collections import defaultdict, deque
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
@@ -163,6 +163,8 @@ class LayeredKnowledgeGraph:
     """Persistent-ready, schema-validated knowledge graph with per-layer acyclicity."""
 
     IMPACT_RELATIONS: tuple[str, ...] = ("depends_on", "calls", "inherits_from")
+    #: Result size above which per-package counts are worth their characters.
+    ROLLUP_MIN_ITEMS = 25
 
     DEFAULT_RELATION_WEIGHTS: dict[str, float] = {
         "calls": 1.0,
@@ -622,6 +624,58 @@ class LayeredKnowledgeGraph:
         return norm, None
 
     @staticmethod
+    def _package_bucket(node_id: str, depth: int, base: str = "") -> str:
+        """Directory bucket of a file/class ID: ``depth`` levels below ``base``.
+
+        Without ``base``, one leading ``src/`` or ``lib/`` is skipped when counting levels but kept
+        in the result, so a bucket is always a valid ``within`` prefix. Files directly in ``base``
+        map to ``base``; repo-root files map to ``"."``.
+        """
+        path = node_id.rsplit(":", 1)[0] if ":" in node_id else node_id
+        directory = path[: path.rfind("/") + 1]
+        root = base[: base.rfind("/") + 1]
+        if root and directory.startswith(root):
+            head, segments = root, directory[len(root):].split("/")[:-1]
+        else:
+            head, segments = "", directory.split("/")[:-1]
+            if segments and segments[0] in ("src", "lib"):
+                head, segments = f"{segments[0]}/", segments[1:]
+        bucket = head + "".join(f"{segment}/" for segment in segments[:depth])
+        return bucket or "."
+
+    def _counts_by_package(
+        self, ids: Iterable[str], depth: int, base: str = "", max_buckets: int = 25
+    ) -> dict[str, int]:
+        """``{bucket: n}`` by count desc, then path; buckets past ``max_buckets`` go to ``_other``.
+
+        Nodes without a file path (requirements, modules, bare class names) are counted under
+        their type, e.g. ``(requirement)``.
+        """
+        counts: dict[str, int] = defaultdict(int)
+        for nid in ids:
+            node_type = self._nodes[nid].type
+            if node_type == NodeType.FILE or (node_type == NodeType.CLASS and ":" in nid):
+                counts[self._package_bucket(nid, depth, base)] += 1
+            else:
+                counts[f"({node_type.value})"] += 1
+        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        result = dict(ranked[:max_buckets])
+        tail = sum(n for _bucket, n in ranked[max_buckets:])
+        if tail:
+            result["_other"] = tail
+        return result
+
+    @_synchronized
+    def package_rollup(self, ids: Iterable[str], within: str | None = None) -> dict[str, int]:
+        """Counts per package: one level below ``within``, else two levels from the repo root."""
+        return self._counts_by_package(ids, 1 if within else 2, within or "")
+
+    @staticmethod
+    def _validate_offset(offset: int) -> None:
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise GraphValidationError("offset must be an integer >= 0.")
+
+    @staticmethod
     def _flatten_metadata_values(value: Any) -> list[str]:
         if isinstance(value, dict):
             parts: list[str] = []
@@ -719,15 +773,18 @@ class LayeredKnowledgeGraph:
         query_fields: Literal["all", "name"] | None = None,
         case_sensitive: bool = False,
         include_cycle_fallback: bool = True,
+        offset: int = 0,
     ) -> dict[str, Any]:
         """Search nodes with text matching, structural predicates, and scoped directional ranking.
 
         ``scope_prefix`` sets both ``id_prefix`` and ``neighbor_prefix``. With
         ``include_cycle_fallback`` (default), degrees over an acyclic relation also count its
         ``related_to`` cycle_fallback edges (never twice when ``related_to`` is selected).
+        Results are fully ordered, so ``offset`` pages are stable while the graph is unchanged.
         """
         if limit < 1:
             raise GraphValidationError("limit must be >= 1.")
+        self._validate_offset(offset)
         if sort_by not in ("id", "degree", "in_degree", "out_degree"):
             raise GraphValidationError(
                 f"Invalid sort_by '{sort_by}'. Must be one of: id, degree, in_degree, out_degree."
@@ -882,7 +939,8 @@ class LayeredKnowledgeGraph:
             or norm_neighbor_prefix is not None
         )
 
-        capped = matched[:limit]
+        capped = matched[offset : offset + limit]
+        remaining = max(0, len(matched) - offset - len(capped))
         compact_matches: list[dict[str, Any]] = []
         for node, total_deg, in_deg, out_deg, fb_in, fb_out in capped:
             item: dict[str, Any] = {
@@ -907,10 +965,13 @@ class LayeredKnowledgeGraph:
             "matches": compact_matches,
             "count": len(compact_matches),
             "total_matches": len(matched),
-            "complete": len(compact_matches) == len(matched),
+            "complete": remaining == 0,
+            "has_more": remaining > 0,
         }
-        if len(compact_matches) < len(matched):
-            result["omitted"] = len(matched) - len(compact_matches)
+        if remaining:
+            result["omitted"] = remaining
+        if offset:
+            result["offset"] = offset
         if auto_name_mode:
             result["description_only_matches"] = description_only_matches
         return result
@@ -930,6 +991,7 @@ class LayeredKnowledgeGraph:
         within: str | None = None,
         at_least: int | None = None,
         top: int = 10,
+        offset: int = 0,
     ) -> dict[str, Any]:
         """Rank files or classes by direct link count (including cycle-fallback edges).
 
@@ -943,6 +1005,7 @@ class LayeredKnowledgeGraph:
             raise GraphValidationError("at_least must be >= 0.")
         if top < 1:
             raise GraphValidationError("top must be >= 1.")
+        self._validate_offset(offset)
 
         expected_type, rel, direction, noun, label = spec
         norm_within = (
@@ -965,7 +1028,7 @@ class LayeredKnowledgeGraph:
             rows.append((n, node.id))
 
         rows.sort(key=lambda item: (-item[0], item[1]))
-        capped = rows[:top]
+        capped = rows[offset : offset + top]
         answer = (
             f"{noun} with at least {at_least} {label}"
             if at_least is not None
@@ -973,9 +1036,9 @@ class LayeredKnowledgeGraph:
         )
         if norm_within is not None:
             answer = f"{answer} in {norm_within} (both endpoints)"
-        has_more = len(capped) < len(rows)
+        has_more = offset + len(capped) < len(rows)
 
-        return {
+        result: dict[str, Any] = {
             "answer": answer,
             "total_qualifying": len(rows),
             "count": len(capped),
@@ -984,6 +1047,9 @@ class LayeredKnowledgeGraph:
             "complete": at_least is None or not has_more,
             "has_more": has_more,
         }
+        if offset:
+            result["offset"] = offset
+        return result
 
     @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
@@ -2583,12 +2649,18 @@ class LayeredKnowledgeGraph:
         id_prefix: str | None = None,
         max_hops: int | None = None,
         include_cycle_fallback: bool = True,
+        rollups: bool = False,
+        summary_only: bool = False,
     ) -> dict[str, Any]:
         """Find all nodes impacted if node_id changes, optionally scoped by relations, id_prefix, and max_hops.
 
         With ``include_cycle_fallback`` (default) and ``related_to`` not selected, hop distances
         also follow the cycle_fallback edges of the selected acyclic relations
         (``cycle_fallback_edges_used`` counts the ones traversed).
+
+        ``rollups`` appends ``counts_by_hop`` and ``counts_by_package`` when more than
+        ``ROLLUP_MIN_ITEMS`` nodes are affected. ``summary_only`` always appends them and omits
+        every node list.
         """
         resolved_id = self.get_node(node_id).id
         if relations is None:
@@ -2676,7 +2748,9 @@ class LayeredKnowledgeGraph:
         if max_hops is not None:
             result["max_hops"] = max_hops
             result["max_hops_reached"] = max_hops_reached
-        if compact:
+        if summary_only:
+            del result["direct_impacts"], result["transitive_impacts"]
+        elif compact:
             affected_by_hop: dict[str, list[dict[str, Any]]] = {}
             for nid in affected_ids:
                 hop_key = str(distances[nid])
@@ -2703,6 +2777,13 @@ class LayeredKnowledgeGraph:
                 }
                 for nid in affected_ids
             ]
+        if summary_only or (rollups and len(affected_ids) > self.ROLLUP_MIN_ITEMS):
+            counts_by_hop: dict[str, int] = {}
+            for nid in affected_ids:
+                hop_key = str(distances[nid])
+                counts_by_hop[hop_key] = counts_by_hop.get(hop_key, 0) + 1
+            result["counts_by_hop"] = counts_by_hop
+            result["counts_by_package"] = self.package_rollup(affected_ids, norm_id_prefix)
         return result
 
     def _directed_neighbors(

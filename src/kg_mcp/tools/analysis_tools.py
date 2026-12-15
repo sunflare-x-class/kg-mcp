@@ -80,10 +80,11 @@ def register_analysis_tools(
         within: PrefixParam = None,
         max_hops: Annotated[int, *forgiving_int(field_name="max_hops", ge=1, le=MAX_HOPS)] | None = None,
         include_cycle_fallback: bool = True,
+        summary_only: bool = False,
     ) -> dict[str, Any]:
         """What is the transitive impact of changing node_id? Ex: kg_analyze_blast_radius(node_id='pkg/a.py', relations=['depends_on'], within='pkg/').
 
-        within follows only paths inside the prefix; max_hops caps depth; compact=True returns affected_by_hop.
+        within follows only paths inside the prefix; max_hops caps depth; compact=True returns affected_by_hop; summary_only=True only counts.
         """
         resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
         report = ctx.graph.analyze_blast_radius(
@@ -93,6 +94,8 @@ def register_analysis_tools(
             id_prefix=resolve_within(ctx, within),
             max_hops=max_hops,
             include_cycle_fallback=include_cycle_fallback,
+            rollups=True,
+            summary_only=summary_only,
         )
         payload: dict[str, Any] = {"ok": True, **report}
         if resolved_from is not None:

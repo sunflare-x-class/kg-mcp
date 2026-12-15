@@ -418,11 +418,23 @@ def guarded_tool(
     ``BaseException`` subclasses that are not ``Exception`` propagate unchanged.
     For ``output="markdown"`` tools the error payload is returned as a compact JSON string.
     With ``budget=True``, successful dict results are passed through ``apply_response_budget``
-    (after the graph lock is released) so they fit ``ctx.max_response_chars``.
+    (after the graph lock is released) so they fit ``ctx.max_response_chars`` and partial ones
+    carry an executable ``next_call``.
     """
 
     def decorator(fn: _F) -> _F:
         tool_name = fn.__name__
+        sig = inspect.signature(fn)
+        defaults = {name: param.default for name, param in sig.parameters.items()}
+
+        def explicit_args(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
+            """Arguments that differ from the tool's defaults (``None`` never appears)."""
+            bound = sig.bind_partial(*args, **kwargs).arguments
+            return {
+                name: value
+                for name, value in bound.items()
+                if value is not None and value != defaults[name]
+            }
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -436,7 +448,9 @@ def guarded_tool(
                 if corrections and isinstance(result, dict) and result.get("ok") is not False:
                     result["input_corrections"] = list(dict.fromkeys(corrections))
                 if budget and isinstance(result, dict):
-                    result = apply_response_budget(tool_name, result, ctx.max_response_chars)
+                    result = apply_response_budget(
+                        tool_name, result, ctx.max_response_chars, explicit_args(args, kwargs)
+                    )
                 return result
             except KGError as exc:
                 payload = format_error(exc)

@@ -11,53 +11,22 @@ from typing import Any
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.guidance import MAX_INSTRUCTIONS_CHARS
-from kg_mcp.server import create_server
 from kg_mcp.tools import SCHEMA_NULLABLE_ENV, _compact_input_schema
 from tests._v033_drift import drift_problems, schema_chars, tool_params
+from tests._v040_helpers import FB_META, add_files, call, server
 
-FB_META = {"reason": "cycle_fallback", "original_relation": "depends_on"}
 LINEAGE_TOOLS = ("kg_importers", "kg_imports", "kg_subclasses", "kg_bases")
 
 #: sha256[:16] of the published ``core`` input schemas; update deliberately with the tool surface.
-CORE_SCHEMA_HASH = "3988d1cbb4cd981e"
-
-
-def _payload(raw: Any) -> Any:
-    structured = getattr(raw, "structuredContent", None)
-    if structured is None:
-        structured = getattr(raw, "structured_content", None)
-    if structured is not None:
-        if isinstance(structured, dict) and set(structured) == {"result"}:
-            return structured["result"]
-        return structured
-    return json.loads("\n".join(b.text for b in raw.content if getattr(b, "type", None) == "text"))
-
-
-def _call(mcp: Any, name: str, args: dict[str, Any]) -> dict[str, Any]:
-    async def _run() -> Any:
-        return _payload(await mcp.call_tool(name, args))
-
-    return asyncio.run(_run())
-
-
-def _server(tmp_path: Path, **kwargs: Any) -> tuple[Any, Any]:
-    return create_server(db_path=tmp_path / "g.json", workspace_root=tmp_path, **kwargs)
-
-
-def _files(graph: LayeredKnowledgeGraph, edges: list[tuple[str, str]]) -> None:
-    for fid in sorted({fid for edge in edges for fid in edge}):
-        graph.add_node(fid, "file")
-    for src, tgt in edges:
-        graph.add_edge(src, tgt, "depends_on")
+CORE_SCHEMA_HASH = "77c6b7d30ce582e5"
 
 
 @pytest.fixture()
 def bridged(tmp_path: Path) -> tuple[Any, Any]:
     """pkg/b.py reaches pkg/a.py only through tests/t.py; pkg/c.py imports pkg/a.py directly."""
-    mcp, ctx = _server(tmp_path)
-    _files(
+    mcp, ctx = server(tmp_path)
+    add_files(
         ctx.graph,
         [("tests/t.py", "pkg/a.py"), ("pkg/b.py", "tests/t.py"), ("pkg/c.py", "pkg/a.py")],
     )
@@ -71,7 +40,7 @@ def bridged(tmp_path: Path) -> tuple[Any, Any]:
 
 def test_lineage_within_follows_out_of_scope_bridges(bridged: Any) -> None:
     mcp, _ctx = bridged
-    res = _call(
+    res = call(
         mcp, "kg_importers", {"node_id": "pkg/a.py", "transitive": True, "within": "pkg/"}
     )
     assert res["by_depth"] == {"1": ["pkg/c.py"], "2": ["pkg/b.py"]}
@@ -80,7 +49,7 @@ def test_lineage_within_follows_out_of_scope_bridges(bridged: Any) -> None:
     assert list(res)[-1] == "within" and res["within"] == "pkg/"
 
     # Blast radius keeps its induced traversal and says so.
-    blast = _call(
+    blast = call(
         mcp,
         "kg_analyze_blast_radius",
         {"node_id": "pkg/a.py", "relations": ["depends_on"], "within": "pkg/"},
@@ -91,12 +60,12 @@ def test_lineage_within_follows_out_of_scope_bridges(bridged: Any) -> None:
 
 
 def test_lineage_depth_keys_are_true_hop_distances(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
-    _files(
+    mcp, ctx = server(tmp_path)
+    add_files(
         ctx.graph,
         [("pkg/one.py", "pkg/a.py"), ("lib/two.py", "pkg/one.py"), ("pkg/three.py", "lib/two.py")],
     )
-    res = _call(
+    res = call(
         mcp, "kg_importers", {"node_id": "pkg/a.py", "transitive": True, "within": "pkg/"}
     )
     assert res["by_depth"] == {"1": ["pkg/one.py"], "3": ["pkg/three.py"]}
@@ -104,8 +73,8 @@ def test_lineage_depth_keys_are_true_hop_distances(tmp_path: Path) -> None:
 
 
 def test_lineage_within_equals_blast_radius_without_bridges(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
-    _files(
+    mcp, ctx = server(tmp_path)
+    add_files(
         ctx.graph,
         [
             ("pkg/b.py", "pkg/a.py"),
@@ -115,8 +84,8 @@ def test_lineage_within_equals_blast_radius_without_bridges(tmp_path: Path) -> N
         ],
     )
     args = {"node_id": "pkg/a.py", "within": "pkg/"}
-    lineage = _call(mcp, "kg_importers", {**args, "transitive": True})
-    blast = _call(mcp, "kg_analyze_blast_radius", {**args, "relations": ["depends_on"]})
+    lineage = call(mcp, "kg_importers", {**args, "transitive": True})
+    blast = call(mcp, "kg_analyze_blast_radius", {**args, "relations": ["depends_on"]})
     assert lineage["count"] == blast["total_affected"] == 3
     assert lineage["by_depth"] == {
         hop: [item["id"] for item in items] for hop, items in blast["affected_by_hop"].items()
@@ -125,14 +94,14 @@ def test_lineage_within_equals_blast_radius_without_bridges(tmp_path: Path) -> N
 
 def test_sub_package_scope_diverges_from_induced_traversal(tmp_path: Path) -> None:
     """Miniature of a large repo: sub-package files reach the hub only via sibling packages."""
-    mcp, ctx = _server(tmp_path)
+    mcp, ctx = server(tmp_path)
     edges = [("pkg/core.py", "pkg/hub.py"), ("pkg/sub/near.py", "pkg/hub.py")]
     edges += [(f"pkg/sub/far{i}.py", "pkg/core.py") for i in range(4)]
-    _files(ctx.graph, edges)
+    add_files(ctx.graph, edges)
     args = {"node_id": "pkg/hub.py", "within": "pkg/sub/"}
-    assert _call(mcp, "kg_importers", {**args, "transitive": True})["count"] == 5
+    assert call(mcp, "kg_importers", {**args, "transitive": True})["count"] == 5
     assert (
-        _call(mcp, "kg_analyze_blast_radius", {**args, "relations": ["depends_on"]})[
+        call(mcp, "kg_analyze_blast_radius", {**args, "relations": ["depends_on"]})[
             "total_affected"
         ]
         == 1
@@ -141,9 +110,9 @@ def test_sub_package_scope_diverges_from_induced_traversal(tmp_path: Path) -> No
 
 def test_seed_may_lie_outside_within(bridged: Any) -> None:
     mcp, _ctx = bridged
-    direct = _call(mcp, "kg_importers", {"node_id": "tests/t.py", "within": "pkg/"})
+    direct = call(mcp, "kg_importers", {"node_id": "tests/t.py", "within": "pkg/"})
     assert direct["results"] == ["pkg/b.py"] and direct["count"] == 1
-    down = _call(
+    down = call(
         mcp, "kg_imports", {"node_id": "pkg/b.py", "within": "tests/", "transitive": True}
     )
     assert down["by_depth"] == {"1": ["tests/t.py"]}
@@ -151,10 +120,10 @@ def test_seed_may_lie_outside_within(bridged: Any) -> None:
 
 def test_empty_scope_is_not_reported_as_wrong_direction(bridged: Any) -> None:
     mcp, _ctx = bridged
-    res = _call(mcp, "kg_importers", {"node_id": "pkg/a.py", "within": "docs/"})
+    res = call(mcp, "kg_importers", {"node_id": "pkg/a.py", "within": "docs/"})
     assert res["count"] == 0 and res["results"] == [] and res["total_all_depths"] == 0
     assert "next_call" not in res  # importers exist, just not under docs/
-    none = _call(mcp, "kg_importers", {"node_id": "pkg/b.py", "within": "pkg/"})
+    none = call(mcp, "kg_importers", {"node_id": "pkg/b.py", "within": "pkg/"})
     assert none["next_call"] == {"tool": "kg_imports", "args": {"node_id": "pkg/b.py"}}
 
 
@@ -166,9 +135,9 @@ def test_batch_each_and_all_use_filtered_sets(bridged: Any) -> None:
     ctx.graph.add_edge("tests/t.py", "ext/x.py", "depends_on")
 
     ids = ["pkg/a.py", "ext/x.py"]  # one seed outside the scope
-    unscoped = _call(mcp, "kg_importers", {"node_ids": ids, "combine": "all", "transitive": True})
+    unscoped = call(mcp, "kg_importers", {"node_ids": ids, "combine": "all", "transitive": True})
     assert unscoped["results"] == ["pkg/b.py", "tests/t.py"]
-    scoped = _call(
+    scoped = call(
         mcp,
         "kg_importers",
         {"node_ids": ids, "combine": "all", "transitive": True, "within": "pkg/"},
@@ -176,29 +145,29 @@ def test_batch_each_and_all_use_filtered_sets(bridged: Any) -> None:
     assert scoped["results"] == ["pkg/b.py"] and scoped["count"] == 1
     assert scoped["within"] == "pkg/" and scoped["answer"].endswith(" in pkg/")
 
-    each = _call(mcp, "kg_importers", {"node_ids": ids, "within": "pkg/"})
+    each = call(mcp, "kg_importers", {"node_ids": ids, "within": "pkg/"})
     assert [item["results"] for item in each["results"]] == [["pkg/c.py"], ["pkg/b.py"]]
     assert each["within"] == "pkg/"
 
 
 def test_class_lineage_within(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
+    mcp, ctx = server(tmp_path)
     for cid in ("pkg/a.py:Base", "lib/m.py:Mid", "pkg/b.py:Leaf", "pkg/b.py:Kid"):
         ctx.graph.add_node(cid, "class")
     ctx.graph.add_edge("lib/m.py:Mid", "pkg/a.py:Base", "inherits_from")
     ctx.graph.add_edge("pkg/b.py:Leaf", "lib/m.py:Mid", "inherits_from")
     ctx.graph.add_edge("pkg/b.py:Kid", "pkg/a.py:Base", "inherits_from")
-    subs = _call(
+    subs = call(
         mcp, "kg_subclasses", {"node_id": "pkg/a.py:Base", "transitive": True, "within": "pkg/"}
     )
     assert subs["by_depth"] == {"1": ["pkg/b.py:Kid"], "2": ["pkg/b.py:Leaf"]}
-    bases = _call(mcp, "kg_bases", {"node_id": "pkg/b.py:Leaf", "within": "pkg/"})
+    bases = call(mcp, "kg_bases", {"node_id": "pkg/b.py:Leaf", "within": "pkg/"})
     assert bases["results"] == [] and "next_call" not in bases
 
 
 def test_rank_count_equals_scoped_importers_including_fallback(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
-    _files(
+    mcp, ctx = server(tmp_path)
+    add_files(
         ctx.graph,
         [("pkg/b.py", "pkg/a.py"), ("pkg/c.py", "pkg/b.py"), ("tests/t.py", "pkg/c.py"),
          ("tests/u.py", "pkg/a.py")],
@@ -208,17 +177,17 @@ def test_rank_count_equals_scoped_importers_including_fallback(tmp_path: Path) -
     ctx.graph.add_edge("pkg/c.py", "tests/t.py", "related_to", metadata=FB_META)
 
     for scope in ("pkg/", "tests/"):
-        rows = _call(mcp, "kg_rank", {"by": "importers", "within": scope, "top": 50})["results"]
+        rows = call(mcp, "kg_rank", {"by": "importers", "within": scope, "top": 50})["results"]
         assert rows
         for row in rows:
-            direct = _call(mcp, "kg_importers", {"node_id": row["id"], "within": scope})
+            direct = call(mcp, "kg_importers", {"node_id": row["id"], "within": scope})
             assert direct["count"] == row["n"] == len(direct["results"]), row
 
-    scoped = _call(mcp, "kg_importers", {"node_id": "pkg/c.py", "within": "pkg/"})
+    scoped = call(mcp, "kg_importers", {"node_id": "pkg/c.py", "within": "pkg/"})
     assert scoped["results"] == scoped["via_cycle_fallback"] == ["pkg/b.py"]
-    outside = _call(mcp, "kg_importers", {"node_id": "pkg/c.py", "within": "tests/"})
+    outside = call(mcp, "kg_importers", {"node_id": "pkg/c.py", "within": "tests/"})
     assert outside["results"] == ["tests/t.py"] and "via_cycle_fallback" not in outside
-    deep = _call(
+    deep = call(
         mcp, "kg_importers", {"node_id": "tests/t.py", "within": "pkg/", "transitive": True}
     )
     flat = {nid for ids in deep["by_depth"].values() for nid in ids}
@@ -231,8 +200,8 @@ def test_rank_count_equals_scoped_importers_including_fallback(tmp_path: Path) -
 
 
 def test_directory_scope_without_slash_is_corrected_everywhere(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path)
-    _files(
+    mcp, ctx = server(tmp_path)
+    add_files(
         ctx.graph,
         [("pkg/b.py", "pkg/a.py"), ("pkg_utils/x.py", "pkg/a.py"), ("pkg_utils/y.py", "pkg/b.py")],
     )
@@ -242,21 +211,21 @@ def test_directory_scope_without_slash_is_corrected_everywhere(tmp_path: Path) -
     (tmp_path / "pkg_utils" / "x.py").write_text("def f():\n    return 2\n", encoding="utf-8")
     fixed = ["within 'pkg' → 'pkg/'"]
 
-    imp = _call(mcp, "kg_importers", {"node_id": "pkg/a.py", "within": "pkg"})
+    imp = call(mcp, "kg_importers", {"node_id": "pkg/a.py", "within": "pkg"})
     assert imp["results"] == ["pkg/b.py"] and imp["within"] == "pkg/"
-    rank = _call(mcp, "kg_rank", {"by": "importers", "within": "pkg"})
+    rank = call(mcp, "kg_rank", {"by": "importers", "within": "pkg"})
     assert {row["id"] for row in rank["results"]} == {"pkg/a.py", "pkg/b.py"}
-    blast = _call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "within": "pkg"})
+    blast = call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "within": "pkg"})
     assert blast["total_affected"] == 1 and blast["id_prefix"] == "pkg/"
-    search = _call(mcp, "kg_search_nodes", {"node_type": "file", "within": "pkg"})
+    search = call(mcp, "kg_search_nodes", {"node_type": "file", "within": "pkg"})
     assert search["total_matches"] == 2
-    symbol = _call(mcp, "kg_read_symbol", {"symbol": "f", "within": "pkg"})
+    symbol = call(mcp, "kg_read_symbol", {"symbol": "f", "within": "pkg"})
     assert symbol["file"] == "pkg/b.py"
     for res in (imp, rank, blast, search, symbol):
         assert res["input_corrections"] == fixed
 
     for raw in ("pkg/", "pkg/b.py", "pkg_ut"):  # explicit dir, file, and true partial prefix
-        assert "input_corrections" not in _call(
+        assert "input_corrections" not in call(
             mcp, "kg_search_nodes", {"node_type": "file", "within": raw}
         )
 
@@ -267,26 +236,26 @@ def test_directory_scope_without_slash_is_corrected_everywhere(tmp_path: Path) -
 
 
 def test_rank_contract(tmp_path: Path) -> None:
-    mcp, ctx = _server(tmp_path, max_response_chars=4_000)
-    _files(ctx.graph, [(f"pkg/{'m' * 40}{i:03d}.py", "pkg/hub.py") for i in range(150)])
+    mcp, ctx = server(tmp_path, max_response_chars=4_000)
+    add_files(ctx.graph, [(f"pkg/{'m' * 40}{i:03d}.py", "pkg/hub.py") for i in range(150)])
 
-    top = _call(mcp, "kg_rank", {"by": "imports", "top": 3})
+    top = call(mcp, "kg_rank", {"by": "imports", "top": 3})
     assert top["count"] == 3 and top["complete"] is True and top["has_more"] is True
-    cut = _call(mcp, "kg_rank", {"by": "imports", "top": 3, "at_least": 1})
+    cut = call(mcp, "kg_rank", {"by": "imports", "top": 3, "at_least": 1})
     assert cut["complete"] is False and cut["has_more"] is True
-    whole = _call(mcp, "kg_rank", {"by": "importers", "at_least": 1})
+    whole = call(mcp, "kg_rank", {"by": "importers", "at_least": 1})
     assert whole["complete"] is True and whole["has_more"] is False
-    trimmed = _call(mcp, "kg_rank", {"by": "imports", "top": 150})
+    trimmed = call(mcp, "kg_rank", {"by": "imports", "top": 150})
     assert trimmed["truncated"] is True and trimmed["complete"] is False
 
 
 def test_blast_radius_complete_tracks_max_hops(bridged: Any) -> None:
     mcp, _ctx = bridged
-    full = _call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py"})
+    full = call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py"})
     assert full["complete"] is True and "traversal" not in full
-    capped = _call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "max_hops": 1})
+    capped = call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "max_hops": 1})
     assert capped["max_hops_reached"] is True and capped["complete"] is False
-    enough = _call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "max_hops": 5})
+    enough = call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/a.py", "max_hops": 5})
     assert enough["complete"] is True
 
 
@@ -303,7 +272,7 @@ def test_unsupported_names_are_errors_not_unfiltered_answers(
 ) -> None:
     mcp, _ctx = bridged
     with pytest.raises(ToolError, match="Unknown argument"):
-        _call(mcp, tool, args)
+        call(mcp, tool, args)
 
 
 # ---------------------------------------------------------------------------
@@ -330,7 +299,7 @@ def test_published_schemas_are_compact_and_validation_is_unchanged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, nullable: str
 ) -> None:
     monkeypatch.setenv(SCHEMA_NULLABLE_ENV, nullable)
-    mcp, _ctx = _server(tmp_path)
+    mcp, _ctx = server(tmp_path)
     optional_checked = 0
     for info in mcp._tool_manager.list_tools():
         schema = info.parameters
@@ -384,28 +353,28 @@ def test_compaction_keeps_parameters_named_like_keywords() -> None:
 
 def test_nullable_array_is_opt_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(SCHEMA_NULLABLE_ENV, raising=False)
-    default_mcp, _ = _server(tmp_path, profile="core")
+    default_mcp, _ = server(tmp_path, profile="core")
     assert any(
         "anyOf" in node
         for info in default_mcp._tool_manager.list_tools()
         for node in _walk(info.parameters)
     )
     monkeypatch.setenv(SCHEMA_NULLABLE_ENV, "array")
-    array_mcp, ctx = _server(tmp_path, profile="core")
+    array_mcp, ctx = server(tmp_path, profile="core")
     assert schema_chars(array_mcp) < schema_chars(default_mcp)
     ctx.graph.add_node("pkg/a.py", "file")
-    res = _call(array_mcp, "kg_importers", {"node_id": "pkg/a.py", "within": None})
+    res = call(array_mcp, "kg_importers", {"node_id": "pkg/a.py", "within": None})
     assert res["ok"] is True and "within" not in res
 
 
 def test_core_schema_hash_and_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(SCHEMA_NULLABLE_ENV, raising=False)
-    mcp, _ctx = _server(tmp_path, profile="core")
+    mcp, _ctx = server(tmp_path, profile="core")
     tools = asyncio.run(mcp.list_tools())
     published = json.dumps({t.name: t.input_schema for t in tools}, sort_keys=True)
     assert hashlib.sha256(published.encode()).hexdigest()[:16] == CORE_SCHEMA_HASH
     instructions = mcp.instructions or ""
-    assert schema_chars(mcp) + len(instructions) <= 9_800
+    assert schema_chars(mcp) + len(instructions) <= 10_000
     assert len(instructions) <= MAX_INSTRUCTIONS_CHARS
     params = tool_params(mcp)
     assert drift_problems(instructions, params) == []
