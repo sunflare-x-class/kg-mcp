@@ -19,7 +19,7 @@ from tests._v040_helpers import FB_META, add_files, call, server
 LINEAGE_TOOLS = ("kg_importers", "kg_imports", "kg_subclasses", "kg_bases")
 
 #: sha256[:16] of the published ``core`` input schemas; update deliberately with the tool surface.
-CORE_SCHEMA_HASH = "77c6b7d30ce582e5"
+CORE_SCHEMA_HASH = "a96530fefebf14cb"
 
 
 @pytest.fixture()
@@ -374,7 +374,7 @@ def test_core_schema_hash_and_budget(tmp_path: Path, monkeypatch: pytest.MonkeyP
     published = json.dumps({t.name: t.input_schema for t in tools}, sort_keys=True)
     assert hashlib.sha256(published.encode()).hexdigest()[:16] == CORE_SCHEMA_HASH
     instructions = mcp.instructions or ""
-    assert schema_chars(mcp) + len(instructions) <= 10_000
+    assert schema_chars(mcp) + len(instructions) <= 10_500
     assert len(instructions) <= MAX_INSTRUCTIONS_CHARS
     params = tool_params(mcp)
     assert drift_problems(instructions, params) == []

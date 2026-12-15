@@ -218,6 +218,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_subclasses",
                     "kg_bases",
                     "kg_rank",
+                    "kg_packages",
                     "kg_analyze_blast_radius",
                     "kg_graph_stats",
                     "kg_find_path",
@@ -228,7 +229,7 @@ def test_live_stdio_mcp_server_end_to_end(tmp_path: Path) -> None:
                     "kg_read_symbol",
                 }
                 assert tool_names == expected_tools
-                assert len(tool_names) == 23
+                assert len(tool_names) == 24
 
                 schema = _extract_tool_payload(await session.call_tool("kg_list_schema", {}))
                 assert schema["active_packs"] == ["structural", "dependency"]

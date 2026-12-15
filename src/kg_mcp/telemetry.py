@@ -61,6 +61,7 @@ _SCALAR_SUMMARY_KEYS = (
     "visited_count",
     "reverse_reachable",
     "total_qualifying",
+    "edges_total",
 )
 
 

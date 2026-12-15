@@ -1059,6 +1059,78 @@ class LayeredKnowledgeGraph:
             result["offset"] = offset
         return result
 
+    #: Package-to-package edges listed by ``summarize_packages``.
+    MAX_PACKAGE_EDGES = 40
+
+    @_synchronized
+    def summarize_packages(self, within: str | None = None, depth: int = 1) -> dict[str, Any]:
+        """Files, classes and import counts per directory, plus the edges between directories.
+
+        Directories are ``depth`` levels below ``within`` (or below the repo root, after one
+        leading ``src/``/``lib/``). Counts are file-to-file imports including cycle-fallback ones:
+        ``internal`` stays inside the directory, ``in``/``out`` cross it. Files outside ``within``
+        appear only as ``"<outside>"``.
+        """
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
+            raise GraphValidationError("depth must be an integer >= 1.")
+        scope = self._normalize_prefix(within, "within") if within is not None else ""
+
+        def bucket_of(nid: str) -> str:
+            if not nid.startswith(scope):
+                return "<outside>"
+            return self._package_bucket(nid, depth, scope)
+
+        packages: dict[str, dict[str, int]] = {}
+        for node in self._nodes.values():
+            is_file = node.type == NodeType.FILE
+            if not is_file and not (node.type == NodeType.CLASS and ":" in node.id):
+                continue
+            if node.id.startswith(scope):
+                row = packages.setdefault(
+                    bucket_of(node.id),
+                    {"files": 0, "classes": 0, "internal": 0, "in": 0, "out": 0},
+                )
+                row["files" if is_file else "classes"] += 1
+
+        edges: dict[tuple[str, str], list[int]] = {}
+        use_fb = self._fallback_enabled(True, ["depends_on"])
+        for src, targets in self._adjacency("depends_on", "out", use_fb).items():
+            if self._nodes[src].type != NodeType.FILE:
+                continue
+            for tgt in targets:
+                if self._nodes[tgt].type != NodeType.FILE:
+                    continue
+                pair = (bucket_of(src), bucket_of(tgt))
+                if pair[0] == pair[1]:
+                    if pair[0] in packages:
+                        packages[pair[0]]["internal"] += 1
+                    continue
+                counts = edges.setdefault(pair, [0, 0])
+                counts[0] += 1
+                counts[1] += use_fb and self._is_fallback_only(src, tgt, "depends_on")
+                for side, bucket in (("out", pair[0]), ("in", pair[1])):
+                    if bucket in packages:
+                        packages[bucket][side] += 1
+
+        ranked = sorted(edges.items(), key=lambda item: (-item[1][0], item[0]))
+        shown = ranked[: self.MAX_PACKAGE_EDGES]
+        rows = sorted(packages.items(), key=lambda item: (-item[1]["files"], item[0]))
+        result: dict[str, Any] = {
+            "depth": depth,
+            "count": len(rows),
+            "packages": [{"package": name, **row} for name, row in rows],
+            "edges": [
+                {"from": src, "to": tgt, "n": n, **({"fallback": fb} if fb else {})}
+                for (src, tgt), (n, fb) in shown
+            ],
+            "edges_total": len(ranked),
+            "edges_omitted": len(ranked) - len(shown),
+            "complete": len(shown) == len(ranked),
+        }
+        if within is not None:
+            result["within"] = scope
+        return result
+
     @_synchronized
     def remove_node(self, node_id: str) -> dict[str, Any]:
         """Remove a node and cleanly delete all of its incident edges across all layers."""

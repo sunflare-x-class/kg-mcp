@@ -199,8 +199,14 @@ def _build_package_hierarchy(
     dict[str, str | None],
     list[dict[str, Any]],
     list[dict[str, Any]],
+    dict[str, list[str]],
 ]:
-    """Identify package/test modules, module->file map, and structural hierarchy edges."""
+    """Identify package/test modules, module->file map, and structural hierarchy edges.
+
+    Module names are relative to their topmost package, so two unrelated directories can yield
+    the same name. Such packages share one module node, and a dotted name claimed by several
+    files is returned in the last mapping (name -> files) instead of the module->file map.
+    """
     pkg_dirs: set[Path] = set()
     has_tests_dir = False
 
@@ -216,6 +222,7 @@ def _build_package_hierarchy(
         pkg_dirs.add(Path("tests"))
 
     dir_to_module: dict[Path, str] = {}
+    seen_modules: set[str] = set()
     module_nodes: list[dict[str, Any]] = []
     module_edges: list[dict[str, Any]] = []
 
@@ -224,18 +231,22 @@ def _build_package_hierarchy(
         if parent_dir != Path(".") and parent_dir in dir_to_module:
             parent_mod = dir_to_module[parent_dir]
             mod_name = f"{parent_mod}.{pkg_dir.name}"
-            module_edges.append(
-                {
-                    "source": mod_name,
-                    "target": parent_mod,
-                    "relation": "part_of",
-                    "metadata": dict(AST_METADATA),
-                }
-            )
+            if mod_name not in seen_modules:
+                module_edges.append(
+                    {
+                        "source": mod_name,
+                        "target": parent_mod,
+                        "relation": "part_of",
+                        "metadata": dict(AST_METADATA),
+                    }
+                )
         else:
             mod_name = pkg_dir.name
 
         dir_to_module[pkg_dir] = mod_name
+        if mod_name in seen_modules:
+            continue
+        seen_modules.add(mod_name)
         module_nodes.append(
             {
                 "node_id": mod_name,
@@ -246,7 +257,7 @@ def _build_package_hierarchy(
         )
 
     file_to_parent_module: dict[str, str | None] = {}
-    module_to_file: dict[str, str] = {}
+    claims: dict[str, list[str]] = defaultdict(list)
     file_to_package: dict[str, str | None] = {}
 
     for _abs_path, rel_posix in discovered_files:
@@ -267,14 +278,25 @@ def _build_package_hierarchy(
         file_to_package[rel_posix] = pkg_mod or parent_mod
 
         if rel_path.name == "__init__.py" and pkg_mod is not None:
-            module_to_file[pkg_mod] = rel_posix
+            claims[pkg_mod].append(rel_posix)
         elif pkg_mod is not None:
-            module_to_file[f"{pkg_mod}.{rel_path.stem}"] = rel_posix
+            claims[f"{pkg_mod}.{rel_path.stem}"].append(rel_posix)
         elif parent_mod is not None and rel_path.parts[0] == "tests":
             sub_parts = [*rel_path.relative_to("tests").parent.parts, rel_path.stem]
-            module_to_file[f"{parent_mod}.{'.'.join(sub_parts)}"] = rel_posix
+            claims[f"{parent_mod}.{'.'.join(sub_parts)}"].append(rel_posix)
         else:
-            module_to_file[rel_path.stem] = rel_posix
+            claims[rel_path.stem].append(rel_posix)
+
+    module_to_file: dict[str, str] = {}
+    ambiguous: dict[str, list[str]] = {}
+    for name, files in claims.items():
+        # "x.py" next to "x/__init__.py" is not ambiguous: Python imports the package.
+        shadowed = {f"{f[: -len('/__init__.py')]}.py" for f in files if f.endswith("/__init__.py")}
+        candidates = [f for f in files if f not in shadowed]
+        if len(candidates) == 1:
+            module_to_file[name] = candidates[0]
+        else:
+            ambiguous[name] = candidates
 
     return (
         dir_to_module,
@@ -283,6 +305,7 @@ def _build_package_hierarchy(
         file_to_package,
         module_nodes,
         module_edges,
+        ambiguous,
     )
 
 
@@ -327,9 +350,20 @@ def scan_python_project(
         file_to_package,
         module_nodes,
         module_edges,
+        ambiguous_modules,
     ) = _build_package_hierarchy(discovered)
 
     warnings: list[dict[str, Any]] = list(symlink_warnings)
+    for name, files in sorted(ambiguous_modules.items()):
+        shown = ", ".join(files[:3]) + (", ..." if len(files) > 3 else "")
+        warnings.append(
+            {
+                "kind": "ambiguous_module_name",
+                "module": name,
+                "file_count": len(files),
+                "message": f"Imports of '{name}' could mean {len(files)} files ({shown}); no edge added.",
+            }
+        )
     parsed_files: list[_ParsedFile] = []
     failed_files: list[str] = []
 
@@ -501,6 +535,8 @@ def scan_python_project(
                         continue
 
                     sub_mod = f"{base_mod}.{alias.name}"
+                    if sub_mod in ambiguous_modules:
+                        continue  # never fall back to the package file for an unclear submodule
                     sub_file = module_to_file.get(sub_mod)
                     base_file = module_to_file.get(base_mod)
                     local_name = alias.asname or alias.name

@@ -82,7 +82,7 @@ def create_server(
     ``workspace_root`` confines ``kg_sync_python_ast``; it defaults to the current working
     directory and must be an existing directory. ``max_response_chars`` (clamped to
     [MIN_MAX_RESPONSE_CHARS, MAX_MAX_RESPONSE_CHARS]) bounds every tool response.
-    ``profile='core'`` implies ``read_only=True`` and registers only the 10 core analysis tools.
+    ``profile='core'`` implies ``read_only=True`` and registers only the 12 core analysis tools.
     ``read_only=True`` registers no mutating tool and never creates or writes the DB file.
     ``source_tools=False`` omits ``kg_read_symbol`` (graph-only deployments).
     """
@@ -323,7 +323,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         choices=("core", "full"),
         default=None,
         help=(
-            "Tool profile: 'full' (default, all tools) or 'core' (read-only 10-tool subset). "
+            "Tool profile: 'full' (default, all tools) or 'core' (read-only 12-tool subset). "
             "Overrides KG_MCP_PROFILE."
         ),
     )

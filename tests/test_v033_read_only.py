@@ -29,13 +29,14 @@ GRAPH_READ_TOOLS = {
     "kg_subclasses",
     "kg_bases",
     "kg_rank",
+    "kg_packages",
     "kg_analyze_blast_radius",
     "kg_graph_stats",
     "kg_find_path",
     "kg_trace_requirement_coverage",
     "kg_export_context",
 }
-#: --read-only: 11 graph tools + kg_read_symbol (11 with --no-source-tools).
+#: --read-only: 15 graph tools + kg_read_symbol (15 with --no-source-tools).
 READ_ONLY_TOOLS = GRAPH_READ_TOOLS | {"kg_read_symbol"}
 MUTATING_TOOLS = {
     "kg_add_node",
@@ -59,6 +60,7 @@ TOOL_ARGS: dict[str, dict[str, Any]] = {
     "kg_subclasses": {"node_id": "pkg/models.py:Base"},
     "kg_bases": {"node_id": "pkg/models.py:Child"},
     "kg_rank": {"by": "importers"},
+    "kg_packages": {"within": "pkg/", "depth": 2},
     "kg_analyze_blast_radius": {"node_id": "pkg/__init__.py"},
     "kg_graph_stats": {},
     "kg_find_path": {"source": "pkg/models.py", "target": "pkg/__init__.py"},
@@ -165,13 +167,13 @@ def test_live_read_only_session_never_touches_db(tmp_path: Path) -> None:
 def test_live_default_mode_lists_all_tools(tmp_path: Path) -> None:
     names, _ = _live_session(tmp_path, ["--db-path", str(tmp_path / "x.json")])
     assert names == READ_ONLY_TOOLS | MUTATING_TOOLS
-    assert len(names) == 23
+    assert len(names) == 24
 
 
 def test_live_no_source_tools(tmp_path: Path) -> None:
     db = str(tmp_path / "x.json")
     names, _ = _live_session(tmp_path, ["--read-only", "--no-source-tools", "--db-path", db])
-    assert names == GRAPH_READ_TOOLS and len(names) == 14
+    assert names == GRAPH_READ_TOOLS and len(names) == 15
     names, _ = _live_session(
         tmp_path, ["--db-path", db], env={"KG_MCP_NO_SOURCE_TOOLS": "1"}
     )

@@ -1,4 +1,4 @@
-"""Degree-ranking MCP tool (``kg_rank``) for set questions."""
+"""Ranking and package-map MCP tools (``kg_rank``, ``kg_packages``)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from kg_mcp.tools import (
 
 
 def register_rank_tools(mcp: MCPServer, ctx: ToolContext) -> None:
-    """Register ``kg_rank`` on the server instance."""
+    """Register ``kg_rank`` and ``kg_packages`` on the server instance."""
 
     @mcp.tool()
     @instrument_tool(ctx)
@@ -36,6 +36,20 @@ def register_rank_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         result = ctx.graph.rank_nodes(
             by=by, within=resolve_within(ctx, within), at_least=at_least, top=top, offset=offset
         )
+        return {"ok": True, **result}
+
+    @mcp.tool()
+    @instrument_tool(ctx)
+    @guarded_tool(ctx)
+    def kg_packages(
+        within: PrefixParam = None,
+        depth: Annotated[int, *forgiving_int(field_name="depth", ge=1, le=4)] = 1,
+    ) -> dict[str, Any]:
+        """How do packages (directories) import each other? Ex: kg_packages(within='pkg/', depth=2).
+
+        Per package: files, classes, internal/in/out import counts; edges from -> to. depth counts below within.
+        """
+        result = ctx.graph.summarize_packages(within=resolve_within(ctx, within), depth=depth)
         return {"ok": True, **result}
 
 

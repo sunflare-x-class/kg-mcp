@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T05:23:07.126794+00:00",
+  "saved_at": "2026-12-15T05:30:51.833950+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -959,6 +959,14 @@
       "id": "tests/test_v036_search_slim.py",
       "type": "file",
       "description": "v0.3.6-c: slimmer kg_search_nodes and next_call to kg_rank on removed parameters.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v040_ast_and_packages.py",
+      "type": "file",
+      "description": "v0.4.0-d: kg_packages and AST module-name collision safety.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2522,6 +2530,54 @@
       }
     },
     {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "src/kg_mcp/tools/_budget.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v040_scaling_and_paging.py",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "depends_on",
@@ -3955,6 +4011,14 @@
     },
     {
       "source": "tests/test_v036_search_slim.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_ast_and_packages.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

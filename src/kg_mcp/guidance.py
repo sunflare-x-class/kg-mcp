@@ -18,6 +18,7 @@ kg-mcp: code knowledge graph of files and classes. One question, one call:
 - Find by name: kg_search_nodes(query="...", node_type="file"|"class", within="pkg/").
 - Inspect <=50 nodes: kg_get_node(node_id=...) or kg_get_node(node_ids=[...]).
 - Blast radius: kg_analyze_blast_radius(node_id, relations=[...], within="pkg/").
+- Package map: kg_packages(within="pkg/", depth=2).
 - Shortest path: kg_find_path(source, target, relations=["depends_on"]).
 - Build order/cycles: kg_topological_sort(relation="depends_on", subset_nodes=[...]).
 """
