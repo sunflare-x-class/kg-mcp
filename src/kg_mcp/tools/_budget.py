@@ -18,7 +18,7 @@ from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.models import ResponseTooLargeError
 
 TRIM_SPECS: dict[str, tuple[str, ...]] = {
-    "kg_rank": ("results",),
+    "kg_rank": ("results", "counting_links_from_anywhere.*"),
     "kg_packages": ("edges", "packages"),
     "kg_importers": ("results", "by_depth.*"),
     "kg_imports": ("results", "by_depth.*"),

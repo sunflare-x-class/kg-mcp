@@ -1070,7 +1070,9 @@ class LayeredKnowledgeGraph:
     ) -> dict[str, Any]:
         """Rank files or classes by direct link count (including cycle-fallback edges).
 
-        ``within`` requires both endpoints of a counted link to lie under the prefix.
+        ``within`` requires both endpoints of a counted link to lie under the prefix. When counting
+        links from anywhere would rank the same nodes differently, up to the last row returned, or
+        qualify others for ``at_least``, ``counting_links_from_anywhere`` holds that second ranking.
         """
         spec = self._RANK_BY_SPEC.get(by)
         if spec is None:
@@ -1088,21 +1090,27 @@ class LayeredKnowledgeGraph:
         )
         fallback_rels = [rel] if self._fallback_enabled(True, [rel]) else []
 
-        rows: list[tuple[int, str]] = []
-        for node in self.list_nodes():
-            if node.type != expected_type:
-                continue
-            if norm_within is not None and not node.id.startswith(norm_within):
-                continue
-            in_deg, out_deg, _fb_in, _fb_out = self._scoped_node_degrees(
-                node.id, [rel], norm_within, fallback_rels
-            )
-            n = in_deg if direction == "in" else out_deg
-            if at_least is not None and n < at_least:
-                continue
-            rows.append((n, node.id))
+        ranked_ids = [
+            node.id
+            for node in self.list_nodes()
+            if node.type == expected_type
+            and (norm_within is None or node.id.startswith(norm_within))
+        ]
 
-        rows.sort(key=lambda item: (-item[0], item[1]))
+        def ranking(link_scope: str | None) -> list[tuple[int, str]]:
+            """(n, id) rows of the ranked nodes, counting links whose other end is in link_scope."""
+            rows: list[tuple[int, str]] = []
+            for nid in ranked_ids:
+                in_deg, out_deg, _fb_in, _fb_out = self._scoped_node_degrees(
+                    nid, [rel], link_scope, fallback_rels
+                )
+                n = in_deg if direction == "in" else out_deg
+                if at_least is None or n >= at_least:
+                    rows.append((n, nid))
+            rows.sort(key=lambda item: (-item[0], item[1]))
+            return rows
+
+        rows = ranking(norm_within)
         capped = rows[offset : offset + top]
         answer = (
             f"{noun} with at least {at_least} {label}"
@@ -1124,7 +1132,22 @@ class LayeredKnowledgeGraph:
         }
         if offset:
             result["offset"] = offset
+        if norm_within is not None:
+            anywhere = ranking(None)
+            end = offset + top
+            if len(anywhere) != len(rows) or any(
+                row[1] != other[1] for row, other in zip(rows[:end], anywhere[:end], strict=True)
+            ):
+                result["counting_links_from_anywhere"] = {
+                    "total_qualifying": len(anywhere),
+                    "results": [
+                        {"id": nid, "n": n} for n, nid in anywhere[: self.MAX_ANYWHERE_ROWS]
+                    ],
+                }
         return result
+
+    #: Rows of the second ranking that ``rank_nodes`` adds to a scoped one.
+    MAX_ANYWHERE_ROWS = 5
 
     #: Package-to-package edges listed by ``summarize_packages``.
     MAX_PACKAGE_EDGES = 40
