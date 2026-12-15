@@ -321,16 +321,16 @@ def _files(root: Path) -> list[tuple[str, Path]]:
 def _assert_parity(root: Path, needles: tuple[str, ...]) -> None:
     files = _files(root)
     for needle in needles:
-        for attrs in (False, True):
+        for group in ("entries", "attrs", "nested"):
             predicate = symbol_matcher(needle, "substring")
-            full = SymbolReader(root, SymbolIndexCache()).scan(files, predicate, attrs=attrs)
+            full = SymbolReader(root, SymbolIndexCache()).scan(files, predicate, group=group)
             cache = SymbolIndexCache()
             cold = SymbolReader(root, cache).scan(
-                files, predicate, substring_prefilter=needle, attrs=attrs
+                files, predicate, substring_prefilter=needle, group=group
             )
-            assert cold.matches == full.matches, (needle, attrs)
+            assert cold.matches == full.matches, (needle, group)
             warm = SymbolReader(root, full_cache(root, files)).scan(
-                files, predicate, substring_prefilter=needle, attrs=attrs
+                files, predicate, substring_prefilter=needle, group=group
             )
             assert warm.matches == full.matches
             assert warm.files_unparsable == cold.files_unparsable <= full.files_unparsable, needle

@@ -654,6 +654,10 @@ _SEARCH_RANK_PARAMS: frozenset[str] = frozenset(
 )
 
 
+#: A search query made only of these ("*", ".", ".*") means "everything"; it is not a name.
+_WILDCARD_CHARS = " \t\r\n.*?%^$"
+
+
 def _search_rank_next_call(call_args: dict[str, Any]) -> dict[str, Any]:
     sort_by = str(call_args.get("sort_by", "")).strip().lower()
     rels = call_args.get("relations")
@@ -770,6 +774,16 @@ def install_tool_manager_telemetry(mcp: Any, ctx: ToolContext) -> None:
                         if scope is None:
                             del call_args[key]
                         corr_buf.append(correction)
+                query = call_args.get("query")
+                if (
+                    name == "kg_search_nodes"
+                    and isinstance(query, str)
+                    and query.strip()
+                    and not query.strip(_WILDCARD_CHARS)
+                ):
+                    # Taken literally, "." finds no class name and reads as "there are none".
+                    call_args = {k: v for k, v in call_args.items() if k != "query"}
+                    corr_buf.append(f"query {query!r} ignored: it is not a name")
                 accepted = set(props)
                 unknown = sorted(k for k in call_args if k not in accepted)
                 if unknown:

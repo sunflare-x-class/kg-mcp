@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T09:33:57.772412+00:00",
+  "saved_at": "2026-12-15T11:04:34.691670+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -1031,6 +1031,14 @@
       "id": "tests/test_v041_rank_scope.py",
       "type": "file",
       "description": "v0.4.1-c: kg_rank inside a folder also shows the ranking that counts links from outside it.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v042_empty_answers.py",
+      "type": "file",
+      "description": "v0.4.2: an empty answer says where to look, and \"everything\" patterns are not names.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -2802,6 +2810,30 @@
       }
     },
     {
+      "source": "tests/test_v042_empty_answers.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v042_empty_answers.py",
+      "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v042_empty_answers.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -4211,6 +4243,14 @@
     },
     {
       "source": "tests/test_v041_rank_scope.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v042_empty_answers.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

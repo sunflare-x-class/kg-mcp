@@ -75,7 +75,7 @@ def resolve_file_in_workspace(
 def normalize_scope_argument(value: str, workspace_root: Path) -> tuple[str | None, str | None]:
     """Make a raw ``within`` argument relative to the workspace; returns ``(scope, correction)``.
 
-    An empty value, ``"."``, ``"./"`` and the workspace root itself mean the whole project: the
+    An empty value, ``"."``, ``"./"``, ``"/"`` and the workspace root itself mean the whole project: the
     scope is ``None``. An absolute path inside the workspace becomes relative. Anything else,
     absolute paths outside the workspace included, is returned unchanged, so that a scope that
     matches nothing is still an error.
@@ -87,6 +87,8 @@ def normalize_scope_argument(value: str, workspace_root: Path) -> tuple[str | No
         return None, f"within {value!r} → no scope (whole project)"
     if not (raw.startswith("/") or Path(raw).is_absolute()):
         return value, None
+    if posixpath.normpath(raw) == "/":
+        return None, f"within {value!r} → no scope (whole project)"
     root = workspace_root.as_posix()
     paths = [posixpath.normpath(raw)]
     try:  # the same place reached through a symlink (the workspace root is stored resolved)

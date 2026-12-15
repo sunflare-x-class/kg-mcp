@@ -36,6 +36,9 @@ from kg_mcp.tools._budget import payload_size
 from kg_mcp.workspace import resolve_file_in_workspace
 
 
+NESTED_NOTE = "Defined inside a function: readable here, but not a graph node."
+
+
 def _graph_view(ctx: ToolContext, file_ids: list[str]) -> tuple[list[str], set[str]]:
     """(active .py file node IDs, which of file_ids are file nodes), read under the graph lock."""
     with ctx.graph.lock:
@@ -206,6 +209,15 @@ def read_symbol(
             if not matches:
                 resolution = reader.resolve_reexport(fid, symbol)
                 matches = [e for e in index.attrs if predicate(e)]
+                if not matches and not (
+                    resolution and (resolution.targets() or resolution.external)
+                ):
+                    nested = [e for e in index.nested if predicate(e)]
+                    if nested:
+                        return _symbol_result(
+                            ctx, reader, symbol, match, nested, lines, base,
+                            include_line_numbers, max_matches, extra={"note": NESTED_NOTE},
+                        )
                 if resolution and (not matches or not resolution.star_sources):
                     return _reexport_result(
                         ctx, reader, symbol, match, resolution, base, include_line_numbers,
@@ -221,12 +233,14 @@ def read_symbol(
                     f"'{fid}' cannot be parsed ({index.error}); read it with start_line/end_line."
                 )
             symbols = [{k: v for k, v in e.summary().items() if k != "file"} for e in index.entries]
+            local_classes = sum(e.kind == "class" for e in index.nested)
             return {
                 **base,
                 "mode": "outline",
                 "total_lines": len(lines),
                 "count": len(symbols),
                 "attributes_count": len(index.attrs),
+                **({"classes_inside_functions": local_classes} if local_classes else {}),
                 "symbols": symbols,
             }
         first, last = resolve_line_range(start_line, end_line, len(lines))
@@ -252,7 +266,11 @@ def read_symbol(
     else:
         scan = reader.scan(candidates, predicate, substring_prefilter=symbol)
     if not scan.matches:  # no function/class: module constants and class attributes
-        scan = reader.scan(candidates, predicate, substring_prefilter=symbol, attrs=True)
+        scan = reader.scan(candidates, predicate, substring_prefilter=symbol, group="attrs")
+    extra = None
+    if not scan.matches:
+        scan = reader.scan(candidates, predicate, substring_prefilter=symbol, group="nested")
+        extra = {"note": NESTED_NOTE} if scan.matches else None
     base = {"ok": True}
     if scan.files_unparsable:
         base["files_unparsable"] = scan.files_unparsable
@@ -260,7 +278,7 @@ def read_symbol(
         base["files_too_large"] = scan.files_too_large
     return _symbol_result(
         ctx, reader, symbol, match, scan.matches, None, base, include_line_numbers, max_matches,
-        candidates=candidates,
+        candidates=candidates, extra=extra,
     )
 
 

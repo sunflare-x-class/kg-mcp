@@ -11,9 +11,10 @@ from kg_mcp.limits import (
     MAX_BATCH_EDGES,
     MAX_BATCH_NODES,
     MAX_DESCRIPTION_CHARS,
+    MAX_NODE_ID_CHARS,
     MAX_QUERY_CHARS,
 )
-from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, is_non_python_filename
+from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_filename
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
     ForgivingMissingRelationParam,
@@ -36,6 +37,16 @@ from kg_mcp.tools import (
 
 #: Tools registered in --read-only mode (all others in this module mutate the graph).
 READ_ONLY_CRUD_TOOLS: tuple[str, ...] = ("kg_list_schema", "kg_get_node", "kg_search_nodes")
+
+
+def _is_symbol_name(query: str) -> bool:
+    """Whether ``query`` can name a Python definition: ``func``, ``Class.method``; not a path."""
+    name = query.strip()
+    return (
+        len(name) <= MAX_NODE_ID_CHARS
+        and not name.endswith(".py")
+        and all(part.isidentifier() for part in name.split("."))
+    )
 
 
 def register_crud_tools(
@@ -309,13 +320,14 @@ def register_crud_tools(
                         args["within"] = within
                 payload["next_call"] = {"tool": "kg_read_symbol", "args": args}
             return payload
+        scope = resolve_within(ctx, within)
         results = ctx.graph.search_nodes(
             query=query,
             node_type=node_type,
             has_relation=has_relation,
             missing_relation=missing_relation,
             limit=limit,
-            within=resolve_within(ctx, within),
+            within=scope,
             include_description=False,
             query_fields=query_fields,
             case_sensitive=case_sensitive,
@@ -327,4 +339,27 @@ def register_crud_tools(
                     del item["parent_id"]  # repeats the ID's file part
         if not results["total_matches"] and query and is_non_python_filename(query):
             results["scope_boundary"] = SCOPE_PYTHON_ONLY
+        elif (
+            query
+            and _is_symbol_name(query)
+            and node_type in (None, "class")
+            and has_relation is None
+            and missing_relation is None
+            and not results["total_matches"]
+            and not results.get("description_only_matches")
+        ):
+            results["note"] = (
+                "No node matches. Functions, methods, constants and definitions inside functions "
+                "or if/try blocks are not graph nodes."
+            )
+            symbol_args: dict[str, Any] = {"symbol": query.strip()}
+            if scope:
+                symbol_args["within"] = scope.split(":", 1)[0]
+            if ctx.source_tools and any(
+                n.type == NodeType.FILE
+                and n.id.endswith(".py")
+                and n.id.startswith(symbol_args.get("within", ""))
+                for n in ctx.graph.list_nodes()
+            ):
+                results["next_call"] = {"tool": "kg_read_symbol", "args": symbol_args}
         return {"ok": True, **results}

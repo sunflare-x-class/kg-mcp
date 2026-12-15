@@ -119,7 +119,7 @@ def test_absolute_path_inside_the_workspace_becomes_relative(root: Path) -> None
 def test_unknown_scopes_are_still_errors(root: Path) -> None:
     async def body(call_tool: Any) -> None:
         for tool, args in SCOPED_CALLS.items():
-            for value in ("nope/", "/nope/pkg/", f"{root}-other/pkg/", "/", f"{root}/nope/", ".."):
+            for value in ("nope/", "/nope/pkg/", f"{root}-other/pkg/", f"{root}/nope/", ".."):
                 err, res = await call_tool(tool, {**args, "within": value})
                 assert err is False and res["ok"] is False, (tool, value, res)
                 assert res["error_type"] == "ScopeNotFoundError", (tool, value)
@@ -194,5 +194,5 @@ def test_scope_argument_through_a_symlink(tmp_path: Path) -> None:
     workspace = real.resolve()
     assert normalize_scope_argument(str(link), workspace)[0] is None
     assert normalize_scope_argument(f"{link}/pkg/", workspace)[0] == "pkg/"
-    for value in ("pkg/", "./pkg", "pkg", "/", "bad\x00", "/bad\x00"):
+    for value in ("pkg/", "./pkg", "pkg", "/pkg", "bad\x00", "/bad\x00"):
         assert normalize_scope_argument(value, workspace) == (value, None)
