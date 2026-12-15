@@ -343,7 +343,8 @@ def _build_package_hierarchy(
         file_to_parent_module[rel_posix] = parent_mod
         root = _import_root(parent, dir_to_module)
         package = ".".join(parent.relative_to(root).parts) or None
-        file_to_package[rel_posix] = package
+        # Outside any package, relative imports still mean the directory ("from . import x").
+        file_to_package[rel_posix] = package or ".".join(parent.parts) or None
 
         # A package below a namespace directory ("pkg/ns/inner/") also keeps the name of its module
         # node ("inner"), which scripts and tests that extend sys.path import.
@@ -455,6 +456,9 @@ def scan_python_project(
         Below a package, a directory without ``__init__.py`` is a second root: files in it import
         each other by bare name when run as scripts. A package in it ("tests/app/") gives way to a
         package of that name elsewhere ("src/app/"), which is what its tests import.
+
+        A name nobody claims is looked up as a path from the importer's root, the repository root
+        and ``src/``: a top folder without ``__init__.py`` ("scripts/") is importable from there.
         """
 
         def under(root: str) -> list[str]:
@@ -469,7 +473,8 @@ def scan_python_project(
             return sibling
         claimed = ambiguous_modules.get(name)
         if claimed is None:
-            return module_to_file.get(name, sibling)
+            found = module_to_file.get(name, sibling)
+            return found or next((f for r in (top, "", "src") for f in under(r)), None)
         return next((f for f in [*siblings, *under(top)] if f in claimed), None)
 
     parsed_files: list[_ParsedFile] = []

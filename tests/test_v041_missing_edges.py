@@ -1,4 +1,4 @@
-"""v0.4.1-d: imports of folders without __init__.py, and classes a package exports lazily."""
+"""v0.4.1-d and -d2: imports of folders without __init__.py, and classes a package exports lazily."""
 
 from __future__ import annotations
 
@@ -171,6 +171,63 @@ def test_dotted_name_claimed_twice(tmp_path: Path) -> None:
     assert _edges(scan, "depends_on") == expected  # other/use.py: no guess
     claimed = [w["module"] for w in scan.warnings if w["kind"] == "ambiguous_module_name"]
     assert len(claimed) == len(set(claimed)) and claimed.count("pkg.ns.leaf") == 1
+
+
+# ---------------------------------------------------------------------------
+# Top folders without __init__.py (Nemotron finding NF-01)
+# ---------------------------------------------------------------------------
+
+
+def test_top_folder_without_init(tmp_path: Path) -> None:
+    scan = _scan(
+        tmp_path,
+        {
+            "docs_src/topic/__init__.py": "",
+            "docs_src/topic/tut.py": "class App: ...\n",
+            "docs_src/flat/one.py": "from . import two\nfrom .two import x\n",
+            "docs_src/flat/two.py": "",
+            "scripts/tool.py": "",
+            "src/nspkg/mod.py": "",
+            "tests/test_a.py": (
+                "from docs_src.topic.tut import App\nclass Mine(App): ...\n"
+            ),
+            "tests/test_b.py": "from docs_src.topic import tut\n",
+            "tests/test_c.py": "from scripts.tool import cli\nimport scripts.missing\n",
+            "tests/test_d.py": "import docs_src.flat.one\nimport nspkg.mod\n",
+        },
+    )
+    assert _edges(scan, "depends_on") == {
+        ("docs_src/flat/one.py", "docs_src/flat/two.py"),
+        ("tests/test_a.py", "docs_src/topic/tut.py"),
+        ("tests/test_b.py", "docs_src/topic/tut.py"),
+        ("tests/test_c.py", "scripts/tool.py"),
+        ("tests/test_d.py", "docs_src/flat/one.py"),
+        ("tests/test_d.py", "src/nspkg/mod.py"),
+    }
+    assert _edges(scan, "inherits_from") == {("tests/test_a.py:Mine", "docs_src/topic/tut.py:App")}
+    assert scan.warnings == []
+    modules = {n["node_id"] for n in scan.nodes if n["node_type"] == "module"}
+    assert modules == {"topic", "tests"}  # no node for docs_src or scripts
+
+
+def test_path_lookup_never_overrides_a_claimed_name(tmp_path: Path) -> None:
+    """Only names nobody claims are looked up as paths: ambiguous ones still give no edge."""
+    scan = _scan(
+        tmp_path,
+        {
+            "a/pkg/__init__.py": "",
+            "a/pkg/x.py": "",
+            "b/pkg/__init__.py": "",
+            "b/pkg/x.py": "",
+            "pkg/x.py": "",
+            "use/one.py": "import pkg.x\n",
+            "lib/tool/__init__.py": "",
+            "lib/tool/run.py": "",
+            "tool/run.py": "",
+            "use/two.py": "import tool.run\n",
+        },
+    )
+    assert _edges(scan, "depends_on") == {("use/two.py", "lib/tool/run.py")}
 
 
 # ---------------------------------------------------------------------------
