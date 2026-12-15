@@ -7,6 +7,7 @@ name = "kg-mcp"
 version = "0.4.2"
 description = "Modular, local-first Layered Knowledge Graph MCP server with per-relationship-layer acyclicity"
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=1.0.0",

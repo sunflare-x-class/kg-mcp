@@ -176,3 +176,8 @@ A tracked POSIX hook at [scripts/pre-commit](scripts/pre-commit) keeps `self_aud
 ```bash
 .venv/bin/pytest -v
 ```
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
