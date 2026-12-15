@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from kg_mcp.limits import MAX_SOURCE_FILE_BYTES
-from kg_mcp.models import GraphValidationError, WorkspaceViolationError
+from kg_mcp.models import SCOPE_PYTHON_ONLY, GraphValidationError, WorkspaceViolationError
 
 
 def resolve_in_workspace(root_dir: str, workspace_root: Path) -> Path:
@@ -53,9 +53,10 @@ def resolve_file_in_workspace(
             f"'{workspace_root}'."
         )
     if suffixes and resolved.suffix not in suffixes:
-        raise GraphValidationError(
-            f"file_path '{path}' is not a {'/'.join(suffixes)} file."
-        )
+        error = GraphValidationError(f"file_path '{path}' is not a {'/'.join(suffixes)} file.")
+        if tuple(suffixes) == (".py",):
+            error.scope_boundary = SCOPE_PYTHON_ONLY
+        raise error
     if not resolved.is_file():
         raise GraphValidationError(
             f"file_path '{path}' does not exist under the workspace root '{workspace_root}'."

@@ -13,7 +13,7 @@ from kg_mcp.limits import (
     MAX_DESCRIPTION_CHARS,
     MAX_QUERY_CHARS,
 )
-from kg_mcp.models import KGError
+from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, is_non_python_filename
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
     ForgivingMissingRelationParam,
@@ -325,4 +325,6 @@ def register_crud_tools(
             for item in results["matches"]:
                 if item.get("parent_id") == item["id"].split(":")[0]:
                     del item["parent_id"]  # repeats the ID's file part
+        if not results["total_matches"] and query and is_non_python_filename(query):
+            results["scope_boundary"] = SCOPE_PYTHON_ONLY
         return {"ok": True, **results}

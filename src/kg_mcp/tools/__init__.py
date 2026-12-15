@@ -500,6 +500,9 @@ def format_error(exc: Exception) -> dict[str, Any]:
         payload["cycle_path"] = exc.cycle_path
     elif isinstance(exc, NodeNotFoundError) and exc.candidates:
         payload["candidates"] = exc.candidates[:10]
+    scope_boundary = getattr(exc, "scope_boundary", None)
+    if scope_boundary is not None:
+        payload["scope_boundary"] = scope_boundary
     next_call = getattr(exc, "next_call", None)
     if next_call is not None:
         payload["next_call"] = next_call

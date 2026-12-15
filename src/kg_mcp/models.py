@@ -184,13 +184,40 @@ class WorkspaceViolationError(KGError):
 class GraphValidationError(KGError):
     """Raised when a graph mutation or query violates schema or integrity rules."""
 
+    #: Set when the request falls outside what the index covers (see ``SCOPE_PYTHON_ONLY``).
+    scope_boundary: str | None = None
+
+
+#: ``scope_boundary`` value: the question is about a file kind the AST index does not cover.
+SCOPE_PYTHON_ONLY = "python_only"
+_NON_PYTHON_SUFFIXES = (
+    ".txt", ".toml", ".yaml", ".yml", ".json", ".md", ".ini", ".cfg", ".rst", ".lock", ".sh",
+    ".sql", ".css", ".tcss", ".pyi",
+)
+_NON_PYTHON_NAMES = frozenset({"dockerfile", "makefile"})
+
+
+def is_non_python_filename(text: str) -> bool:
+    """Whether text looks like the name or path of a file that AST sync never indexes."""
+    name = text.strip().replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if not name or any(ch.isspace() for ch in name):
+        return False
+    return name in _NON_PYTHON_NAMES or name.endswith(_NON_PYTHON_SUFFIXES)
+
 
 class NodeNotFoundError(GraphValidationError):
     """Raised when a referenced node id does not exist in the graph or is ambiguous."""
 
-    def __init__(self, message: str, *, candidates: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        candidates: list[str] | None = None,
+        scope_boundary: str | None = None,
+    ) -> None:
         super().__init__(message)
         self.candidates = candidates
+        self.scope_boundary = scope_boundary
 
 
 class RelationNotFoundError(GraphValidationError):

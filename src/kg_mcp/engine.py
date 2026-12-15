@@ -17,6 +17,7 @@ from typing import Any, Literal, TypeVar
 from kg_mcp.limits import DESC_PREVIEW_CHARS, EXPORT_DESC_CHARS
 from kg_mcp.models import (
     CONTROL_CHAR_RE,
+    SCOPE_PYTHON_ONLY,
     BatchValidationError,
     CycleDetectedError,
     Edge,
@@ -29,6 +30,7 @@ from kg_mcp.models import (
     RelationSpec,
     ResponseTooLargeError,
     TopologicalDirection,
+    is_non_python_filename,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry, relation_suggestion
@@ -365,6 +367,12 @@ class LayeredKnowledgeGraph:
                     candidates=shown,
                 )
 
+        if is_non_python_filename(trimmed):
+            kind = "stubs" if trimmed.lower().endswith(".pyi") else "non-Python files"
+            raise NodeNotFoundError(
+                f"Node '{node_id}' does not exist: the AST index excludes {kind}.",
+                scope_boundary=SCOPE_PYTHON_ONLY,
+            )
         raise NodeNotFoundError(f"Node '{node_id}' does not exist.")
 
     @_synchronized

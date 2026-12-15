@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T05:14:52.732638+00:00",
+  "saved_at": "2026-12-15T05:23:07.126794+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -404,6 +404,38 @@
       }
     },
     {
+      "id": "src/kg_mcp/reexports.py",
+      "type": "file",
+      "description": "Follow import bindings from one file to the definition behind a name (stdlib ``ast`` data).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/reexports.py:ReexportResolver",
+      "type": "class",
+      "description": "Resolves names through module-level import bindings, confined to one workspace.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/reexports.py:Resolution",
+      "type": "class",
+      "description": "Outcome of following a name; empty when the file has no binding for it.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/reexports.py:_Module",
+      "type": "class",
+      "description": "A module inside the workspace: its file and/or package directory (repo-relative).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/registry.py",
       "type": "file",
       "description": "LayerRegistry for toggling packs and inspecting schema",
@@ -460,9 +492,25 @@
       }
     },
     {
+      "id": "src/kg_mcp/symbol_reader.py:Binding",
+      "type": "class",
+      "description": "One module-level import binding: ``local`` refers to ``name`` in ``module``.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/symbol_reader.py:FileIndex",
       "type": "class",
       "description": "Cached per-file index (``error`` is set and ``entries`` empty for unparsable files).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/symbol_reader.py:ModuleIndex",
+      "type": "class",
+      "description": "Everything indexed from one parsed file.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -930,6 +978,14 @@
       "metadata": {
         "managed_by": "ast_sync"
       }
+    },
+    {
+      "id": "tests/test_v040_symbol_and_scope.py",
+      "type": "file",
+      "description": "v0.4.0-c: kg_read_symbol constants/attributes/re-exports, substring pre-filter, scope_boundary.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     }
   ],
   "edges": [
@@ -1172,6 +1228,22 @@
     {
       "source": "src/kg_mcp/layers/structural.py",
       "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/reexports.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/reexports.py",
+      "target": "src/kg_mcp/workspace.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1540,6 +1612,14 @@
     {
       "source": "src/kg_mcp/tools/source_tools.py",
       "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/source_tools.py",
+      "target": "src/kg_mcp/reexports.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -2522,6 +2602,30 @@
       }
     },
     {
+      "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -2918,6 +3022,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/symbol_reader.py:FileIndex",
+      "target": "src/kg_mcp/symbol_reader.py:ModuleIndex",
+      "relation": "inherits_from",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "Req_ASTAutoSync",
       "target": "Req_KG_MCP",
       "relation": "part_of",
@@ -3298,6 +3410,38 @@
       }
     },
     {
+      "source": "src/kg_mcp/reexports.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/reexports.py:ReexportResolver",
+      "target": "src/kg_mcp/reexports.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/reexports.py:Resolution",
+      "target": "src/kg_mcp/reexports.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/reexports.py:_Module",
+      "target": "src/kg_mcp/reexports.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/registry.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -3354,7 +3498,23 @@
       }
     },
     {
+      "source": "src/kg_mcp/symbol_reader.py:Binding",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/symbol_reader.py:FileIndex",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py:ModuleIndex",
       "target": "src/kg_mcp/symbol_reader.py",
       "relation": "part_of",
       "metadata": {
@@ -3815,6 +3975,24 @@
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v040_symbol_and_scope.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/reexports.py",
+      "relation": "related_to",
+      "metadata": {
+        "managed_by": "ast_sync",
+        "reason": "cycle_fallback",
+        "original_relation": "depends_on"
       }
     },
     {
