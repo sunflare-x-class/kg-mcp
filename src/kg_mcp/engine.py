@@ -606,6 +606,21 @@ class LayeredKnowledgeGraph:
             raise GraphValidationError(f"{field_name} must be a non-empty string.")
         return norm
 
+    @_synchronized
+    def normalize_within(self, raw: str) -> tuple[str, str | None]:
+        """Normalize a ``within`` scope; returns ``(prefix, correction or None)``.
+
+        ``within="pkg"`` would also match ``pkg_utils/...``: when nodes exist under ``pkg/`` and
+        the value is not a ``.py`` path, it is taken as that directory.
+        """
+        norm = self._normalize_prefix(raw, "within")
+        if norm.endswith(("/", ".py")):
+            return norm, None
+        directory = f"{norm}/"
+        if any(nid.startswith(directory) for nid in self._nodes):
+            return directory, f"within {raw!r} → {directory!r}"
+        return norm, None
+
     @staticmethod
     def _flatten_metadata_values(value: Any) -> list[str]:
         if isinstance(value, dict):
@@ -916,7 +931,10 @@ class LayeredKnowledgeGraph:
         at_least: int | None = None,
         top: int = 10,
     ) -> dict[str, Any]:
-        """Rank files or classes by direct link count (including cycle-fallback edges)."""
+        """Rank files or classes by direct link count (including cycle-fallback edges).
+
+        ``within`` requires both endpoints of a counted link to lie under the prefix.
+        """
         spec = self._RANK_BY_SPEC.get(by)
         if spec is None:
             valid = ", ".join(self._RANK_BY_SPEC)
@@ -954,14 +972,17 @@ class LayeredKnowledgeGraph:
             else f"{noun} by {label}"
         )
         if norm_within is not None:
-            answer = f"{answer} in {norm_within}"
+            answer = f"{answer} in {norm_within} (both endpoints)"
+        has_more = len(capped) < len(rows)
 
         return {
             "answer": answer,
             "total_qualifying": len(rows),
             "count": len(capped),
             "results": [{"id": nid, "n": n} for n, nid in capped],
-            "complete": len(capped) == len(rows),
+            # A top-K list is complete by definition; an at_least=N set is not when cut by top.
+            "complete": at_least is None or not has_more,
+            "has_more": has_more,
         }
 
     @_synchronized
@@ -2006,10 +2027,22 @@ class LayeredKnowledgeGraph:
         relation: str,
         kind: Literal["ancestors", "descendants"],
         include_cycle_fallback: bool = True,
+        *,
+        within: str | None = None,
     ) -> dict[str, Any]:
-        """Compute direct and per-depth lineage for the intent-named lineage tools."""
+        """Compute direct and per-depth lineage for the intent-named lineage tools.
+
+        ``within`` filters *after* the traversal: paths through nodes outside the prefix are
+        followed, only nodes under it are returned, and depth keys stay true hop distances (so
+        they may have gaps). ``node_id`` itself may lie outside the prefix. Contrast with
+        ``analyze_blast_radius(id_prefix=...)``, which never leaves the prefix.
+        ``total_unscoped`` is the count before filtering.
+        """
         if kind not in ("ancestors", "descendants"):
             raise GraphValidationError(f"Invalid lineage kind '{kind}'.")
+        norm_within = (
+            self._normalize_prefix(within, "within") if within is not None else None
+        )
         resolved_id = self.get_node(node_id).id
         spec = self.registry.get_relation(relation)
         direction: Literal["out", "in"] = "in" if kind == "ancestors" else "out"
@@ -2034,11 +2067,25 @@ class LayeredKnowledgeGraph:
                 if self._is_fallback_only(src, tgt, spec.name):
                     direct_via_cycle_fallback.append(nid)
 
+        total_unscoped = len(depths)
+        if norm_within is not None:
+            direct = [nid for nid in direct if nid.startswith(norm_within)]
+            via_cycle_fallback = [n for n in via_cycle_fallback if n.startswith(norm_within)]
+            direct_via_cycle_fallback = [
+                n for n in direct_via_cycle_fallback if n.startswith(norm_within)
+            ]
+            scoped = {
+                depth: [nid for nid in ids if nid.startswith(norm_within)]
+                for depth, ids in by_depth.items()
+            }
+            by_depth = {depth: ids for depth, ids in scoped.items() if ids}
+
         return {
             "node_id": resolved_id,
             "direct": direct,
             "by_depth": by_depth,
-            "total_all_depths": len(depths),
+            "total_all_depths": sum(len(ids) for ids in by_depth.values()),
+            "total_unscoped": total_unscoped,
             "via_cycle_fallback": via_cycle_fallback,
             "direct_via_cycle_fallback": direct_via_cycle_fallback,
         }

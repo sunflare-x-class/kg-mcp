@@ -38,8 +38,12 @@ Prefer one precise tool call over many exploratory ones.
 
 ## 3. Scoping
 
-- `within="pkg/"` limits both returned nodes and counted neighbors (`kg_rank`, `kg_search_nodes`,
-  `kg_analyze_blast_radius`, `kg_read_symbol`).
+- `kg_importers` / `kg_imports` / `kg_subclasses` / `kg_bases`: `within="pkg/"` keeps only results
+  under `pkg/`; the traversal still follows paths through other directories, so depths are true.
+- `kg_rank`: both endpoints of a counted link must be under `within`.
+- `kg_analyze_blast_radius`: follows only paths inside `within` (`"traversal": "inside_only"`), so
+  it can report fewer nodes than `kg_importers(F, transitive=True, within="pkg/sub/")`.
+- `kg_search_nodes` / `kg_read_symbol`: limits the returned IDs / files.
 
 ## 4. Counting rule
 
@@ -48,6 +52,11 @@ A tool total (`total_matches`, `count`) counts the tool's query, which may be br
 with `query` and `node_type` of `file` or `class`, `kg_search_nodes` matches names only and
 reports `description_only_matches` (pass `query_fields="all"` to include descriptions).
 `count == total_matches` means nothing was cut; otherwise raise `limit` or narrow the query.
+
+Edges = static imports/bases in `.py` files, including function-local imports; not
+`TYPE_CHECKING` imports, dynamic or lazy imports, or non-`.py` files. `complete: true` = nothing
+was omitted; `has_more: true` = `kg_rank` / `kg_search_nodes` hold further rows. A `kg_rank` top-K
+list is complete even when `has_more` is true; an `at_least=N` list is not.
 
 Import cycles: an import that would close a cycle is stored as a `related_to` edge with
 reason `cycle_fallback`. Traversals and degree counts include these edges by default

@@ -7,6 +7,7 @@ import functools
 import inspect
 import json
 import logging
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -229,6 +230,16 @@ ForgivingSubsetNodesParam = (
     ]
     | None
 )
+
+
+def resolve_within(ctx: ToolContext, within: str | None) -> str | None:
+    """Normalize a ``within`` prefix; a directory named without '/' is corrected and reported."""
+    if within is None:
+        return None
+    prefix, correction = ctx.graph.normalize_within(within)
+    if correction is not None:
+        _record_correction(correction)
+    return prefix
 
 
 def check_metadata_size(metadata: dict[str, Any] | None) -> None:
@@ -505,13 +516,73 @@ def _strip_schema_titles(schema: Any) -> None:
                 _strip_schema_titles(value)
 
 
-def compact_tool_schemas(mcp: Any) -> None:
-    """Drop pydantic's auto-generated schema titles ("Node Id", "kg_xArguments", ...).
+#: Set to ``array`` to publish optional parameters as ``"type": [T, "null"]`` (default: ``anyOf``).
+SCHEMA_NULLABLE_ENV = "KG_MCP_SCHEMA_NULLABLE"
+_LENGTH_KEYWORDS = ("maxLength", "minLength")
 
-    They repeat the parameter/tool names, carry no semantics, and are re-sent to the model with
-    every request. Validation uses the argument models, not these published dicts. Silently a
-    no-op if the SDK's internals differ.
+
+def _subschemas(schema: dict[str, Any]) -> list[dict[str, Any]]:
+    """Direct child schemas of ``schema`` (property *names* are never mistaken for keywords)."""
+    children: list[Any] = []
+    for key in ("properties", "$defs", "definitions", "patternProperties"):
+        sub = schema.get(key)
+        if isinstance(sub, dict):
+            children.extend(sub.values())
+    for key in ("items", "additionalProperties", "not"):
+        children.append(schema.get(key))
+    for key in ("anyOf", "oneOf", "allOf", "prefixItems"):
+        sub = schema.get(key)
+        if isinstance(sub, list):
+            children.extend(sub)
+    return [child for child in children if isinstance(child, dict)]
+
+
+def _compact_input_schema(schema: Any, *, nullable_array: bool = False) -> None:
+    """Drop redundant input-schema keywords in place; runtime validation is unaffected.
+
+    * ``"default": null`` on properties that are not required (absent already means optional);
+    * ``maxLength`` / ``minLength`` (still enforced by the pydantic argument model);
+    * with ``nullable_array``, ``anyOf: [T, null]`` becomes ``type: [T, "null"]`` when ``T`` is a
+      plain single-type schema.
     """
+    if not isinstance(schema, dict):
+        return
+    props = schema.get("properties")
+    if isinstance(props, dict):
+        required = schema.get("required") or ()
+        for name, prop in props.items():
+            if (
+                name not in required
+                and isinstance(prop, dict)
+                and "default" in prop
+                and prop["default"] is None
+            ):
+                del prop["default"]
+    for key in _LENGTH_KEYWORDS:
+        if isinstance(schema.get(key), int):
+            del schema[key]
+    for child in _subschemas(schema):
+        _compact_input_schema(child, nullable_array=nullable_array)
+    if nullable_array:
+        null = {"type": "null"}
+        branches = schema.get("anyOf")
+        if isinstance(branches, list) and len(branches) == 2 and branches.count(null) == 1:
+            other = branches[0] if branches[1] == null else branches[1]
+            if isinstance(other, dict) and isinstance(other.get("type"), str):
+                rest = {k: v for k, v in schema.items() if k != "anyOf"}
+                schema.clear()
+                schema.update({**other, "type": [other["type"], "null"], **rest})
+
+
+def compact_tool_schemas(mcp: Any) -> None:
+    """Drop published-schema keywords that carry no semantics for the model.
+
+    Removes pydantic's auto-generated titles ("Node Id", "kg_xArguments", ...) everywhere and, on
+    input schemas, the keywords listed in ``_compact_input_schema``. Schemas are re-sent to the
+    model with every request; validation uses the argument models, not these published dicts.
+    Silently a no-op if the SDK's internals differ.
+    """
+    nullable_array = os.environ.get(SCHEMA_NULLABLE_ENV, "").strip().lower() == "array"
     manager = getattr(mcp, "_tool_manager", None)
     if manager is None:
         return
@@ -520,7 +591,9 @@ def compact_tool_schemas(mcp: Any) -> None:
     except Exception:  # pragma: no cover - defensive against SDK changes
         return
     for info in tools:
-        _strip_schema_titles(getattr(info, "parameters", None))
+        parameters = getattr(info, "parameters", None)
+        _strip_schema_titles(parameters)
+        _compact_input_schema(parameters, nullable_array=nullable_array)
         try:
             _strip_schema_titles(info.output_schema)
         except Exception:  # pragma: no cover
@@ -731,4 +804,5 @@ __all__ = [
     "guarded_tool",
     "install_tool_manager_telemetry",
     "instrument_tool",
+    "resolve_within",
 ]

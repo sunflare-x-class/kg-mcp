@@ -30,6 +30,7 @@ from kg_mcp.tools import (
     forgiving_int,
     guarded_tool,
     instrument_tool,
+    resolve_within,
 )
 
 
@@ -313,7 +314,7 @@ def register_crud_tools(
             has_relation=has_relation,
             missing_relation=missing_relation,
             limit=limit,
-            within=within,
+            within=resolve_within(ctx, within),
             include_description=False,
             query_fields=query_fields,
             case_sensitive=case_sensitive,

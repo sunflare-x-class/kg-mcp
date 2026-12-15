@@ -20,6 +20,7 @@ from kg_mcp.tools import (
     forgiving_int,
     guarded_tool,
     instrument_tool,
+    resolve_within,
 )
 
 
@@ -82,20 +83,23 @@ def register_analysis_tools(
     ) -> dict[str, Any]:
         """What is the transitive impact of changing node_id? Ex: kg_analyze_blast_radius(node_id='pkg/a.py', relations=['depends_on'], within='pkg/').
 
-        within keeps affected nodes under prefix; max_hops caps depth; compact=True returns affected_by_hop.
+        within follows only paths inside the prefix; max_hops caps depth; compact=True returns affected_by_hop.
         """
         resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
         report = ctx.graph.analyze_blast_radius(
             resolved_id,
             compact=compact,
             relations=relations,
-            id_prefix=within,
+            id_prefix=resolve_within(ctx, within),
             max_hops=max_hops,
             include_cycle_fallback=include_cycle_fallback,
         )
         payload: dict[str, Any] = {"ok": True, **report}
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
+        payload["complete"] = not report.get("max_hops_reached", False)
+        if within is not None:
+            payload["traversal"] = "inside_only"
         return payload
 
     if not core_only:

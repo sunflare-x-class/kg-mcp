@@ -139,7 +139,7 @@ def test_kg_rank_cycle_edges_scope_and_deterministic_ties(tmp_path: Path) -> Non
         {"id": "pkg/c.py", "n": 1},
         {"id": "pkg/d.py", "n": 1},
     ]
-    assert scoped["answer"] == "files by direct importers in pkg/"
+    assert scoped["answer"] == "files by direct importers in pkg/ (both endpoints)"
 
     # Cycle fallback counted in direct imports for pkg/c.py (imports a, b, and cycle-fallback d -> 3)
     imports = _call(mcp, "kg_rank", {"by": "imports", "within": "pkg/", "at_least": 2})
@@ -154,8 +154,11 @@ def test_kg_rank_top_truncation_and_validation(tmp_path: Path) -> None:
     top1 = _call(mcp, "kg_rank", {"by": "bases", "at_least": 1, "top": 1})
     assert top1["count"] == 1
     assert top1["total_qualifying"] == 4
-    assert top1["complete"] is False
+    assert top1["complete"] is False and top1["has_more"] is True  # at_least=N is a set question
     assert top1["results"] == [{"id": "pkg/c.py:Multi", "n": 2}]
+
+    top_k = _call(mcp, "kg_rank", {"by": "bases", "top": 1})  # top-K is complete as asked
+    assert top_k["complete"] is True and top_k["has_more"] is True
 
     # Forgiving coercion works
     coerced = _call(mcp, "kg_rank", {"by": "BASES", "at_least": "2", "top": "5"})

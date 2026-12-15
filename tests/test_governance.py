@@ -91,12 +91,8 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     mcp, _ctx = _server(tmp_path)
     tools = _tools(mcp)
     assert _prop(tools["kg_search_nodes"], "limit")["maximum"] == 200
-    assert _prop(tools["kg_search_nodes"], "within")["minLength"] == 1
-    assert _prop(tools["kg_search_nodes"], "within")["maxLength"] == 512
     assert _prop(tools["kg_search_nodes"], "query_fields")["enum"] == ["all", "name"]
     assert _prop(tools["kg_analyze_blast_radius"], "relations")["maxItems"] == 32
-    assert _prop(tools["kg_analyze_blast_radius"], "within")["minLength"] == 1
-    assert _prop(tools["kg_analyze_blast_radius"], "within")["maxLength"] == 512
     assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["minimum"] == 1
     assert _prop(tools["kg_analyze_blast_radius"], "max_hops")["maximum"] == 32
     assert _prop(tools["kg_get_node"], "edge_limit")["maximum"] == 1000
@@ -107,9 +103,18 @@ def test_schema_exposes_bounds(tmp_path: Path) -> None:
     assert _prop(tools["kg_export_context"], "max_nodes")["maximum"] == 200
     assert _prop(tools["kg_upsert_batch"], "nodes")["maxItems"] == 5000
     assert _prop(tools["kg_upsert_batch"], "edges")["maxItems"] == 20000
-    assert _prop(tools["kg_add_node"], "node_id")["maxLength"] == 512
-    assert _prop(tools["kg_add_node"], "description")["maxLength"] == 8000
-    assert _prop(tools["kg_sync_python_ast"], "root_dir")["maxLength"] == 4096
+    # Length bounds are enforced by the argument models but no longer published (v0.4.0-a).
+    for tool, args, field in (
+        ("kg_search_nodes", {"within": ""}, "within"),
+        ("kg_search_nodes", {"within": "x" * 513}, "within"),
+        ("kg_analyze_blast_radius", {"node_id": "a.py", "within": ""}, "within"),
+        ("kg_analyze_blast_radius", {"node_id": "a.py", "within": "x" * 513}, "within"),
+        ("kg_add_node", {"node_id": "x" * 513, "node_type": "file"}, "node_id"),
+        ("kg_add_node", {"node_id": "a", "node_type": "file", "description": "x" * 8001}, "description"),
+        ("kg_sync_python_ast", {"root_dir": "x" * 4097}, "root_dir"),
+    ):
+        with pytest.raises(ToolError, match=field):
+            asyncio.run(mcp.call_tool(tool, args))
 
 
 def test_out_of_bounds_rejected_by_sdk(tmp_path: Path) -> None:

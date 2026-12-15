@@ -237,7 +237,12 @@ def _golden() -> dict[str, dict[str, str]]:
 #: v0.3.2 bytes exactly.
 ADVISORY_KEYS = {"kg_search_nodes": "scope_hint", "kg_get_ancestors": "hint", "kg_get_descendants": "hint"}
 #: v0.3.4 additive lineage fields (direct = depth-1 nodes, max_depth), also trailing-only.
-ADDITIVE_KEYS = {"kg_get_ancestors": ("direct", "max_depth"), "kg_get_descendants": ("direct", "max_depth")}
+#: v0.4.0: kg_analyze_blast_radius ends with ``complete`` (added by the tool layer only).
+ADDITIVE_KEYS = {
+    "kg_get_ancestors": ("direct", "max_depth"),
+    "kg_get_descendants": ("direct", "max_depth"),
+    "kg_analyze_blast_radius": ("complete",),
+}
 
 
 def _strip_advisory(tool: str, payload: Any) -> tuple[Any, bool]:

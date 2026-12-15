@@ -27,6 +27,7 @@ from kg_mcp.tools import (
     forgiving_int,
     guarded_tool,
     instrument_tool,
+    resolve_within,
 )
 from kg_mcp.tools._budget import payload_size
 from kg_mcp.workspace import resolve_file_in_workspace
@@ -165,10 +166,7 @@ def read_symbol(
         )
 
     reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
-    raw_prefix = within if within is not None else id_prefix
-    norm_prefix = (
-        ctx.graph._normalize_prefix(raw_prefix, "within") if raw_prefix is not None else None
-    )
+    norm_prefix = resolve_within(ctx, within if within is not None else id_prefix)
 
     if file_path:
         fid = normalize_file_id(file_path)

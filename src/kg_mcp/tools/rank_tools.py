@@ -12,6 +12,7 @@ from kg_mcp.tools import (
     forgiving_int,
     guarded_tool,
     instrument_tool,
+    resolve_within,
 )
 
 
@@ -31,7 +32,9 @@ def register_rank_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
         by: one of 'importers', 'imports', 'subclasses', 'bases'. Counts direct links including cycle-fallback edges.
         """
-        result = ctx.graph.rank_nodes(by=by, within=within, at_least=at_least, top=top)
+        result = ctx.graph.rank_nodes(
+            by=by, within=resolve_within(ctx, within), at_least=at_least, top=top
+        )
         return {"ok": True, **result}
 
 

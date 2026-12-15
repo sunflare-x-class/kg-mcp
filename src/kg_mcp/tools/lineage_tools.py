@@ -10,10 +10,12 @@ from kg_mcp.tools import (
     MCPServer,
     NodeIdParam,
     NodeIdsParam,
+    PrefixParam,
     ToolContext,
     format_error,
     guarded_tool,
     instrument_tool,
+    resolve_within,
 )
 
 
@@ -110,6 +112,41 @@ def _run_lineage_query(
     answer_template: str,
     plural_label: str,
     transitive: bool,
+    within: str | None,
+) -> dict[str, Any]:
+    """Run a lineage query and echo the normalized ``within`` scope as the last key."""
+    scope = resolve_within(ctx, within)
+    payload = _lineage_payload(
+        ctx,
+        node_id=node_id,
+        node_ids=node_ids,
+        combine=combine,
+        expected_type=expected_type,
+        relation=relation,
+        kind=kind,
+        answer_template=answer_template,
+        plural_label=plural_label,
+        transitive=transitive,
+        within=scope,
+    )
+    if scope is not None:
+        payload["within"] = scope
+    return payload
+
+
+def _lineage_payload(
+    ctx: ToolContext,
+    *,
+    node_id: str | None,
+    node_ids: list[str] | None,
+    combine: str,
+    expected_type: NodeType,
+    relation: str,
+    kind: Literal["ancestors", "descendants"],
+    answer_template: str,
+    plural_label: str,
+    transitive: bool,
+    within: str | None,
 ) -> dict[str, Any]:
     if combine not in ("each", "all"):
         raise GraphValidationError(
@@ -118,6 +155,7 @@ def _run_lineage_query(
     if (node_id is None) == (node_ids is None):
         raise GraphValidationError("Pass either node_id or node_ids (not both).")
 
+    scope_suffix = f" in {within}" if within is not None else ""
     tool_name = (
         ("kg_importers" if kind == "ancestors" else "kg_imports")
         if expected_type == NodeType.FILE
@@ -127,9 +165,9 @@ def _run_lineage_query(
     if node_id is not None:
         resolved_id, resolved_from = _resolve_lineage_node(ctx, node_id, expected_type, tool_name)
         lineage = ctx.graph.get_lineage_by_depth(
-            resolved_id, relation, kind, include_cycle_fallback=True
+            resolved_id, relation, kind, include_cycle_fallback=True, within=within
         )
-        answer = answer_template.format(node_id=resolved_id)
+        answer = answer_template.format(node_id=resolved_id) + scope_suffix
         payload: dict[str, Any] = {
             "ok": True,
             "node_id": resolved_id,
@@ -158,7 +196,7 @@ def _run_lineage_query(
             payload["via_cycle_fallback"] = via_fb
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
-        if payload["count"] == 0:
+        if lineage["total_unscoped"] == 0:
             opp_dir: Literal["in", "out"] = "out" if kind == "ancestors" else "in"
             if ctx.graph._adjacency(relation, opp_dir, True).get(resolved_id):
                 opp_tool = {
@@ -181,7 +219,7 @@ def _run_lineage_query(
         try:
             resolved_id, resolved_from = _resolve_lineage_node(ctx, raw_id, expected_type, tool_name)
             lineage = ctx.graph.get_lineage_by_depth(
-                resolved_id, relation, kind, include_cycle_fallback=True
+                resolved_id, relation, kind, include_cycle_fallback=True, within=within
             )
         except KGError as exc:
             err = format_error(exc)
@@ -256,7 +294,7 @@ def _run_lineage_query(
         "node_ids": resolved_ids,
         "combine": "all",
         "depth": "all" if transitive else "direct",
-        "answer": f"common {plural_label} of {', '.join(resolved_ids)}",
+        "answer": f"common {plural_label} of {', '.join(resolved_ids)}{scope_suffix}",
         "count": len(common),
         "results": common,
         "complete": True,
@@ -280,6 +318,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         transitive: bool = False,
         node_ids: NodeIdsParam = None,
         combine: ForgivingCombineParam = "each",
+        within: PrefixParam = None,
     ) -> dict[str, Any]:
         """Files that import this file (or node_ids with combine='each'|'all'). Ex: kg_importers(node_id='pkg/a.py')."""
         return _run_lineage_query(
@@ -293,6 +332,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             answer_template="files that import {node_id}",
             plural_label="importers",
             transitive=transitive,
+            within=within,
         )
 
     @mcp.tool()
@@ -303,6 +343,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         transitive: bool = False,
         node_ids: NodeIdsParam = None,
         combine: ForgivingCombineParam = "each",
+        within: PrefixParam = None,
     ) -> dict[str, Any]:
         """Files this file imports (or node_ids with combine='each'|'all'). Ex: kg_imports(node_id='pkg/a.py')."""
         return _run_lineage_query(
@@ -316,6 +357,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             answer_template="files that {node_id} imports",
             plural_label="imports",
             transitive=transitive,
+            within=within,
         )
 
     @mcp.tool()
@@ -326,6 +368,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         transitive: bool = False,
         node_ids: NodeIdsParam = None,
         combine: ForgivingCombineParam = "each",
+        within: PrefixParam = None,
     ) -> dict[str, Any]:
         """Classes that inherit from this class (or node_ids with combine='each'|'all'). Ex: kg_subclasses(node_id='pkg/a.py:Base')."""
         return _run_lineage_query(
@@ -339,6 +382,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             answer_template="classes that inherit from {node_id}",
             plural_label="subclasses",
             transitive=transitive,
+            within=within,
         )
 
     @mcp.tool()
@@ -349,6 +393,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
         transitive: bool = False,
         node_ids: NodeIdsParam = None,
         combine: ForgivingCombineParam = "each",
+        within: PrefixParam = None,
     ) -> dict[str, Any]:
         """Classes this class inherits from (or node_ids with combine='each'|'all'). Ex: kg_bases(node_id='pkg/b.py:Sub')."""
         return _run_lineage_query(
@@ -362,4 +407,5 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             answer_template="classes that {node_id} inherits from",
             plural_label="bases",
             transitive=transitive,
+            within=within,
         )
