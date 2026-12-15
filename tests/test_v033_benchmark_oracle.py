@@ -190,10 +190,8 @@ def test_mutation_tools_unavailable(oracle: Oracle) -> None:
 @pytest.mark.skipif(not os.environ.get("KG_MCP_DEEPINFER_DIR"), reason="KG_MCP_DEEPINFER_DIR not set")
 def test_real_deepinfer_checkout(tmp_path: Path) -> None:
     oracle = Oracle(Path(os.environ["KG_MCP_DEEPINFER_DIR"]).resolve(), tmp_path / "di.json")
-    top = oracle("kg_search_nodes", node_type="file", relations=["depends_on"],
-                 within="deepinfer/", sort_by="in_degree", limit=5)
-    assert top["matches"][0]["id"] == "deepinfer/__init__.py"
-    assert top["matches"][0]["in_degree"] == 68
+    top = oracle("kg_rank", by="importers", within="deepinfer/", top=5)
+    assert top["results"][0] == {"id": "deepinfer/__init__.py", "n": 68}
     metadata = oracle("kg_search_nodes", query="Metadata", node_type="class", within="deepinfer/",
                       query_fields="name", case_sensitive=True)
     assert metadata["total_matches"] == 11
