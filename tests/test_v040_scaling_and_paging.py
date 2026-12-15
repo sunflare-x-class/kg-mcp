@@ -83,7 +83,7 @@ def test_hub_blast_radius_keeps_exact_counts_and_nearest_hops(hub: Any) -> None:
         "tests/unit/": 1500, "src/app/widgets/": 600, "src/app/css/": 400,
     }
     assert len(res["affected_by_hop"]["1"]) > 50 and "2" not in res["affected_by_hop"]
-    assert res["direct_impacts"] == [] and res["transitive_impacts"] == []
+    assert "direct_impacts" not in res and "transitive_impacts" not in res  # never shown as []
 
 
 def test_rollups_count_below_within(hub: Any) -> None:
@@ -191,6 +191,14 @@ def test_trimmed_top_k_resumes_within_the_requested_k(hub: Any, tmp_path: Path) 
     assert rows == ctx.graph.rank_nodes("imports", top=120)["results"]
 
 
+def test_next_call_carries_the_corrected_scope(hub: Any) -> None:
+    mcp, _ctx = hub
+    first = call(mcp, "kg_rank", {"by": "importers", "within": "src/app", "top": 2})
+    assert first["input_corrections"]
+    assert first["next_call"]["args"]["within"] == "src/app/"
+    assert "input_corrections" not in follow(mcp, first)
+
+
 def test_offset_edges(tmp_path: Path) -> None:
     mcp, ctx = server(tmp_path)
     add_files(ctx.graph, [("b.py", "a.py"), ("c.py", "a.py")])
@@ -260,7 +268,8 @@ def test_trimming_only_repeated_lists_stays_complete(tmp_path: Path) -> None:
     mcp, ctx = server(tmp_path, max_response_chars=4_000)
     add_files(ctx.graph, [(f"pkg/{'m' * 20}{i:02d}.py", "pkg/hub.py") for i in range(40)])
     res = call(mcp, "kg_analyze_blast_radius", {"node_id": "pkg/hub.py"})
-    assert set(res["truncation"]["omitted"]) == {"direct_impacts"}
+    assert res["truncation"]["omitted"] == {"direct_impacts": 40}
+    assert "direct_impacts" not in res and res["transitive_impacts"] == []  # truly none
     assert len(res["affected_by_hop"]["1"]) == res["total_affected"] == 40
     assert res["complete"] is True and "next_call" not in res
     assert "affected_by_hop" in res["truncation"]["hint"]

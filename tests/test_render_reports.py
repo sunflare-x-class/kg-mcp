@@ -261,3 +261,11 @@ def test_truncated_args_preview_is_marked_not_fatal(tmp_path: Path) -> None:
     assert "edge_limit=500 (default 20)" in text
     assert "<unparsed_truncated_preview>` ×1" in text
     assert "<no_preview>` ×1" in text
+
+
+def test_tool_defaults_treat_unpublished_defaults_as_null(tmp_path: Path) -> None:
+    """Published schemas drop ``default: null``; reports must still see it as the default."""
+    defaults = render_reports.Context({}, tmp_path).tool_defaults()
+    node = defaults["kg_get_node"]
+    assert node["edge_limit"] == 20 and node["relations"] is None
+    assert "by" not in defaults["kg_rank"] and defaults["kg_rank"]["within"] is None

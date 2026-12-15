@@ -28,7 +28,7 @@ _SOURCE_LINE = '- Function/method body (no function nodes in graph): kg_read_sym
 _TAIL = (
     "Edges = static imports/bases in .py files incl. function-local; not TYPE_CHECKING, "
     "dynamic imports or non-.py. cycle_fallback edges are real imports. "
-    "complete:true = nothing omitted; has_more:true = page with next_call."
+    "complete:true = nothing omitted; has_more:true = page with next_call. Report counts."
 )
 
 

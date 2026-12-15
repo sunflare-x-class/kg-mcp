@@ -430,11 +430,14 @@ def guarded_tool(
         def explicit_args(args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
             """Arguments that differ from the tool's defaults (``None`` never appears)."""
             bound = sig.bind_partial(*args, **kwargs).arguments
-            return {
+            explicit = {
                 name: value
                 for name, value in bound.items()
                 if value is not None and value != defaults[name]
             }
+            if "within" in explicit:  # continue with the corrected scope, not the raw one
+                explicit["within"] = ctx.graph.normalize_within(explicit["within"])[0]
+            return explicit
 
         @functools.wraps(fn)
         def wrapper(*args: Any, **kwargs: Any) -> Any:

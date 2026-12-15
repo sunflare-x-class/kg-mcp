@@ -137,8 +137,11 @@ class Context:
             for tool in tools:
                 schema = getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", {})
                 props = schema.get("properties", {})
+                required = schema.get("required", ())
+                # Published schemas omit "default": null, so an optional parameter without a
+                # default has the default null.
                 defaults[tool.name] = {
-                    name: prop["default"] for name, prop in props.items() if "default" in prop
+                    name: prop.get("default") for name, prop in props.items() if name not in required
                 }
             self._defaults = defaults
         return self._defaults

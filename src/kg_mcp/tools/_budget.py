@@ -118,11 +118,13 @@ def _trim_path(result: dict[str, Any], path: str, keep: int) -> None:
         result[path] = value[:keep]
 
 
-#: Lists that repeat another field: {tool: (repeated lists, field that holds every item)}.
-#: Trimming only these loses nothing, so the result stays as complete as it was.
-_REPEATED_LISTS: dict[str, tuple[frozenset[str], str]] = {
+#: Lists that only repeat another field: {tool: (repeated lists, fields that hold every item)}.
+#: They are dropped whole instead of trimmed (an empty "direct_impacts" would read as "none"), and
+#: dropping only these loses nothing, so the result stays as complete as it was.
+_REPEATED_LISTS: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
     "kg_analyze_blast_radius": (
-        frozenset({"transitive_impacts", "direct_impacts"}), "affected_by_hop",
+        frozenset({"transitive_impacts", "direct_impacts"}),
+        ("affected_by_hop", "affected_nodes"),
     ),
 }
 
@@ -268,13 +270,19 @@ def apply_response_budget(
         return payload
     hint = HINTS.get(tool, "")
     original_lengths = {path: _path_length(payload, path) for path in specs}
+    repeated, holders = _REPEATED_LISTS.get(tool, (frozenset(), ()))
+    full_field = next((name for name in holders if name in original), None)
 
     def candidate(trims: dict[str, int]) -> dict[str, Any]:
         result = copy.copy(original)
         omitted: dict[str, int] = {}
         for path, keep in trims.items():
-            _trim_path(result, path, keep)
             lost = original_lengths[path] - keep
+            if lost > 0 and path in repeated:
+                del result[path]
+                lost = original_lengths[path]
+            else:
+                _trim_path(result, path, keep)
             if lost > 0:
                 omitted[path] = lost
         result["truncated"] = True
@@ -285,8 +293,7 @@ def apply_response_budget(
             "omitted_total": sum(omitted.values()),
             "hint": hint,
         }
-        repeated, full_field = _REPEATED_LISTS.get(tool, (frozenset(), ""))
-        if full_field in original and repeated.issuperset(omitted):
+        if full_field is not None and repeated.issuperset(omitted):
             result["complete"] = original.get("complete", True)
             result["truncation"]["hint"] = f"Nothing is missing: {full_field} lists every item."
             return result

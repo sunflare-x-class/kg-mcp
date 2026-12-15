@@ -208,7 +208,8 @@ def test_blast_radius_budget_truncates_with_metadata(tmp_path: Path) -> None:
     assert result["truncation"]["max_chars"] == 60_000
     assert result["total_affected"] == 2000
     # direct/transitive lists repeat affected_by_hop, so they go first and the nearest hops stay.
-    assert result["direct_impacts"] == [] and result["transitive_impacts"] == []
+    # They are dropped, not emptied: an empty direct_impacts would read as "no direct impact".
+    assert "direct_impacts" not in result and "transitive_impacts" not in result
     assert result["truncation"]["omitted"]["direct_impacts"] == 100
     assert len(result["affected_by_hop"]["1"]) == 100
     assert result["counts_by_hop"]["1"] == 100
