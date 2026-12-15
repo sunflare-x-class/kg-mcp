@@ -54,7 +54,7 @@ Prefer one precise tool call over many exploratory ones.
   totals stay exact when lists are trimmed. A package ending in `/` counts its whole tree and is a
   ready `within` value; `pkg/*` counts only files directly in `pkg/` (subdirectories are listed
   separately).
-- To cover the whole project leave `within` out (`"."`, `""` and the workspace root mean the same).
+- To cover the whole project leave `within` out (`"."`, `"/"`, `""` and the workspace root mean the same).
 - A `within` that matches nothing is a `ScopeNotFoundError` with `candidates`, not a zero.
 
 ## 4. Counting rule
@@ -63,6 +63,8 @@ Report the number of items **you list**, after applying every condition of the q
 A tool total (`total_matches`, `count`) counts the tool's query, which may be broader:
 with `query` and `node_type` of `file` or `class`, `kg_search_nodes` matches names only and
 reports `description_only_matches` (pass `query_fields="all"` to include descriptions).
+Functions, methods and constants are not graph nodes: an empty search for one has a `next_call` to
+`kg_read_symbol`.
 A partial result (`complete: false`) comes with a `next_call` when more can be fetched: run it as
 written (`kg_rank` and `kg_search_nodes` page with `offset`).
 
@@ -82,6 +84,8 @@ reason `cycle_fallback`. Traversals and degree counts include these edges by def
 - `kg_read_symbol(symbol="func")`, `symbol="Class"`, `symbol="Class.method"`, or a graph ID
   `symbol="pkg/m.py:Class"`. One match returns the exact body with line numbers.
 - Constants and class attributes work too: `symbol="MAX_SIZE"`, `symbol="Config.timeout"`.
+- A definition inside a function is returned only when nothing else has that name
+  (`make.<locals>.Local`). It is not a graph node, so lineage and rank tools do not count it.
 - With `file_path`, names the file only imports are followed to their definition
   (`reexported_from`); `external` names an outside module, `ambiguous` lists every candidate.
 - Several matches return a compact list: pick one with `file_path="pkg/m.py"` or a
@@ -119,4 +123,4 @@ Mutating tools exist only when the server is not started with `--read-only`.
 
 - Unknown arguments are rejected as errors with accepted-parameter hints (and `next_call` to `kg_rank` when degree-ranking arguments are passed to `kg_search_nodes`).
 
-<!-- kg-mcp-skill-version: 0.4.1 -->
+<!-- kg-mcp-skill-version: 0.4.2 -->
