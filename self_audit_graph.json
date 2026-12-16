@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T11:06:11.386066+00:00",
+  "saved_at": "2026-12-16T11:18:48.550111+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -1098,6 +1098,14 @@
       "metadata": {
         "managed_by": "ast_sync"
       }
+    },
+    {
+      "id": "tests/test_v043_search.py",
+      "type": "file",
+      "description": "v0.4.3-b: kg_search_nodes answers from the name lookup (synthetic names only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     }
   ],
   "edges": [
@@ -1659,6 +1667,14 @@
     },
     {
       "source": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/_engine_text.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/symbol_reader.py",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "depends_on",
       "metadata": {
@@ -1803,6 +1819,14 @@
     },
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
       "metadata": {
@@ -1812,6 +1836,14 @@
     {
       "source": "src/kg_mcp/tools/crud_tools.py",
       "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/symbol_reader.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3051,6 +3083,38 @@
     },
     {
       "source": "tests/test_v043_lookup.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_search.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_search.py",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_search.py",
+      "target": "src/kg_mcp/tools/_budget.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_search.py",
       "target": "tests/_v040_helpers.py",
       "relation": "depends_on",
       "metadata": {
@@ -4531,6 +4595,14 @@
     },
     {
       "source": "tests/test_v043_lookup.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_search.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

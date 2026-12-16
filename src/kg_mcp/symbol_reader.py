@@ -11,6 +11,7 @@ import ast
 import difflib
 import hashlib
 import io
+import json
 import re
 import threading
 import tokenize
@@ -21,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from kg_mcp import _engine_text
 from kg_mcp.limits import (
     MAX_READ_LINES,
     MAX_SOURCE_FILE_BYTES,
@@ -749,6 +751,85 @@ def suggest_names(symbol: str, entries: Sequence[SymbolEntry]) -> list[str]:
     )[:MAX_SUGGESTIONS]
 
 
+#: kg_search_nodes: symbols listed in one answer, packages in its breakdown, and the most the
+#: extra fields may add (the source text is shortened until they fit).
+MAX_ANSWER_SYMBOLS = 5
+MAX_ANSWER_PACKAGES = 8
+MAX_ANSWER_SYMBOL_CHARS = 2500
+#: What the symbol index does not hold; a "not found" answer must say so.
+NOT_INDEXED = "local variables, parameters, self.x attributes, imported names, non-Python files"
+
+
+def symbol_package_counts(files: Iterable[str], scope: str | None = None) -> dict[str, int]:
+    """Symbols per package: one level below ``scope``, else the first folder (``src/`` skipped).
+
+    A name ending in ``/`` covers the whole tree and ``dir/*`` only the files directly in it, so
+    each name is a valid ``within`` prefix. The smallest packages end up in ``_other``.
+    """
+    counts: dict[str, int] = {}
+    for rel in files:
+        bucket = _engine_text.package_bucket(rel, 1, scope or "")
+        counts[bucket] = counts.get(bucket, 0) + 1
+    labels = _engine_text.bucket_labels(counts)
+    ranked = sorted(((labels[b], n) for b, n in counts.items()), key=lambda i: (-i[1], i[0]))
+    result = dict(ranked[:MAX_ANSWER_PACKAGES])
+    if tail := sum(n for _b, n in ranked[MAX_ANSWER_PACKAGES:]):
+        result["_other"] = tail
+    return result
+
+
+def answer_symbols(
+    entries: Sequence[SymbolEntry], scope: str | None = None
+) -> dict[str, Any]:
+    """The ``symbols`` fields of a kg_search_nodes answer for ordered, de-duplicated matches.
+
+    ``symbols`` holds the first ``MAX_ANSWER_SYMBOLS`` as ``{name, kind, file, line, source}``
+    (``end_line`` when the definition spans several lines); ``symbols_total`` counts all of
+    them, and past the limit ``symbols_omitted`` and ``symbols_by_package`` say what is left.
+    """
+    shown = list(entries[:MAX_ANSWER_SYMBOLS])
+    answer: dict[str, Any] = {"symbols_total": len(entries)}
+    if len(entries) > len(shown):
+        answer["symbols_omitted"] = len(entries) - len(shown)
+        answer["symbols_by_package"] = symbol_package_counts((e.file for e in entries), scope)
+    cap = MAX_SIGNATURE_CHARS
+    while True:
+        items = []
+        for e in shown:
+            item: dict[str, Any] = {
+                "name": e.qualified_name, "kind": e.kind, "file": e.file, "line": e.start_line,
+            }
+            if e.end_line > e.start_line:
+                item["end_line"] = e.end_line
+            item["source"] = e.signature if len(e.signature) <= cap else e.signature[: cap - 3] + "..."
+            items.append(item)
+        answer["symbols"] = items
+        if cap <= 40 or len(json.dumps(answer, ensure_ascii=False, separators=(",", ":"))) <= MAX_ANSWER_SYMBOL_CHARS:
+            return answer
+        cap = max(40, cap // 2)
+
+
+def similar_names(entries: Sequence[SymbolEntry]) -> dict[str, Any]:
+    """``similar_symbols`` for ordered substring matches: distinct names, at most five listed."""
+    seen: dict[str, SymbolEntry] = {}
+    for e in entries:
+        seen.setdefault(e.qualified_name.replace(_LOCALS, ""), e)
+    names = [f"{e.file}:{e.qualified_name}" for e in seen.values()]
+    return {"total": len(names), "names": names[:MAX_ANSWER_SYMBOLS]}
+
+
+def not_found_note(files_searched: int, files_unread: int) -> str:
+    """The "nothing has this name" note: it says what was looked at and what was not."""
+    plural = "" if files_searched == 1 else "s"
+    note = (
+        f"No file, class, function, method or constant has this name ({files_searched} Python "
+        f"file{plural} searched). Not looked up: {NOT_INDEXED}."
+    )
+    if files_unread:
+        note += f" {files_unread} file{'' if files_unread == 1 else 's'} could not be read."
+    return note
+
+
 def normalize_file_id(file_path: str) -> str:
     return normalize_node_id(file_path, NodeType.FILE)
 
@@ -762,17 +843,21 @@ __all__ = [
     "SymbolEntry",
     "SymbolIndexCache",
     "SymbolReader",
+    "answer_symbols",
     "code_area",
     "decode_source",
     "index_module",
     "index_source",
     "is_nested",
     "normalize_file_id",
+    "not_found_note",
     "order_key",
     "render_lines",
     "resolve_line_range",
+    "similar_names",
     "split_lines",
     "substring_filter",
     "suggest_names",
     "symbol_matcher",
+    "symbol_package_counts",
 ]

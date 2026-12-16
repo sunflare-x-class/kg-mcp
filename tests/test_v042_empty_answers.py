@@ -11,7 +11,6 @@ from kg_mcp.symbol_reader import index_module
 from kg_mcp.workspace import normalize_scope_argument
 from tests._v040_helpers import call, follow, server, write_tree
 
-NOT_GRAPH_NODES = "are not graph nodes"
 FILES = {
     "pkg/__init__.py": "",
     "pkg/a.py": (
@@ -49,29 +48,32 @@ def mcp(tmp_path: Path) -> Any:
     return built
 
 
-# -- an empty search points to kg_read_symbol ------------------------------------------------
+# -- a search for a name that is not a graph node answers from the source (v0.4.3) ----------
 
 
 @pytest.mark.parametrize(
-    ("args", "kind"),
+    ("args", "kind", "line"),
     [
-        ({"query": "LOCK_TIMEOUT"}, "constant"),
-        ({"query": " make "}, "function"),
-        ({"query": "Base.run"}, "method"),
-        ({"query": "Local", "node_type": "class"}, "class"),
-        ({"query": "make", "within": "pkg"}, "function"),
-        ({"query": "make", "within": "pkg/a.py"}, "function"),
+        ({"query": "LOCK_TIMEOUT"}, "constant", 1),
+        ({"query": " make "}, "function", 9),
+        ({"query": "Base.run"}, "method", 5),
+        ({"query": "Local", "node_type": "class"}, "class", 16),
+        ({"query": "make", "within": "pkg"}, "function", 9),
+        ({"query": "make", "within": "pkg/a.py"}, "function", 9),
+        ({"query": "make", "node_type": "function"}, "function", 9),
+        ({"query": "make", "node_type": "file"}, "function", 9),  # no file matches
     ],
 )
-def test_empty_search_for_a_symbol_leads_to_its_source(mcp: Any, args: Any, kind: str) -> None:
-    empty = call(mcp, "kg_search_nodes", args)
-    assert (empty["total_matches"], empty["complete"]) == (0, True)
-    assert NOT_GRAPH_NODES in empty["note"]
-    assert empty["next_call"]["args"]["symbol"] == args["query"].strip()
-    assert ("within" in empty["next_call"]["args"]) == ("within" in args)
-    found = follow(mcp, empty)
-    assert found["found"] is True
-    assert found["kind"] == kind
+def test_search_for_a_symbol_answers_with_its_definition(
+    mcp: Any, args: Any, kind: str, line: int
+) -> None:
+    result = call(mcp, "kg_search_nodes", args)
+    assert (result["total_matches"], result["complete"]) == (0, True)
+    assert "next_call" not in result and "note" not in result
+    assert result["symbols_total"] == 1
+    [symbol] = result["symbols"]
+    assert (symbol["kind"], symbol["file"], symbol["line"]) == (kind, "pkg/a.py", line)
+    assert symbol["name"].split(".")[-1] == args["query"].strip().split(".")[-1]
 
 
 @pytest.mark.parametrize(
@@ -81,30 +83,45 @@ def test_empty_search_for_a_symbol_leads_to_its_source(mcp: Any, args: Any, kind
         {"query": "nothing_here.py"},  # a file name
         {"query": "pkg/nothing"},  # a path
         {"query": "two words"},
-        {"query": "make", "node_type": "file"},
         {"query": "make", "node_type": "requirement"},
+        {"query": "make", "has_relation": "inherits_from"},
         {"query": "Leaf", "missing_relation": "inherits_from"},  # exists, filtered out
+        {"query": "make", "offset": 1},  # a later page
         {"query": "pkg", "node_type": "class"},  # matches paths: description_only_matches
     ],
 )
-def test_other_searches_get_no_symbol_hint(mcp: Any, args: dict[str, Any]) -> None:
+def test_other_searches_get_no_symbol_answer(mcp: Any, args: dict[str, Any]) -> None:
     result = call(mcp, "kg_search_nodes", args)
-    assert "note" not in result
+    for key in ("note", "next_call", "symbols", "symbols_total", "similar_symbols"):
+        assert key not in result, (key, result)
+
+
+def test_a_name_that_exists_nowhere_says_what_was_searched_and_what_is_not(mcp: Any) -> None:
+    result = call(mcp, "kg_search_nodes", {"query": "no_such_name"})
+    assert (result["total_matches"], result["complete"]) == (0, True)
     assert "next_call" not in result
+    assert "4 Python files searched" in result["note"]
+    for kind in ("local variables", "parameters", "self.x attributes", "imported names"):
+        assert kind in result["note"]
+    assert "could not be read" not in result["note"]
 
 
-def test_a_name_that_exists_nowhere_ends_without_an_error(mcp: Any) -> None:
-    result = follow(mcp, call(mcp, "kg_search_nodes", {"query": "no_such_name"}))
-    assert result["found"] is False
-    assert "note" not in result
-
-
-def test_hint_needs_source_files_to_look_in(tmp_path: Path) -> None:
+def test_without_source_files_the_note_says_zero_files_were_searched(tmp_path: Path) -> None:
     built, ctx = server(tmp_path)
     ctx.graph.add_node("R1", "requirement", description="x")
     result = call(built, "kg_search_nodes", {"query": "make"})
-    assert NOT_GRAPH_NODES in result["note"]
+    assert "0 Python files searched" in result["note"]
     assert "next_call" not in result
+
+
+def test_without_source_tools_the_note_only_says_what_the_graph_holds(tmp_path: Path) -> None:
+    write_tree(tmp_path, FILES)
+    built, _ctx = server(tmp_path, source_tools=False)
+    call(built, "kg_sync_python_ast", {"root_dir": "."})
+    result = call(built, "kg_search_nodes", {"query": "make"})
+    assert result["note"].startswith("No node matches. Only files and classes are indexed")
+    assert "constants" in result["note"] and "are not" in result["note"]
+    assert not {"next_call", "symbols", "similar_symbols"} & set(result)
 
 
 # -- a query that means "everything" ---------------------------------------------------------

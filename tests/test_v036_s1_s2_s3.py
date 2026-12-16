@@ -107,8 +107,8 @@ def test_s2_every_next_call_executes_as_written(tmp_path: Path) -> None:
         # Symbol not found exact -> substring or suggestion
         _call(mcp, "kg_read_symbol", {"symbol": "helper"})["next_call"],
         _call(mcp, "kg_read_symbol", {"symbol": "helper_on"})["next_call"],
-        # Function request
-        _call(mcp, "kg_search_nodes", {"node_type": "function", "query": "helper"})["next_call"],
+        # Function request without a name (with a name, v0.4.3 answers it directly)
+        _call(mcp, "kg_search_nodes", {"node_type": "function"})["next_call"],
     ]
 
     for nc in next_calls:
@@ -122,13 +122,27 @@ def test_s2_every_next_call_executes_as_written(tmp_path: Path) -> None:
 def test_s3_function_and_method_requests(tmp_path: Path) -> None:
     mcp, _ = _seed(tmp_path)
     for nt in ("function", "method", "FUNCTION"):
-        res = _call(mcp, "kg_search_nodes", {"node_type": nt, "query": "helper"})
+        # v0.4.3: a name is looked up in the source and answered directly, no next_call needed
+        res = _call(mcp, "kg_search_nodes", {"node_type": nt, "query": "helper_one"})
         assert res["ok"] is True
         assert res["matches"] == []
         assert res["complete"] is True
+        assert "next_call" not in res
+        assert [(s["name"], s["file"], s["line"]) for s in res["symbols"]] == [
+            ("helper_one", "pkg/a.py", 5)
+        ]
+        # a part of a name: no node and no exact symbol, so similar names are listed
+        res = _call(mcp, "kg_search_nodes", {"node_type": nt, "query": "helper"})
+        assert res["matches"] == [] and res["complete"] is True and "next_call" not in res
+        assert res["similar_symbols"] == {
+            "total": 2, "names": ["pkg/a.py:helper_one", "pkg/b.py:helper_two"],
+        }
+        # no name: the old pointer to kg_read_symbol stays
+        res = _call(mcp, "kg_search_nodes", {"node_type": nt})
+        assert res["matches"] == [] and res["complete"] is True
         assert res["next_call"] == {
             "tool": "kg_read_symbol",
-            "args": {"match": "substring", "symbol": "helper"},
+            "args": {"match": "substring", "symbol": "_"},
         }
         follow = _call(mcp, res["next_call"]["tool"], res["next_call"]["args"])
         assert follow["ok"] is True and follow["found"] is True
@@ -139,6 +153,10 @@ def test_s3_function_and_method_requests(tmp_path: Path) -> None:
         workspace_root=tmp_path,
         source_tools=False,
     )
-    res_no_src = _call(graph_only_mcp, "kg_search_nodes", {"node_type": "function", "query": "x"})
-    assert res_no_src["ok"] is True
-    assert "next_call" not in res_no_src
+    for query in ("x", None):
+        args = {"node_type": "function", **({"query": query} if query else {})}
+        res_no_src = _call(graph_only_mcp, "kg_search_nodes", args)
+        assert res_no_src["ok"] is True
+        assert "next_call" not in res_no_src
+        assert "symbols" not in res_no_src and "similar_symbols" not in res_no_src
+        assert "Only files and classes are indexed" in res_no_src["note"]

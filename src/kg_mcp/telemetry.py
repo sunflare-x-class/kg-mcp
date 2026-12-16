@@ -45,6 +45,8 @@ _SCALAR_SUMMARY_KEYS = (
     "total_all_depths",
     "complete",
     "total_matches",
+    "symbols_total",
+    "symbols_omitted",
     "total_nodes",
     "total_edges",
     "total_affected",
@@ -381,6 +383,10 @@ def extract_tool_metrics(
             items_returned = 0
         elif isinstance(result.get("count"), int) and not isinstance(result.get("count"), bool):
             items_returned = result["count"]
+            if isinstance(result.get("symbols_total"), int) and isinstance(
+                result.get("symbols"), list
+            ):  # kg_search_nodes: symbols are answers too, so this search was not empty
+                items_returned += len(result["symbols"])
         elif isinstance(result.get("total_affected"), int) and not isinstance(
             result.get("total_affected"), bool
         ):

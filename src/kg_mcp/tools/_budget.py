@@ -33,7 +33,7 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
         "affected_by_hop.*",
     ),
     "kg_graph_stats": ("orphan_nodes", "tombstoned_nodes"),
-    "kg_search_nodes": ("matches",),
+    "kg_search_nodes": ("matches", "symbols"),
     "kg_get_node": ("results", "incoming.*", "outgoing.*"),
     "kg_find_path": ("paths",),
     "kg_trace_requirement_coverage": (
@@ -288,6 +288,12 @@ def apply_response_budget(
                 _trim_path(result, path, keep)
             if lost > 0:
                 omitted[path] = lost
+        if tool == "kg_search_nodes" and "symbols" in omitted:
+            # Symbols are not graph nodes: cutting them is reported by symbols_omitted and
+            # leaves complete, has_more and paging about nodes only.
+            result["symbols_omitted"] = original.get("symbols_omitted", 0) + omitted.pop("symbols")
+            if not omitted:
+                return result
         result["truncated"] = True
         result["complete"] = False
         result["truncation"] = {

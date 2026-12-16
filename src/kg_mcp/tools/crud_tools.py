@@ -14,7 +14,9 @@ from kg_mcp.limits import (
     MAX_NODE_ID_CHARS,
     MAX_QUERY_CHARS,
 )
+from kg_mcp.engine import is_tombstone
 from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_filename
+from kg_mcp.symbol_reader import SymbolReader, answer_symbols, not_found_note, similar_names
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
     ForgivingMissingRelationParam,
@@ -285,7 +287,7 @@ def register_crud_tools(
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)  # the source files are read after the lock is released
     def kg_search_nodes(
         query: Annotated[str, Field(max_length=MAX_QUERY_CHARS)] | None = None,
         node_type: ForgivingNodeTypeParam = None,
@@ -301,65 +303,161 @@ def register_crud_tools(
 
         query_fields: 'all' or 'name' (auto 'name' for file/class). within='pkg/' scopes IDs.
         """
-        if isinstance(node_type, str) and node_type.strip().lower() in ("function", "method"):
-            payload: dict[str, Any] = {
-                "ok": True,
+        return search_nodes(
+            ctx,
+            query=query,
+            node_type=node_type,
+            within=within,
+            has_relation=has_relation,
+            missing_relation=missing_relation,
+            limit=limit,
+            query_fields=query_fields,
+            case_sensitive=case_sensitive,
+            offset=offset,
+        )
+
+
+#: Answer text when the symbol index cannot be read (``--no-source-tools``): says what the graph
+#: holds, so that "no node matches" is not read as "no such function or constant".
+ONLY_FILES_AND_CLASSES = (
+    "Only files and classes are indexed here. Functions, methods, constants, and classes "
+    "inside functions or if/try blocks are not."
+)
+
+
+def search_nodes(
+    ctx: ToolContext,
+    *,
+    query: str | None,
+    node_type: str | None,
+    within: str | None,
+    has_relation: str | None,
+    missing_relation: str | None,
+    limit: int,
+    query_fields: Literal["all", "name"] | None,
+    case_sensitive: bool,
+    offset: int,
+) -> dict[str, Any]:
+    """Implementation of kg_search_nodes: graph nodes first, then the name lookup in the source.
+
+    ``complete``, ``has_more`` and paging describe graph nodes only; symbols have their own
+    counts. The graph lock is held for the graph work and released before any file is read.
+    """
+    name = query.strip() if isinstance(query, str) and query.strip() else None
+    is_name = name is not None and _is_symbol_name(name)
+    plain = has_relation is None and missing_relation is None and offset == 0
+    function_type = node_type in ("function", "method")
+    results: dict[str, Any]
+    with ctx.graph.lock:
+        if function_type and not (is_name and plain):
+            results = {
                 "matches": [],
                 "count": 0,
                 "total_matches": 0,
                 "complete": True,
                 "note": "No function/method nodes in the graph; use kg_read_symbol.",
             }
-            if ctx.source_tools:
+            if not ctx.source_tools:
+                results["note"] = ONLY_FILES_AND_CLASSES
+            else:
                 args: dict[str, Any] = {"match": "substring"}
-                if query and query.strip():
-                    args["symbol"] = query.strip()
+                if name:
+                    args["symbol"] = name
                 else:
                     args["symbol"] = "_"
                     if within:
                         args["within"] = within
-                payload["next_call"] = {"tool": "kg_read_symbol", "args": args}
-            return payload
+                results["next_call"] = {"tool": "kg_read_symbol", "args": args}
+            return {"ok": True, **results}
         scope = resolve_within(ctx, within)
-        results = ctx.graph.search_nodes(
-            query=query,
-            node_type=node_type,
-            has_relation=has_relation,
-            missing_relation=missing_relation,
-            limit=limit,
-            within=scope,
-            include_description=False,
-            query_fields=query_fields,
-            case_sensitive=case_sensitive,
-            offset=offset,
-        )
+        if function_type:  # no graph node is a function: the answer comes from the lookup
+            results = {"matches": [], "count": 0, "total_matches": 0, "complete": True}
+        else:
+            results = ctx.graph.search_nodes(
+                query=query,
+                node_type=node_type,
+                has_relation=has_relation,
+                missing_relation=missing_relation,
+                limit=limit,
+                within=scope,
+                include_description=False,
+                query_fields=query_fields,
+                case_sensitive=case_sensitive,
+                offset=offset,
+            )
         if node_type == "class":
             for item in results["matches"]:
                 if item.get("parent_id") == item["id"].split(":")[0]:
                     del item["parent_id"]  # repeats the ID's file part
-        if not results["total_matches"] and query and is_non_python_filename(query):
+        nodes_found = bool(results["total_matches"])
+        if not nodes_found and query and is_non_python_filename(query):
             results["scope_boundary"] = SCOPE_PYTHON_ONLY
+        lookup = (
+            ctx.source_tools
+            and is_name
+            and plain
+            and (node_type in (None, "class", "function", "method") or (node_type == "file" and not nodes_found))
+        )
+        active: list[str] = []
+        if lookup:
+            active = [
+                n.id
+                for n in ctx.graph.list_nodes()
+                if n.type == NodeType.FILE and not is_tombstone(n)
+            ]
         elif (
-            query
-            and _is_symbol_name(query)
-            and node_type in (None, "class")
-            and has_relation is None
-            and missing_relation is None
-            and not results["total_matches"]
+            not ctx.source_tools
+            and is_name
+            and plain
+            and node_type in (None, "class", "function", "method")
+            and not nodes_found
             and not results.get("description_only_matches")
         ):
-            results["note"] = (
-                "No node matches. Functions, methods, constants and definitions inside functions "
-                "or if/try blocks are not graph nodes."
-            )
-            symbol_args: dict[str, Any] = {"symbol": query.strip()}
-            if scope:
-                symbol_args["within"] = scope.split(":", 1)[0]
-            if ctx.source_tools and any(
-                n.type == NodeType.FILE
-                and n.id.endswith(".py")
-                and n.id.startswith(symbol_args.get("within", ""))
-                for n in ctx.graph.list_nodes()
-            ):
-                results["next_call"] = {"tool": "kg_read_symbol", "args": symbol_args}
-        return {"ok": True, **results}
+            results["note"] = f"No node matches. {ONLY_FILES_AND_CLASSES}"
+    if lookup:
+        assert name is not None
+        _add_symbols(
+            ctx, results, name, active, scope, case_sensitive=case_sensitive,
+            dedupe_classes=node_type in (None, "class"),
+        )
+    return {"ok": True, **results}
+
+
+def _add_symbols(
+    ctx: ToolContext,
+    results: dict[str, Any],
+    name: str,
+    active_files: list[str],
+    scope: str | None,
+    *,
+    case_sensitive: bool,
+    dedupe_classes: bool,
+) -> None:
+    """Add what the source holds under ``name``: ``symbols``, else ``similar_symbols`` or a note.
+
+    Runs without the graph lock. Similar names and the note appear only when no graph node
+    matches either, so an answer with nodes grows only by symbols that exist.
+    """
+    file_scope = scope.split(":", 1)[0] if scope else None
+    reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
+    candidates, unresolved = reader.candidate_files_counted(active_files, file_scope)
+    found = reader.lookup(candidates, name, "exact", case_sensitive=case_sensitive)
+    entries = found.matches
+    if dedupe_classes:  # a class that is a graph node is already in ``matches``
+        with ctx.graph.lock:
+            nodes = ctx.graph._nodes
+            entries = [
+                e for e in entries
+                if not (e.kind == "class" and f"{e.file}:{e.qualified_name}" in nodes)
+            ]
+    if entries:
+        results.update(answer_symbols(entries, file_scope))
+        return
+    if found.matches or results["total_matches"] or results.get("description_only_matches"):
+        return
+    similar = reader.lookup(candidates, name, "substring", case_sensitive=case_sensitive)
+    if similar.matches:
+        results["similar_symbols"] = similar_names(similar.matches)
+    else:
+        searched = max(0, len(candidates) - found.files_not_read)
+        results["note"] = not_found_note(searched, found.files_not_read + unresolved)
