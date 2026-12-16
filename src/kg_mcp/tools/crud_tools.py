@@ -416,6 +416,7 @@ def search_nodes(
         _add_symbols(
             ctx, results, name, active, scope, case_sensitive=case_sensitive,
             dedupe_classes=node_type in (None, "class"),
+            files_checked=node_type in (None, "file"),
             # "settings.cfg" parses as a dotted name, but it is a file name: no "no such name" note
             file_name=is_non_python_filename(name),
         )
@@ -431,6 +432,7 @@ def _add_symbols(
     *,
     case_sensitive: bool,
     dedupe_classes: bool,
+    files_checked: bool,
     file_name: bool,
 ) -> None:
     """Add what the source holds under ``name``: ``symbols``, else ``similar_symbols`` or a note.
@@ -458,9 +460,8 @@ def _add_symbols(
         # As in kg_read_symbol, definitions inside functions are a fallback: with any other match
         # only their number is given, so both tools report the same total for a name.
         outside = [e for e in entries if not is_nested(e)]
-        results.update(answer_symbols(outside or entries, file_scope))
-        if outside and len(outside) < len(entries):
-            results["also_inside_functions"] = len(entries) - len(outside)
+        hidden = len(entries) - len(outside) if outside else 0
+        results.update(answer_symbols(outside or entries, file_scope, hidden))
         return
     if (
         named
@@ -473,4 +474,7 @@ def _add_symbols(
         results["similar_symbols"] = similar_names(scan.matches)
     else:
         searched = max(0, len(candidates) - scan.files_not_read)
-        results["note"] = not_found_note(searched, scan.files_not_read + unresolved)
+        results["note"] = not_found_note(
+            searched, scan.files_not_read + unresolved, files_checked=files_checked,
+            scope=file_scope,
+        )

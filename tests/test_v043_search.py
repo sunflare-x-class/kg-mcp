@@ -374,3 +374,34 @@ def test_definitions_inside_functions_are_counted_not_listed_when_anything_else_
     nested_only = call(built, "kg_search_nodes", {"query": "inner_only"})
     assert [s["name"] for s in nested_only["symbols"]] == ["only.<locals>.inner_only"]
     assert "also_inside_functions" not in nested_only
+
+
+def test_the_note_claims_only_what_was_checked(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, {"pkg/gadgetfile.py": "X = 1\n", "other/m.py": "Y = 2\n"})
+    # no node type, or "file": the graph search covered file nodes
+    for args in ({"query": "no_such_thing"}, {"query": "no_such_thing", "node_type": "file"}):
+        note = call(built, "kg_search_nodes", args)["note"]
+        assert note.startswith("No file, class, function, method or constant has this name (")
+    # classes, functions and methods: no file node was looked at, so a file is not denied
+    for node_type in ("class", "function", "method"):
+        note = call(built, "kg_search_nodes", {"query": "gadgetfile_x", "node_type": node_type})["note"]
+        assert note.startswith("No class, function, method or constant has this name (")
+        assert "file," not in note.split("(")[0]
+    # the file itself is found when it matches and the type allows it
+    assert call(built, "kg_search_nodes", {"query": "gadgetfile"})["total_matches"] == 1
+    # a scope is named
+    scoped = call(built, "kg_search_nodes", {"query": "no_such_thing", "within": "pkg/"})["note"]
+    assert "has this name under pkg/ (1 Python file searched)" in scoped
+    assert len(scoped) <= 400
+
+
+def test_also_inside_functions_counts_in_the_size_cap() -> None:
+    from kg_mcp.symbol_reader import SymbolEntry, answer_symbols
+
+    sig = "def f(" + ", ".join(f"argument_number_{i}: int = {i}" for i in range(30)) + "):"
+    entries = [
+        SymbolEntry(f"pkg/m{i}.py", "f", "f", "function", 1, 2, sig[:300]) for i in range(9)
+    ]
+    answer = answer_symbols(entries, None, also_inside_functions=12)
+    assert answer["also_inside_functions"] == 12
+    assert len(json.dumps(answer, separators=(",", ":"))) <= 2500

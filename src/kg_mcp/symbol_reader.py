@@ -801,7 +801,7 @@ def symbol_package_counts(files: Iterable[str], scope: str | None = None) -> dic
 
 
 def answer_symbols(
-    entries: Sequence[SymbolEntry], scope: str | None = None
+    entries: Sequence[SymbolEntry], scope: str | None = None, also_inside_functions: int = 0
 ) -> dict[str, Any]:
     """The ``symbols`` fields of a kg_search_nodes answer for ordered, de-duplicated matches.
 
@@ -811,6 +811,8 @@ def answer_symbols(
     """
     shown = list(entries[:MAX_ANSWER_SYMBOLS])
     answer: dict[str, Any] = {"symbols_total": len(entries)}
+    if also_inside_functions:  # counted in the size cap with the rest
+        answer["also_inside_functions"] = also_inside_functions
     if len(entries) > len(shown):
         answer["symbols_omitted"] = len(entries) - len(shown)
         answer["symbols_by_package"] = symbol_package_counts((e.file for e in entries), scope)
@@ -840,12 +842,23 @@ def similar_names(entries: Sequence[SymbolEntry]) -> dict[str, Any]:
     return {"total": len(names), "names": names[:MAX_ANSWER_SYMBOLS]}
 
 
-def not_found_note(files_searched: int, files_unread: int) -> str:
-    """The "nothing has this name" note: it says what was looked at and what was not."""
+def not_found_note(
+    files_searched: int, files_unread: int, *, files_checked: bool = True, scope: str | None = None
+) -> str:
+    """The "nothing has this name" note: it says what was looked at and what was not.
+
+    ``files_checked`` is False when the graph search could not have matched a file node (a
+    search for classes, functions or methods), so the note does not deny a file; ``scope``
+    names the ``within`` the search was limited to.
+    """
     plural = "" if files_searched == 1 else "s"
+    kinds = "file, class, function, method or constant" if files_checked else (
+        "class, function, method or constant"
+    )
+    where = f" under {scope}" if scope else ""
     note = (
-        f"No file, class, function, method or constant has this name ({files_searched} Python "
-        f"file{plural} searched). Not looked up: {NOT_INDEXED}."
+        f"No {kinds} has this name{where} ({files_searched} Python file{plural} searched). "
+        f"Not looked up: {NOT_INDEXED}."
     )
     if files_unread:
         note += f" {files_unread} file{'' if files_unread == 1 else 's'} could not be read."
