@@ -133,16 +133,17 @@ def test_within_scopes_the_symbols(mcp: Any) -> None:
 # -- many symbols ----------------------------------------------------------------------------
 
 
-def test_more_than_five_gives_counts_and_a_package_breakdown(tmp_path: Path) -> None:
+def test_more_than_five_names_the_rest_up_to_twenty(tmp_path: Path) -> None:
     files = {f"pkg/m{i}.py": "ITEM = 1\n" for i in range(4)}
     files |= {f"tests/test_{i}.py": "ITEM = 2\n" for i in range(3)}
     files |= {f"docs_src/d{i}.py": "ITEM = 3\n" for i in range(2)}
     built, _ = build(tmp_path, files)
     result = call(built, "kg_search_nodes", {"query": "ITEM"})
-    assert result["symbols_total"] == 9 and result["symbols_omitted"] == 4
-    assert len(result["symbols"]) == 5
-    assert result["symbols_total"] == len(result["symbols"]) + result["symbols_omitted"]
-    assert result["symbols_by_package"] == {"pkg/": 4, "tests/": 3, "docs_src/": 2}
+    assert result["symbols_total"] == 9 and len(result["symbols"]) == 5
+    assert result["more_symbols"] == [
+        "tests/test_1.py:ITEM", "tests/test_2.py:ITEM", "docs_src/d0.py:ITEM", "docs_src/d1.py:ITEM",
+    ]
+    assert "symbols_omitted" not in result and "symbols_by_package" not in result
     assert [s["file"] for s in result["symbols"]] == [f"pkg/m{i}.py" for i in range(4)] + [
         "tests/test_0.py"
     ]
@@ -150,6 +151,7 @@ def test_more_than_five_gives_counts_and_a_package_breakdown(tmp_path: Path) -> 
     assert (result["complete"], result["has_more"]) == (True, False)  # about nodes only
     scoped = call(built, "kg_search_nodes", {"query": "ITEM", "within": "tests/"})
     assert scoped["symbols_total"] == 3 and "symbols_omitted" not in scoped
+    assert "more_symbols" not in scoped
 
 
 def test_complete_and_paging_describe_nodes_only(tmp_path: Path) -> None:
@@ -354,9 +356,9 @@ def test_extra_size_of_an_answer_with_symbols_and_of_the_note(tmp_path: Path) ->
     files = {f"pkg/m{i}.py": f"def spin({LONG_ARGS}):\n    pass\n" for i in range(9)}
     built, _ = build(tmp_path, files)
     result = call(built, "kg_search_nodes", {"query": "spin"})
-    extra = {k: v for k, v in result.items() if k.startswith("symbols")}
-    assert len(json.dumps(extra, separators=(",", ":"))) <= 2500
-    assert len(result["symbols"]) == 5
+    extra = {k: v for k, v in result.items() if k.startswith("symbols") or k == "more_symbols"}
+    assert len(json.dumps(extra, separators=(",", ":"))) <= 4000
+    assert len(result["symbols"]) == 5 and len(result["more_symbols"]) == 4
 
 
 def test_an_answer_with_symbols_is_not_empty_for_telemetry() -> None:

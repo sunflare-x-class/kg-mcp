@@ -33,7 +33,7 @@ TRIM_SPECS: dict[str, tuple[str, ...]] = {
         "affected_by_hop.*",
     ),
     "kg_graph_stats": ("orphan_nodes", "tombstoned_nodes"),
-    "kg_search_nodes": ("matches", "symbols"),
+    "kg_search_nodes": ("matches", "more_symbols", "symbols"),
     "kg_get_node": ("results", "incoming.*", "outgoing.*"),
     "kg_find_path": ("paths",),
     "kg_trace_requirement_coverage": (
@@ -263,7 +263,18 @@ def apply_response_budget(
     if payload.get("ok") is False:
         return payload
     original = payload
-    payload = add_next_call(tool, dict(payload), call_args)
+    symbol_call = None
+    if tool == "kg_search_nodes" and "symbols_total" in payload and "next_call" in payload:
+        # The call that continues the symbols: the graph nodes' own paging call comes first.
+        original = {k: v for k, v in payload.items() if k != "next_call"}
+        symbol_call = payload["next_call"]
+
+    def with_symbol_call(result: dict[str, Any]) -> dict[str, Any]:
+        if symbol_call is not None:
+            result["symbols_next_call" if "next_call" in result else "next_call"] = symbol_call
+        return result
+
+    payload = with_symbol_call(add_next_call(tool, dict(original), call_args))
     size = payload_size(payload)
     if size <= max_chars:
         return payload
@@ -288,12 +299,18 @@ def apply_response_budget(
                 _trim_path(result, path, keep)
             if lost > 0:
                 omitted[path] = lost
-        if tool == "kg_search_nodes" and "symbols" in omitted:
+        if tool == "kg_search_nodes" and {"symbols", "more_symbols"} & set(omitted):
             # Symbols are not graph nodes: cutting them is reported by symbols_omitted and
             # leaves complete, has_more and paging about nodes only.
-            result["symbols_omitted"] = original.get("symbols_omitted", 0) + omitted.pop("symbols")
+            result["symbols_omitted"] = (
+                original.get("symbols_omitted", 0)
+                + omitted.pop("symbols", 0)
+                + omitted.pop("more_symbols", 0)
+            )
+            if not result.get("more_symbols") and "more_symbols" in result:
+                del result["more_symbols"]
             if not omitted:
-                return result
+                return with_symbol_call(result)
         result["truncated"] = True
         result["complete"] = False
         result["truncation"] = {
@@ -308,7 +325,7 @@ def apply_response_budget(
             return result
         if tool in _PAGED_TOOLS:
             result["has_more"] = True
-        return add_next_call(tool, result, call_args, original)
+        return with_symbol_call(add_next_call(tool, result, call_args, original))
 
     def fits(trims: dict[str, int]) -> bool:
         return payload_size(candidate(trims)) <= max_chars

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T11:23:45.472496+00:00",
+  "saved_at": "2026-12-16T16:43:46.396683+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -644,6 +644,14 @@
       }
     },
     {
+      "id": "src/kg_mcp/tools/_missing.py",
+      "type": "file",
+      "description": "A name that is not a graph node but is defined in the source (a function, constant, ...).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/tools/analysis_tools.py",
       "type": "file",
       "description": "Topological sort, ancestry, blast radius, and stats MCP tools",
@@ -1092,6 +1100,14 @@
       }
     },
     {
+      "id": "tests/test_v043_get_node.py",
+      "type": "file",
+      "description": "v0.4.3-d: kg_get_node says what a function or constant is (synthetic names only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_v043_lineage.py",
       "type": "file",
       "description": "v0.4.3-c: lineage tools explain functions and constants; NF-05 (synthetic names only).",
@@ -1103,6 +1119,14 @@
       "id": "tests/test_v043_lookup.py",
       "type": "file",
       "description": "v0.4.3-a: one name lookup for kg_read_symbol and kg_search_nodes (synthetic names only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v043_more_symbols.py",
+      "type": "file",
+      "description": "v0.4.3-d: kg_search_nodes names symbols 6 to 20 and continues past 20 (synthetic names only).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1802,6 +1826,38 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/_missing.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/_missing.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/_missing.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/_missing.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
@@ -1866,8 +1922,8 @@
       }
     },
     {
-      "source": "src/kg_mcp/tools/lineage_tools.py",
-      "target": "src/kg_mcp/engine.py",
+      "source": "src/kg_mcp/tools/crud_tools.py",
+      "target": "src/kg_mcp/tools/_missing.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1883,7 +1939,7 @@
     },
     {
       "source": "src/kg_mcp/tools/lineage_tools.py",
-      "target": "src/kg_mcp/symbol_reader.py",
+      "target": "src/kg_mcp/tools/__init__.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1891,7 +1947,7 @@
     },
     {
       "source": "src/kg_mcp/tools/lineage_tools.py",
-      "target": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/tools/_missing.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3098,6 +3154,22 @@
       }
     },
     {
+      "source": "tests/test_v043_get_node.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_get_node.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v043_lineage.py",
       "target": "src/kg_mcp/symbol_reader.py",
       "relation": "depends_on",
@@ -3123,6 +3195,38 @@
     },
     {
       "source": "tests/test_v043_lookup.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_more_symbols.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_more_symbols.py",
+      "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_more_symbols.py",
+      "target": "src/kg_mcp/tools/_budget.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_more_symbols.py",
       "target": "tests/_v040_helpers.py",
       "relation": "depends_on",
       "metadata": {
@@ -4194,6 +4298,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/tools/_missing.py",
+      "target": "kg_mcp.tools",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/tools/analysis_tools.py",
       "target": "kg_mcp.tools",
       "relation": "part_of",
@@ -4634,6 +4746,14 @@
       }
     },
     {
+      "source": "tests/test_v043_get_node.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v043_lineage.py",
       "target": "tests",
       "relation": "part_of",
@@ -4643,6 +4763,14 @@
     },
     {
       "source": "tests/test_v043_lookup.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_more_symbols.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

@@ -386,7 +386,7 @@ def extract_tool_metrics(
             if isinstance(result.get("symbols_total"), int) and isinstance(
                 result.get("symbols"), list
             ):  # kg_search_nodes: symbols are answers too, so this search was not empty
-                items_returned += len(result["symbols"])
+                items_returned += len(result["symbols"]) + len(result.get("more_symbols", ()))
         elif isinstance(result.get("total_affected"), int) and not isinstance(
             result.get("total_affected"), bool
         ):

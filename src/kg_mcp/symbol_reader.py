@@ -28,6 +28,7 @@ from kg_mcp.limits import (
     MAX_READ_LINES,
     MAX_SOURCE_FILE_BYTES,
     MAX_SYMBOL_CACHE_FILES,
+    MAX_SYMBOL_MATCHES,
 )
 from kg_mcp.models import GraphValidationError, NodeType, WorkspaceViolationError, normalize_node_id
 from kg_mcp.workspace import resolve_file_in_workspace
@@ -773,11 +774,15 @@ def suggest_names(symbol: str, entries: Sequence[SymbolEntry]) -> list[str]:
     )[:MAX_SUGGESTIONS]
 
 
-#: kg_search_nodes: symbols listed in one answer, packages in its breakdown, and the most the
-#: extra fields may add (the source text is shortened until they fit).
+#: kg_search_nodes: symbols listed in full, symbols named in a short list after them, packages in the
+#: breakdown, and the most the symbol fields may add (the source text is shortened until they fit).
 MAX_ANSWER_SYMBOLS = 5
+MAX_NAMED_SYMBOLS = 20
 MAX_ANSWER_PACKAGES = 8
 MAX_ANSWER_SYMBOL_CHARS = 2500
+MAX_ANSWER_NAMED_CHARS = 4000
+#: The ``max_matches`` of the kg_read_symbol call that continues a list of more than 20 symbols.
+CONTINUATION_MAX_MATCHES = MAX_SYMBOL_MATCHES
 #: What the symbol index does not hold; a "not found" answer must say so.
 NOT_INDEXED = "local variables, parameters, self.x attributes, imported names, non-Python files"
 
@@ -801,23 +806,37 @@ def symbol_package_counts(files: Iterable[str], scope: str | None = None) -> dic
 
 
 def answer_symbols(
-    entries: Sequence[SymbolEntry], scope: str | None = None, also_inside_functions: int = 0
+    entries: Sequence[SymbolEntry],
+    scope: str | None = None,
+    also_inside_functions: int = 0,
+    continuation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The ``symbols`` fields of a kg_search_nodes answer for ordered, de-duplicated matches.
 
     ``symbols`` holds the first ``MAX_ANSWER_SYMBOLS`` as ``{name, kind, file, line, source}``
-    (``end_line`` when the definition spans several lines); ``symbols_total`` counts all of
-    them, and past the limit ``symbols_omitted`` and ``symbols_by_package`` say what is left.
+    (``end_line`` when the definition spans several lines) and ``more_symbols`` names the next
+    ones up to ``MAX_NAMED_SYMBOLS`` as ``file:qualified_name``. ``symbols_total`` counts all of
+    them; ``symbols_omitted`` (with ``symbols_by_package``) counts those that are not named at
+    all, so shown + named + omitted is always the total. With 5 or fewer symbols the answer has
+    neither extra field. ``continuation`` is the call that may be added to an answer with
+    omitted symbols; it is only counted in the size limit here.
     """
     shown = list(entries[:MAX_ANSWER_SYMBOLS])
-    answer: dict[str, Any] = {"symbols_total": len(entries)}
-    if also_inside_functions:  # counted in the size cap with the rest
-        answer["also_inside_functions"] = also_inside_functions
-    if len(entries) > len(shown):
-        answer["symbols_omitted"] = len(entries) - len(shown)
-        answer["symbols_by_package"] = symbol_package_counts((e.file for e in entries), scope)
+    named = [
+        f"{e.file}:{e.qualified_name}"
+        for e in entries[MAX_ANSWER_SYMBOLS:MAX_NAMED_SYMBOLS]
+    ]
+    limit = MAX_ANSWER_NAMED_CHARS if named else MAX_ANSWER_SYMBOL_CHARS
     cap = MAX_SIGNATURE_CHARS
-    while True:
+
+    def build(keep_named: int) -> dict[str, Any]:
+        answer: dict[str, Any] = {"symbols_total": len(entries)}
+        if also_inside_functions:  # counted in the size cap with the rest
+            answer["also_inside_functions"] = also_inside_functions
+        omitted = len(entries) - len(shown) - keep_named
+        if omitted:
+            answer["symbols_omitted"] = omitted
+            answer["symbols_by_package"] = symbol_package_counts((e.file for e in entries), scope)
         items = []
         for e in shown:
             item: dict[str, Any] = {
@@ -828,9 +847,26 @@ def answer_symbols(
             item["source"] = e.signature if len(e.signature) <= cap else e.signature[: cap - 3] + "..."
             items.append(item)
         answer["symbols"] = items
-        if cap <= 40 or len(json.dumps(answer, ensure_ascii=False, separators=(",", ":"))) <= MAX_ANSWER_SYMBOL_CHARS:
-            return answer
+        if keep_named:
+            answer["more_symbols"] = named[:keep_named]
+        return answer
+
+    def size(answer: dict[str, Any]) -> int:
+        counted = {**answer, "symbols_next_call": continuation} if (
+            continuation and "symbols_omitted" in answer
+        ) else answer
+        return len(json.dumps(counted, ensure_ascii=False, separators=(",", ":")))
+
+    while True:
+        answer = build(len(named))
+        if cap <= 40 or size(answer) <= limit:
+            break
         cap = max(40, cap // 2)
+    keep = len(named)
+    while keep and size(answer) > limit:  # even the shortest source text does not fit
+        keep -= 1
+        answer = build(keep)
+    return answer
 
 
 def similar_names(entries: Sequence[SymbolEntry]) -> dict[str, Any]:
@@ -889,6 +925,7 @@ __all__ = [
     "SymbolIndexCache",
     "SymbolReader",
     "answer_symbols",
+    "CONTINUATION_MAX_MATCHES",
     "code_area",
     "decode_source",
     "index_module",

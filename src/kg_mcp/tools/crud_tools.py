@@ -14,8 +14,15 @@ from kg_mcp.limits import (
     MAX_QUERY_CHARS,
 )
 from kg_mcp.engine import is_tombstone
-from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_filename
+from kg_mcp.models import (
+    SCOPE_PYTHON_ONLY,
+    KGError,
+    NodeNotFoundError,
+    NodeType,
+    is_non_python_filename,
+)
 from kg_mcp.symbol_reader import (
+    CONTINUATION_MAX_MATCHES,
     SymbolEntry,
     SymbolReader,
     answer_symbols,
@@ -43,6 +50,7 @@ from kg_mcp.tools import (
     instrument_tool,
     resolve_within,
 )
+from kg_mcp.tools._missing import explain_failed_items, explain_missing, is_plain_missing
 
 
 #: Tools registered in --read-only mode (all others in this module mutate the graph).
@@ -198,7 +206,7 @@ def register_crud_tools(
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)  # missing names are explained from files, after the lock
     def kg_get_node(
         node_id: NodeIdParam | None = None,
         include_edges: str = "limited",
@@ -220,18 +228,19 @@ def register_crud_tools(
         if node_ids is not None:
             results: list[dict[str, Any]] = []
             errors_count = 0
-            for raw_id in dict.fromkeys(node_ids):
-                try:
-                    resolved_id, resolved_from = ctx.graph.resolve_read_node_id(raw_id)
-                    summary = ctx.graph.get_node_summary(resolved_id)
-                    if resolved_from is not None:
-                        summary["resolved_from"] = resolved_from
-                    results.append(summary)
-                except KGError as exc:
-                    errors_count += 1
-                    err = format_error(exc)
-                    err["id"] = raw_id
-                    results.append(err)
+            with ctx.graph.lock:
+                for raw_id in dict.fromkeys(node_ids):
+                    try:
+                        resolved_id, resolved_from = ctx.graph.resolve_read_node_id(raw_id)
+                        summary = ctx.graph.get_node_summary(resolved_id)
+                        if resolved_from is not None:
+                            summary["resolved_from"] = resolved_from
+                        results.append(summary)
+                    except KGError as exc:
+                        errors_count += 1
+                        err = format_error(exc)
+                        err["id"] = raw_id
+                        results.append(err)
             payload: dict[str, Any] = {
                 "ok": True,
                 "count": len(results),
@@ -240,16 +249,26 @@ def register_crud_tools(
             }
             if errors_count:
                 payload["errors_count"] = errors_count
+                explain_failed_items(ctx, "kg_get_node", payload, "id")
             return payload
 
         assert node_id is not None
-        resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
-        details = ctx.graph.get_node_details(
-            resolved_id,
-            include_edges=include_edges,  # type: ignore[arg-type]
-            edge_limit=edge_limit,
-            relations=relations,
-        )
+        try:
+            with ctx.graph.lock:
+                resolved_id, resolved_from = ctx.graph.resolve_read_node_id(node_id)
+                details = ctx.graph.get_node_details(
+                    resolved_id,
+                    include_edges=include_edges,  # type: ignore[arg-type]
+                    edge_limit=edge_limit,
+                    relations=relations,
+                )
+        except NodeNotFoundError as exc:
+            if is_plain_missing(exc):
+                explained = explain_missing(ctx, "kg_get_node", [node_id])
+                if node_id in explained:
+                    message, next_call = explained[node_id]
+                    raise GraphValidationError(message, next_call=next_call) from exc
+            raise
         payload = {"ok": True, **details}
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
@@ -433,6 +452,38 @@ def _not_listed(entries: list[SymbolEntry], matches: list[dict[str, Any]]) -> li
     ]
 
 
+def _named(results: dict[str, Any]) -> set[str]:
+    """Names (``file:qualified_name``) that the answer gives: symbols, more_symbols, class nodes."""
+    names = {f"{s['file']}:{s['name']}" for s in results.get("symbols", ())}
+    names.update(results.get("more_symbols", ()))
+    names.update(item["id"] for item in results.get("matches", ()))
+    return names
+
+
+def _add_symbol_continuation(
+    results: dict[str, Any],
+    matches: list[SymbolEntry],
+    name: str,
+    *,
+    listed_names: set[str],
+    call_args: dict[str, Any],
+) -> None:
+    """Offer ``kg_read_symbol`` for the omitted symbols if it really names new ones.
+
+    The search ignores case by default and kg_read_symbol does not, and kg_read_symbol lists
+    definitions inside functions only when nothing else matches: the call is replayed on the
+    same matches here, and offered only if it would name something the answer did not.
+    """
+    exact = symbol_matcher(name, "exact")
+    same_case = [e for e in matches if exact(e)]
+    outside = [e for e in same_case if not is_nested(e)]
+    reached = {
+        f"{e.file}:{e.qualified_name}" for e in (outside or same_case)[:CONTINUATION_MAX_MATCHES]
+    }
+    if reached - listed_names:
+        results["next_call"] = {"tool": "kg_read_symbol", "args": call_args}
+
+
 def _add_symbols(
     ctx: ToolContext,
     results: dict[str, Any],
@@ -468,7 +519,19 @@ def _add_symbols(
         # only their number is given, so both tools report the same total for a name.
         outside = [e for e in entries if not is_nested(e)]
         hidden = len(entries) - len(outside) if outside else 0
-        results.update(answer_symbols(outside or entries, file_scope, hidden))
+        listed = outside or entries
+        call_args = {
+            "symbol": name, **({"within": scope} if scope else {}),
+            "max_matches": CONTINUATION_MAX_MATCHES,
+        }
+        answer = answer_symbols(
+            listed, file_scope, hidden, {"tool": "kg_read_symbol", "args": call_args}
+        )
+        results.update(answer)
+        if "symbols_omitted" in answer and ":" not in (scope or ""):
+            _add_symbol_continuation(
+                results, scan.matches, name, listed_names=_named(results), call_args=call_args
+            )
         return
     if named or file_name:
         return
