@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from kg_mcp import _engine_text
 from kg_mcp.limits import (
+    MAX_NODE_ID_CHARS,
     MAX_READ_LINES,
     MAX_SOURCE_FILE_BYTES,
     MAX_SYMBOL_CACHE_FILES,
@@ -603,6 +604,7 @@ class SymbolReader:
         prefilter_name: str | None = None,
         substring_prefilter: str | None = None,
         group: Group | Sequence[Group] = "entries",
+        file_filter: Callable[[bytes], bool] | None = None,
     ) -> ScanResult:
         """Find matching entries of one ``ModuleIndex`` group (or of several, in one pass).
 
@@ -613,7 +615,9 @@ class SymbolReader:
         result = ScanResult()
         groups = (group,) if isinstance(group, str) else tuple(group)
         may_match: Callable[[bytes], bool] | None = None
-        if prefilter_name:
+        if file_filter is not None:
+            may_match = file_filter
+        elif prefilter_name:
             may_match = _definition_filter(prefilter_name)
         elif substring_prefilter:
             may_match = substring_filter(substring_prefilter)
@@ -673,6 +677,24 @@ class SymbolReader:
             substring_prefilter=symbol if prefilter else None,
             group=("entries", "attrs", "nested"),
         ).ordered(symbol)
+
+    def lookup_many(
+        self, candidates: Sequence[tuple[str, Path]], symbols: Sequence[str]
+    ) -> dict[str, list[SymbolEntry]]:
+        """``lookup`` of several exact names in one pass over the files, each in its own order."""
+        names = list(dict.fromkeys(symbols))
+        matchers = {name: symbol_matcher(name, "exact") for name in names}
+        filters = [substring_filter(name) for name in names]
+        found = self.scan(
+            candidates,
+            lambda e: any(match(e) for match in matchers.values()),
+            group=("entries", "attrs", "nested"),
+            file_filter=lambda data: any(f(data) for f in filters),
+        )
+        return {
+            name: sorted((e for e in found.matches if match(e)), key=lambda e: order_key(e, name))
+            for name, match in matchers.items()
+        }
 
     def all_entries(
         self, candidates: Sequence[tuple[str, Path]], *, with_attrs: bool = False
@@ -830,6 +852,16 @@ def not_found_note(files_searched: int, files_unread: int) -> str:
     return note
 
 
+def is_symbol_name(query: str) -> bool:
+    """Whether ``query`` can name a Python definition: ``func``, ``Class.method``; not a path."""
+    name = query.strip()
+    return (
+        len(name) <= MAX_NODE_ID_CHARS
+        and not name.endswith(".py")
+        and all(part.isidentifier() for part in name.split("."))
+    )
+
+
 def normalize_file_id(file_path: str) -> str:
     return normalize_node_id(file_path, NodeType.FILE)
 
@@ -849,6 +881,7 @@ __all__ = [
     "index_module",
     "index_source",
     "is_nested",
+    "is_symbol_name",
     "normalize_file_id",
     "not_found_note",
     "order_key",

@@ -125,7 +125,8 @@ def test_empty_scope_is_not_reported_as_wrong_direction(bridged: Any) -> None:
     assert res["count"] == 0 and res["results"] == [] and res["total_all_depths"] == 0
     assert "next_call" not in res  # importers exist, just not under docs/
     none = call(mcp, "kg_importers", {"node_id": "pkg/b.py", "within": "pkg/"})
-    assert none["next_call"] == {"tool": "kg_imports", "args": {"node_id": "pkg/b.py"}}
+    # v0.4.3 (NF-05): the finished empty answer no longer offers the opposite question
+    assert none["count"] == 0 and none["complete"] is True and "next_call" not in none
 
 
 #: Every tool that takes ``within``, with the arguments it needs besides.

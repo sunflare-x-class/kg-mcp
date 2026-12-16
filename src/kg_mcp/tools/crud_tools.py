@@ -11,12 +11,17 @@ from kg_mcp.limits import (
     MAX_BATCH_EDGES,
     MAX_BATCH_NODES,
     MAX_DESCRIPTION_CHARS,
-    MAX_NODE_ID_CHARS,
     MAX_QUERY_CHARS,
 )
 from kg_mcp.engine import is_tombstone
 from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_filename
-from kg_mcp.symbol_reader import SymbolReader, answer_symbols, not_found_note, similar_names
+from kg_mcp.symbol_reader import (
+    SymbolReader,
+    answer_symbols,
+    is_symbol_name,
+    not_found_note,
+    similar_names,
+)
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
     ForgivingMissingRelationParam,
@@ -39,16 +44,6 @@ from kg_mcp.tools import (
 
 #: Tools registered in --read-only mode (all others in this module mutate the graph).
 READ_ONLY_CRUD_TOOLS: tuple[str, ...] = ("kg_list_schema", "kg_get_node", "kg_search_nodes")
-
-
-def _is_symbol_name(query: str) -> bool:
-    """Whether ``query`` can name a Python definition: ``func``, ``Class.method``; not a path."""
-    name = query.strip()
-    return (
-        len(name) <= MAX_NODE_ID_CHARS
-        and not name.endswith(".py")
-        and all(part.isidentifier() for part in name.split("."))
-    )
 
 
 def register_crud_tools(
@@ -344,7 +339,7 @@ def search_nodes(
     counts. The graph lock is held for the graph work and released before any file is read.
     """
     name = query.strip() if isinstance(query, str) and query.strip() else None
-    is_name = name is not None and _is_symbol_name(name)
+    is_name = name is not None and is_symbol_name(name)
     plain = has_relation is None and missing_relation is None and offset == 0
     function_type = node_type in ("function", "method")
     results: dict[str, Any]

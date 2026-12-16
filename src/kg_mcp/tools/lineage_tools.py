@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from kg_mcp.models import GraphValidationError, KGError, NodeType
+from kg_mcp.engine import is_tombstone
+from kg_mcp.models import GraphValidationError, KGError, NodeNotFoundError, NodeType
+from kg_mcp.symbol_reader import (
+    SymbolEntry,
+    SymbolReader,
+    is_symbol_name,
+    normalize_file_id,
+)
 from kg_mcp.tools import (
     ForgivingCombineParam,
     MCPServer,
@@ -114,7 +121,52 @@ def _run_lineage_query(
     transitive: bool,
     within: str | None,
 ) -> dict[str, Any]:
-    """Run a lineage query and echo the normalized ``within`` scope as the last key."""
+    """Run a lineage query and echo the normalized ``within`` scope as the last key.
+
+    The graph lock covers the graph work only. A name that is not a node but is a function or
+    constant in the source is explained after the lock is released, since that reads files.
+    """
+    tool_name = _tool_name(expected_type, kind)
+    try:
+        with ctx.graph.lock:
+            payload = _locked_lineage(
+                ctx, node_id=node_id, node_ids=node_ids, combine=combine,
+                expected_type=expected_type, relation=relation, kind=kind,
+                answer_template=answer_template, plural_label=plural_label,
+                transitive=transitive, within=within,
+            )
+    except NodeNotFoundError as exc:
+        if node_id is not None and _is_plain_missing(exc):
+            explained = _explain_missing(ctx, tool_name, [node_id])
+            if node_id in explained:
+                message, next_call = explained[node_id]
+                raise GraphValidationError(message, next_call=next_call) from exc
+        raise
+    if node_ids is not None:
+        _explain_failed_items(ctx, tool_name, payload)
+    return payload
+
+
+def _tool_name(expected_type: NodeType, kind: Literal["ancestors", "descendants"]) -> str:
+    if expected_type == NodeType.FILE:
+        return "kg_importers" if kind == "ancestors" else "kg_imports"
+    return "kg_subclasses" if kind == "ancestors" else "kg_bases"
+
+
+def _locked_lineage(
+    ctx: ToolContext,
+    *,
+    node_id: str | None,
+    node_ids: list[str] | None,
+    combine: str,
+    expected_type: NodeType,
+    relation: str,
+    kind: Literal["ancestors", "descendants"],
+    answer_template: str,
+    plural_label: str,
+    transitive: bool,
+    within: str | None,
+) -> dict[str, Any]:
     scope = resolve_within(ctx, within)
     payload = _lineage_payload(
         ctx,
@@ -135,6 +187,135 @@ def _run_lineage_query(
     if scope is not None:
         payload["within"] = scope
     return payload
+
+
+# -- a function or constant given where a file or class is needed -------------------------------
+
+_KIND_LABELS = {
+    "function": "a function",
+    "async_function": "an async function",
+    "method": "a method",
+    "async_method": "an async method",
+    "class": "a class that is not a graph node",
+    "constant": "a module-level constant",
+    "attribute": "a class attribute",
+}
+MAX_LISTED_DEFINITIONS = 5
+
+
+def _is_plain_missing(exc: NodeNotFoundError) -> bool:
+    """A plain "does not exist" (not ambiguous, not a scope, not a non-Python file)."""
+    return (
+        type(exc) is NodeNotFoundError
+        and not exc.candidates
+        and exc.scope_boundary is None
+        and str(exc).endswith("does not exist.")
+    )
+
+
+def _symbol_target(raw: Any) -> tuple[str | None, str] | None:
+    """``(file or None, name)`` when ``raw`` looks like ``name``, ``Class.name`` or ``f.py:name``."""
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    file_part = None
+    if ":" in text:
+        left, right = text.rsplit(":", 1)
+        if not left.endswith(".py") or not right:
+            return None
+        file_part, text = normalize_file_id(left), right
+    return (file_part, text) if is_symbol_name(text) else None
+
+
+def _explain_missing(
+    ctx: ToolContext, tool_name: str, raw_ids: list[str]
+) -> dict[str, tuple[str, dict[str, Any] | None]]:
+    """For each id that names a function or constant: ``(message, next_call)``.
+
+    Runs after a "not found" error, without the graph lock, and never with ``--no-source-tools``.
+    All ids share one scan of the files.
+    """
+    targets = {raw: t for raw in raw_ids if (t := _symbol_target(raw)) is not None}
+    if not targets or not ctx.source_tools:
+        return {}
+    with ctx.graph.lock:
+        active = [
+            n.id for n in ctx.graph.list_nodes() if n.type == NodeType.FILE and not is_tombstone(n)
+        ]
+    reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
+    candidates, _unresolved = reader.candidate_files_counted(active, None)
+    found = reader.lookup_many(candidates, [name for _file, name in targets.values()])
+    explained: dict[str, tuple[str, dict[str, Any] | None]] = {}
+    for raw, (file_part, name) in targets.items():
+        entries = [e for e in found.get(name, []) if file_part is None or e.file == file_part]
+        if entries:
+            explained[raw] = _describe(ctx, tool_name, raw, entries)
+    return explained
+
+
+def _describe(
+    ctx: ToolContext, tool_name: str, raw: str, entries: list[SymbolEntry]
+) -> tuple[str, dict[str, Any] | None]:
+    file_tool = tool_name in ("kg_importers", "kg_imports")
+    needs = "a file" if file_tool else "a class"
+    if len(entries) > 1:
+        shown = ", ".join(
+            f"{e.file}:{e.start_line} ({e.kind})" for e in entries[:MAX_LISTED_DEFINITIONS]
+        )
+        more = len(entries) - MAX_LISTED_DEFINITIONS
+        return (
+            f"'{raw}' is not a node: {tool_name} takes {needs}, and this name is defined "
+            f"{len(entries)} times in the source: {shown}"
+            f"{f' and {more} more' if more > 0 else ''}.",
+            None,
+        )
+    entry = entries[0]
+    name = entry.qualified_name.replace("<locals>.", "")
+    message = (
+        f"'{raw}' is {_KIND_LABELS.get(entry.kind, entry.kind)} defined at "
+        f"{entry.file}:{entry.start_line}, not a node: {tool_name} takes {needs}."
+    )
+    if not file_tool:
+        return message, None
+    with ctx.graph.lock:
+        file_node = ctx.graph._nodes.get(entry.file)
+        is_file = file_node is not None and file_node.type == NodeType.FILE
+    if not is_file:
+        return message, None
+    shows = (
+        f"which files import {entry.file}, not who uses '{name}'"
+        if tool_name == "kg_importers"
+        else f"which files {entry.file} imports, not what '{name}' uses"
+    )
+    return (
+        f"{message} The next call shows {shows}: it answers for the whole file.",
+        {"tool": tool_name, "args": {"node_id": entry.file}},
+    )
+
+
+def _explain_failed_items(ctx: ToolContext, tool_name: str, payload: dict[str, Any]) -> None:
+    """Replace "does not exist" in the failed items of a ``node_ids`` answer (one shared scan)."""
+    failed = [
+        item
+        for item in (*(payload.get("results") or ()), *(payload.get("errors") or ()))
+        if isinstance(item, dict)
+        and item.get("ok") is False
+        and item.get("error_type") == "NodeNotFoundError"
+        and not item.get("candidates")
+        and "scope_boundary" not in item
+        and str(item.get("error", "")).endswith("does not exist.")
+        and isinstance(item.get("node_id"), str)
+    ]
+    if not failed:
+        return
+    explained = _explain_missing(ctx, tool_name, [item["node_id"] for item in failed])
+    for item in failed:
+        if item["node_id"] in explained:
+            message, next_call = explained[item["node_id"]]
+            item["error_type"] = "GraphValidationError"
+            item["error"] = message
+            if next_call is not None:
+                item["next_call"] = next_call
 
 
 def _add_counts(ctx: ToolContext, item: dict[str, Any], scope: str | None) -> None:
@@ -211,16 +392,9 @@ def _lineage_payload(
             payload["via_cycle_fallback"] = via_fb
         if resolved_from is not None:
             payload["resolved_from"] = resolved_from
-        if lineage["total_unscoped"] == 0:
-            opp_dir: Literal["in", "out"] = "out" if kind == "ancestors" else "in"
-            if ctx.graph._adjacency(relation, opp_dir, True).get(resolved_id):
-                opp_tool = {
-                    ("depends_on", "out"): "kg_imports",
-                    ("depends_on", "in"): "kg_importers",
-                    ("inherits_from", "out"): "kg_bases",
-                    ("inherits_from", "in"): "kg_subclasses",
-                }[(relation, opp_dir)]
-                payload["next_call"] = {"tool": opp_tool, "args": {"node_id": resolved_id}}
+        # NF-05: a finished answer, even an empty one, offers no next_call. The opposite
+        # question (kg_imports for an empty kg_importers) is a different question, and the
+        # instructions say next_call means "there is more".
         return payload
 
     assert node_ids is not None
@@ -327,7 +501,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)  # _run_lineage_query takes the lock itself
     def kg_importers(
         node_id: NodeIdParam | None = None,
         transitive: bool = False,
@@ -352,7 +526,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)
     def kg_imports(
         node_id: NodeIdParam | None = None,
         transitive: bool = False,
@@ -377,7 +551,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)
     def kg_subclasses(
         node_id: NodeIdParam | None = None,
         transitive: bool = False,
@@ -402,7 +576,7 @@ def register_lineage_tools(mcp: MCPServer, ctx: ToolContext) -> None:
 
     @mcp.tool()
     @instrument_tool(ctx)
-    @guarded_tool(ctx)
+    @guarded_tool(ctx, hold_lock=False)
     def kg_bases(
         node_id: NodeIdParam | None = None,
         transitive: bool = False,

@@ -100,8 +100,6 @@ def test_s2_every_next_call_executes_as_written(tmp_path: Path) -> None:
         _call(mcp, "kg_imports", {"node_id": "pkg/b.py:Sub"})["next_call"],
         _call(mcp, "kg_subclasses", {"node_id": "pkg/a.py"})["next_call"],
         _call(mcp, "kg_bases", {"node_id": "pkg/b.py"})["next_call"],
-        # Empty direction with opposite edges
-        _call(mcp, "kg_subclasses", {"node_id": "pkg/b.py:Sub"})["next_call"],
         # Symbol multiple matches
         _call(mcp, "kg_read_symbol", {"symbol": "run"})["next_call"],
         # Symbol not found exact -> substring or suggestion
