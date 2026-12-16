@@ -75,7 +75,7 @@ def test_a_definition_is_named_with_a_call_that_reads_exactly_it(
     result = call(mcp, "kg_get_node", {"node_id": raw})
     assert result["ok"] is False and result["error_type"] == "GraphValidationError"
     assert f"'{raw}' is {label} defined at {where}, not a node" in result["error"]
-    assert "kg_get_node takes a file or a class that is a graph node" in result["error"]
+    assert "kg_get_node takes a graph node" in result["error"]
     answer = read_back(mcp, result)
     assert answer["qualified_name"] == qualified
     assert f"{answer['file']}:{answer['start_line']}" == where

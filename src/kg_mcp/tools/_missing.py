@@ -87,7 +87,7 @@ def describe(
     file_tool = tool_name in ("kg_importers", "kg_imports")
     needs = "a file" if file_tool else "a class"
     if tool_name == "kg_get_node":
-        needs = "a file or a class that is a graph node"
+        needs = "a graph node"
     if len(entries) > 1:
         shown = ", ".join(
             f"{e.file}:{e.start_line} ({e.kind})" for e in entries[:MAX_LISTED_DEFINITIONS]
