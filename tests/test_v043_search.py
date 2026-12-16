@@ -197,14 +197,37 @@ def test_searches_that_are_not_name_lookups_read_no_source(
 # -- similar names and "nothing found" -------------------------------------------------------
 
 
-def test_similar_names_appear_only_when_no_node_and_no_exact_symbol_matches(mcp: Any) -> None:
-    result = call(mcp, "kg_search_nodes", {"query": "gadg"})  # matches the class node: nothing added
-    assert result["total_matches"] >= 1
-    assert not {"similar_symbols", "note", "symbols"} & set(result)
+def test_similar_names_appear_unless_the_name_or_a_wanted_node_is_found(mcp: Any) -> None:
+    result = call(mcp, "kg_search_nodes", {"query": "gadg"})  # the class merely contains it
+    assert [m["id"] for m in result["matches"]] == ["pkg/core.py:Gadget"]
+    similar = result["similar_symbols"]["names"]
+    assert "pkg/core.py:build_gadget" in similar
+    assert "pkg/core.py:Gadget" not in similar  # already in matches
+    assert "note" not in result and result["complete"] is True
+
+    # the model asked for a class and got one, or the name itself is there: nothing to add
+    for args in ({"query": "gadg", "node_type": "class"}, {"query": "Gadget"}):
+        result = call(mcp, "kg_search_nodes", args)
+        assert result["total_matches"] == 1
+        assert not {"similar_symbols", "note", "symbols"} & set(result)
 
     result = call(mcp, "kg_search_nodes", {"query": "build"})  # no node, no exact symbol
     assert result["total_matches"] == 0 and "note" not in result
     assert result["similar_symbols"] == {"total": 1, "names": ["pkg/core.py:build_gadget"]}
+
+
+def test_an_exact_class_beyond_the_first_page_is_still_mentioned(tmp_path: Path) -> None:
+    files = {f"a{i}.py": f"class MyWidget{i}:\n    pass\n" for i in range(4)}
+    files["z.py"] = "class Widget:\n    pass\n"
+    built, _ = build(tmp_path, files)
+    for node_type in ({}, {"node_type": "class"}):
+        page = call(built, "kg_search_nodes", {"query": "Widget", "limit": 2, **node_type})
+        assert page["has_more"] is True
+        assert "z.py:Widget" not in [m["id"] for m in page["matches"]]
+        assert [(s["name"], s["kind"], s["file"]) for s in page["symbols"]] == [("Widget", "class", "z.py")]
+        full = call(built, "kg_search_nodes", {"query": "Widget", **node_type})
+        assert "z.py:Widget" in [m["id"] for m in full["matches"]]
+        assert "symbols" not in full  # not repeated
 
 
 def test_similar_names_are_distinct_and_limited_to_five(tmp_path: Path) -> None:

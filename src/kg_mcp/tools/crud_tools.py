@@ -16,6 +16,7 @@ from kg_mcp.limits import (
 from kg_mcp.engine import is_tombstone
 from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_filename
 from kg_mcp.symbol_reader import (
+    SymbolEntry,
     SymbolReader,
     answer_symbols,
     is_nested,
@@ -417,10 +418,19 @@ def search_nodes(
             ctx, results, name, active, scope, case_sensitive=case_sensitive,
             dedupe_classes=node_type in (None, "class"),
             files_checked=node_type in (None, "file"),
+            any_type=node_type is None,
             # "settings.cfg" parses as a dotted name, but it is a file name: no "no such name" note
             file_name=is_non_python_filename(name),
         )
     return {"ok": True, **results}
+
+
+def _not_listed(entries: list[SymbolEntry], matches: list[dict[str, Any]]) -> list[SymbolEntry]:
+    """The entries that are not classes already shown in ``matches``."""
+    listed = {item["id"] for item in matches}
+    return [
+        e for e in entries if not (e.kind == "class" and f"{e.file}:{e.qualified_name}" in listed)
+    ]
 
 
 def _add_symbols(
@@ -433,12 +443,14 @@ def _add_symbols(
     case_sensitive: bool,
     dedupe_classes: bool,
     files_checked: bool,
+    any_type: bool,
     file_name: bool,
 ) -> None:
     """Add what the source holds under ``name``: ``symbols``, else ``similar_symbols`` or a note.
 
-    Runs without the graph lock. Similar names and the note appear only when no graph node
-    matches either, so an answer with nodes grows only by symbols that exist.
+    Runs without the graph lock. The note appears only when no graph node matches either. Similar
+    names appear then too, and with ``any_type`` also next to nodes that merely contain the name:
+    those nodes must not look like everything there is.
     """
     file_scope = scope.split(":", 1)[0] if scope else None
     reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
@@ -449,13 +461,8 @@ def _add_symbols(
     exact = symbol_matcher(name, "exact", case_sensitive=case_sensitive)
     entries = [e for e in scan.matches if exact(e)]
     named = bool(entries)
-    if dedupe_classes:  # a class that is a graph node is already in ``matches``
-        with ctx.graph.lock:
-            nodes = ctx.graph._nodes
-            entries = [
-                e for e in entries
-                if not (e.kind == "class" and f"{e.file}:{e.qualified_name}" in nodes)
-            ]
+    if dedupe_classes:  # only classes on this page: one on a later page would go unmentioned
+        entries = _not_listed(entries, results["matches"])
     if entries:
         # As in kg_read_symbol, definitions inside functions are a fallback: with any other match
         # only their number is given, so both tools report the same total for a name.
@@ -463,16 +470,14 @@ def _add_symbols(
         hidden = len(entries) - len(outside) if outside else 0
         results.update(answer_symbols(outside or entries, file_scope, hidden))
         return
-    if (
-        named
-        or file_name
-        or results["total_matches"]
-        or results.get("description_only_matches")
-    ):
+    if named or file_name:
         return
+    nodes_found = bool(results["total_matches"])
     if scan.matches:  # no exact name, so every substring match is a similar one
-        results["similar_symbols"] = similar_names(scan.matches)
-    else:
+        if any_type or not nodes_found:
+            if similar := _not_listed(scan.matches, results["matches"]):
+                results["similar_symbols"] = similar_names(similar)
+    elif not nodes_found and not results.get("description_only_matches"):
         searched = max(0, len(candidates) - scan.files_not_read)
         results["note"] = not_found_note(
             searched, scan.files_not_read + unresolved, files_checked=files_checked,
