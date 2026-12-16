@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T08:04:16.489088+00:00",
+  "saved_at": "2026-12-16T08:08:42.885838+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -159,6 +159,14 @@
       "id": "src/kg_mcp/_engine_export.py",
       "type": "file",
       "description": "Ranked, size-capped Markdown export of the subgraph around a seed node, for LLM context (read-only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/_engine_search.py",
+      "type": "file",
+      "description": "Search, degree ranking and per-package summaries of the graph (read-only).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1202,6 +1210,30 @@
       }
     },
     {
+      "source": "src/kg_mcp/_engine_search.py",
+      "target": "src/kg_mcp/_engine_text.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_search.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_search.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/_engine_text.py",
       "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
@@ -1252,6 +1284,14 @@
     {
       "source": "src/kg_mcp/engine.py",
       "target": "src/kg_mcp/_engine_export.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "src/kg_mcp/_engine_search.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3467,6 +3507,14 @@
     },
     {
       "source": "src/kg_mcp/_engine_export.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_search.py",
       "target": "kg_mcp",
       "relation": "part_of",
       "metadata": {
