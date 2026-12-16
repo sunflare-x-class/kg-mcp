@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-15T11:04:34.691670+00:00",
+  "saved_at": "2026-12-16T07:46:00.054638+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -751,6 +751,14 @@
       "id": "tests/test_engine.py",
       "type": "file",
       "description": "Unit tests for cycle prevention, batch upserts, normalization, and queries",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_engine_layout.py",
+      "type": "file",
+      "description": "Structure rules of the engine split that behaviour tests cannot see.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1940,6 +1948,22 @@
     {
       "source": "tests/test_engine.py",
       "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_engine_layout.py",
+      "target": "src/kg_mcp/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_engine_layout.py",
+      "target": "src/kg_mcp/engine.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3963,6 +3987,14 @@
     },
     {
       "source": "tests/test_engine.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_engine_layout.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
