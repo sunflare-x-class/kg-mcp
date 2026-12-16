@@ -12,8 +12,6 @@ from kg_mcp.engine import LayeredKnowledgeGraph
 
 SRC = Path(kg_mcp.__file__).parent
 HELPERS = sorted(SRC.glob("_engine_*.py"))
-#: Public methods that never took the lock (before the split too). Do not add to this set.
-UNLOCKED = {"get_node_details", "get_node_summary"}
 
 
 def _runtime_imports(tree: ast.AST) -> set[str]:
@@ -35,7 +33,7 @@ def _runtime_imports(tree: ast.AST) -> set[str]:
 
 def test_every_public_method_holds_the_lock() -> None:
     public = {n: f for n, f in vars(LayeredKnowledgeGraph).items() if inspect.isfunction(f) and n[0] != "_"}
-    assert {name for name, f in public.items() if not hasattr(f, "__wrapped__")} == UNLOCKED
+    assert {name for name, f in public.items() if not hasattr(f, "__wrapped__")} == set()
 
 
 @pytest.mark.parametrize("path", HELPERS, ids=lambda p: p.name)

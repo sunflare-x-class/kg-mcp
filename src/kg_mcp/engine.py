@@ -17,9 +17,6 @@ from kg_mcp import (
     _engine_text,
     _engine_traversal,
 )
-# DESC_PREVIEW_CHARS has no user left in this module after the split. The import stays so that engine.py
-# keeps its dependency edge on limits.py in the self-graph; dropping it is a separate decision.
-from kg_mcp.limits import DESC_PREVIEW_CHARS
 from kg_mcp.models import (
     CONTROL_CHAR_RE,
     # MANAGED_BY_*, STATUS_*, is_ast_managed and is_tombstone are re-exported: callers import them from here.
@@ -70,7 +67,6 @@ class NodeSnapshot:
 
 
 CYCLE_FALLBACK_REASON = "cycle_fallback"
-_EMPTY: frozenset[str] = frozenset()
 
 
 class LayeredKnowledgeGraph:
@@ -385,6 +381,7 @@ class LayeredKnowledgeGraph:
             degree_summary["cycle_fallback_by_original_relation"] = fallback_counts
         return degree_summary
 
+    @_synchronized
     def get_node_summary(self, node_id: str) -> dict[str, Any]:
         """Return compact node summary (type, parent_id, degree counts; no edge lists)."""
         node = self.get_node(node_id)
@@ -397,6 +394,7 @@ class LayeredKnowledgeGraph:
             "degree_summary": self._build_degree_summary(node.id, active_rel_names),
         }
 
+    @_synchronized
     def get_node_details(
         self,
         node_id: str,
@@ -601,20 +599,6 @@ class LayeredKnowledgeGraph:
     def package_rollup(self, ids: Iterable[str], within: str | None = None) -> dict[str, int]:
         """Counts per package: one level below ``within``, else two levels from the repo root."""
         return self._counts_by_package(ids, 1 if within else 2, within or "")
-
-    def _count_out_of_scope_edges(
-        self, node_id: str, degree_rels: list[str], fallback_rels: Sequence[str], prefix: str
-    ) -> int:
-        """Count counted edges (both directions, fallback included) whose neighbor is outside prefix."""
-        count = 0
-        for rel in degree_rels:
-            for adj in (self._incoming.get(rel, {}), self._outgoing.get(rel, {})):
-                count += sum(1 for nbr in adj.get(node_id, ()) if not nbr.startswith(prefix))
-        for rel in fallback_rels:
-            for direction in ("in", "out"):
-                adj = self._fallback_adjacency(rel, direction)  # type: ignore[arg-type]
-                count += sum(1 for nbr in adj.get(node_id, ()) if not nbr.startswith(prefix))
-        return count
 
     search_nodes = _synchronized(_engine_search.search_nodes)
 
@@ -1424,33 +1408,6 @@ class LayeredKnowledgeGraph:
     trace_requirement_coverage = _synchronized(_engine_impact.trace_requirement_coverage)
 
     analyze_blast_radius = _synchronized(_engine_impact.analyze_blast_radius)
-
-    def _directed_neighbors(
-        self,
-        node_id: str,
-        selected_relations: list[str],
-        direction: Literal["both", "outgoing", "incoming"],
-    ) -> set[str]:
-        """Return direct neighbors of node_id across selected_relations respecting direction."""
-        neighbors: set[str] = set()
-        for rel in selected_relations:
-            if direction in ("both", "outgoing"):
-                neighbors.update(self._outgoing.get(rel, {}).get(node_id, ()))
-            if direction in ("both", "incoming"):
-                neighbors.update(self._incoming.get(rel, {}).get(node_id, ()))
-        return neighbors
-
-    def _active_layer_degree(
-        self,
-        node_id: str,
-        selected_relations: list[str],
-    ) -> int:
-        """Return total incoming + outgoing edge count for node_id across active relations."""
-        degree = 0
-        for rel in selected_relations:
-            degree += len(self._outgoing.get(rel, {}).get(node_id, ()))
-            degree += len(self._incoming.get(rel, {}).get(node_id, ()))
-        return degree
 
     export_llm_context = _synchronized(_engine_export.export_llm_context)
 
