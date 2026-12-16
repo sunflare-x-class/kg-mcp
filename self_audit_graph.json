@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T08:13:22.983351+00:00",
+  "saved_at": "2026-12-16T09:01:06.000722+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -159,6 +159,14 @@
       "id": "src/kg_mcp/_engine_export.py",
       "type": "file",
       "description": "Ranked, size-capped Markdown export of the subgraph around a seed node, for LLM context (read-only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/_engine_impact.py",
+      "type": "file",
+      "description": "Reports built over the graph: requirement coverage tracing and blast-radius analysis (read-only).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1218,6 +1226,30 @@
       }
     },
     {
+      "source": "src/kg_mcp/_engine_impact.py",
+      "target": "src/kg_mcp/_engine_text.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_impact.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_impact.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/_engine_search.py",
       "target": "src/kg_mcp/_engine_text.py",
       "relation": "depends_on",
@@ -1316,6 +1348,14 @@
     {
       "source": "src/kg_mcp/engine.py",
       "target": "src/kg_mcp/_engine_export.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/engine.py",
+      "target": "src/kg_mcp/_engine_impact.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3547,6 +3587,14 @@
     },
     {
       "source": "src/kg_mcp/_engine_export.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_impact.py",
       "target": "kg_mcp",
       "relation": "part_of",
       "metadata": {
