@@ -41,6 +41,7 @@ _LINE_SPLIT_RE = re.compile(r"\r\n|\r|\n")
 
 _Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 
+Group = Literal["entries", "attrs", "nested"]
 SymbolKind = Literal[
     "function", "async_function", "method", "async_method", "class", "constant", "attribute"
 ]
@@ -372,6 +373,18 @@ class ScanResult:
     files_parsed: int = 0
     files_unparsable: int = 0
     files_too_large: int = 0
+    #: Files whose size or bytes could not be read (they may have vanished or be locked).
+    files_unreadable: int = 0
+
+    def ordered(self, symbol: str) -> ScanResult:
+        """Sort ``matches`` by ``order_key`` and return self."""
+        self.matches.sort(key=lambda e: order_key(e, symbol))
+        return self
+
+    @property
+    def files_not_read(self) -> int:
+        """Files that were looked at but could not be searched, for whatever reason."""
+        return self.files_unparsable + self.files_too_large + self.files_unreadable
 
 
 def _prefilter_regex(name: str) -> re.Pattern[bytes]:
@@ -436,8 +449,14 @@ def _read_quietly(path: Path) -> bytes:
         return b""
 
 
-def symbol_matcher(symbol: str, match: str) -> Callable[[SymbolEntry], bool]:
-    """Return the predicate for ``match='exact'`` or ``'substring'``."""
+def symbol_matcher(
+    symbol: str, match: str, *, case_sensitive: bool = True
+) -> Callable[[SymbolEntry], bool]:
+    """Return the predicate for ``match='exact'`` or ``'substring'``.
+
+    A substring match always ignores case; an exact match does so only with
+    ``case_sensitive=False``.
+    """
     symbol = symbol.replace(_LOCALS, "")
 
     def qualified(entry: SymbolEntry) -> str:
@@ -446,10 +465,77 @@ def symbol_matcher(symbol: str, match: str) -> Callable[[SymbolEntry], bool]:
     if match == "substring":
         needle = symbol.lower()
         return lambda e: needle in qualified(e).lower()
+    if not case_sensitive:
+        folded = symbol.lower()
+        if "." in symbol:
+            tail = "." + folded
+            return lambda e: qualified(e).lower() == folded or qualified(e).lower().endswith(tail)
+        return lambda e: e.name.lower() == folded
     if "." in symbol:
         suffix = "." + symbol
         return lambda e: qualified(e) == symbol or qualified(e).endswith(suffix)
     return lambda e: e.name == symbol
+
+
+#: Folders and files that mark test code, and the first folders that mark docs or examples.
+_TEST_FOLDERS = frozenset({"test", "tests", "t"})
+_DOC_PREFIXES = ("doc", "example", "sample", "bench")
+PACKAGE_CODE, TEST_CODE, DOC_CODE = 0, 1, 2
+
+
+def code_area(rel: str) -> int:
+    """0 package code, 1 tests, 2 docs/examples; a path that is both counts as the later one.
+
+    Tests: a folder named ``test``, ``tests`` or ``t`` anywhere in the path, or a file
+    ``test_*.py``, ``*_test.py`` or ``conftest.py``. Docs: only the first folder is looked at.
+    """
+    parts = rel.lower().split("/")
+    if len(parts) > 1 and parts[0].startswith(_DOC_PREFIXES):
+        return DOC_CODE
+    filename = parts[-1]
+    if (
+        any(part in _TEST_FOLDERS for part in parts[:-1])
+        or (filename.startswith("test_") and filename.endswith(".py"))
+        or filename.endswith("_test.py")
+        or filename == "conftest.py"
+    ):
+        return TEST_CODE
+    return PACKAGE_CODE
+
+
+def is_nested(entry: SymbolEntry) -> bool:
+    """Whether the entry is defined inside a function (named like ``make.<locals>.Local``)."""
+    return _LOCALS in entry.qualified_name
+
+
+def _name_closeness(entry: SymbolEntry, symbol: str) -> int:
+    """0 same spelling, 1 same letters in other case, 2 contains it, 3 contains it in other case."""
+    plain = symbol.replace(_LOCALS, "")
+    qualified = entry.qualified_name.replace(_LOCALS, "")
+    if qualified == plain or entry.name == plain or qualified.endswith("." + plain):
+        return 0
+    low = plain.lower()
+    if qualified.lower() == low or entry.name.lower() == low or qualified.lower().endswith("." + low):
+        return 1
+    return 2 if plain in qualified else 3
+
+
+def order_key(entry: SymbolEntry, symbol: str) -> tuple[int, int, int, str, int, str]:
+    """The fixed order of lookup matches.
+
+    1. same upper and lower case first; 2. package code, then tests, then docs and examples;
+    3. module level, then class members, then definitions inside functions;
+    4. file and line, so the order never changes between calls.
+    """
+    level = 2 if is_nested(entry) else (1 if "." in entry.qualified_name else 0)
+    return (
+        _name_closeness(entry, symbol),
+        code_area(entry.file),
+        level,
+        entry.file,
+        entry.start_line,
+        entry.qualified_name,
+    )
 
 
 class SymbolReader:
@@ -466,21 +552,32 @@ class SymbolReader:
     ) -> list[tuple[str, Path]]:
         """Graph ``.py`` file nodes resolvable under the workspace; if none resolves at all, a
         directory walk (DEFAULT_EXCLUDE_DIRS). ``id_prefix`` filters either source."""
+        return self.candidate_files_counted(graph_file_ids, id_prefix)[0]
+
+    def candidate_files_counted(
+        self, graph_file_ids: Sequence[str], id_prefix: str | None
+    ) -> tuple[list[tuple[str, Path]], int]:
+        """``candidate_files`` plus how many graph file nodes (under ``id_prefix``) could not be
+        resolved under the workspace, so an answer can say that it did not look at them."""
         resolved: list[tuple[str, Path]] = []
+        unresolved = 0
         for fid in sorted(set(graph_file_ids)):
             if not fid.endswith(".py"):
                 continue
             path = self._resolve_quietly(fid)
             if path is not None:
                 resolved.append((fid, path))
+            elif not id_prefix or fid.startswith(id_prefix):
+                unresolved += 1
         if not resolved:
+            unresolved = 0
             from kg_mcp.ast_sync import DEFAULT_EXCLUDE_DIRS, _discover_python_files
 
             walked = _discover_python_files(self.workspace_root, set(DEFAULT_EXCLUDE_DIRS))
             resolved = [(rel, path) for path, rel in walked if self._inside(path)]
         if id_prefix:
             resolved = [(rel, path) for rel, path in resolved if rel.startswith(id_prefix)]
-        return resolved
+        return resolved, unresolved
 
     def _inside(self, path: Path) -> bool:
         try:
@@ -503,15 +600,16 @@ class SymbolReader:
         *,
         prefilter_name: str | None = None,
         substring_prefilter: str | None = None,
-        group: Literal["entries", "attrs", "nested"] = "entries",
+        group: Group | Sequence[Group] = "entries",
     ) -> ScanResult:
-        """Find matching entries of one ``ModuleIndex`` group.
+        """Find matching entries of one ``ModuleIndex`` group (or of several, in one pass).
 
         With ``prefilter_name`` only files containing a def/class of that name are parsed; with
         ``substring_prefilter`` only files whose text may hold a name containing it. Cached
         indexes are used directly, and counts never depend on the cache state.
         """
         result = ScanResult()
+        groups = (group,) if isinstance(group, str) else tuple(group)
         may_match: Callable[[bytes], bool] | None = None
         if prefilter_name:
             may_match = _definition_filter(prefilter_name)
@@ -522,6 +620,7 @@ class SymbolReader:
             try:
                 st = path.stat()
             except OSError:
+                result.files_unreadable += 1
                 continue
             if st.st_size > MAX_SOURCE_FILE_BYTES:
                 result.files_too_large += 1
@@ -532,6 +631,7 @@ class SymbolReader:
                 try:
                     data = path.read_bytes()
                 except OSError:
+                    result.files_unreadable += 1
                     continue
                 if may_match is not None and not may_match(data):
                     continue
@@ -544,12 +644,40 @@ class SymbolReader:
                     continue
                 result.files_unparsable += 1
                 continue
-            result.matches.extend(e for e in getattr(index, group) if predicate(e))
+            for name in groups:
+                result.matches.extend(e for e in getattr(index, name) if predicate(e))
         result.matches.sort(key=lambda e: (e.file, e.start_line, e.qualified_name))
         return result
 
-    def all_entries(self, candidates: Sequence[tuple[str, Path]]) -> list[SymbolEntry]:
-        return self.scan(candidates, lambda _e: True).matches
+    def lookup(
+        self,
+        candidates: Sequence[tuple[str, Path]],
+        symbol: str,
+        match: str = "exact",
+        *,
+        case_sensitive: bool = True,
+        prefilter: bool = True,
+    ) -> ScanResult:
+        """Every match of ``symbol``, whatever it is, in the order of ``order_key``.
+
+        Definitions, module constants, class attributes and definitions inside functions are
+        collected in one pass, so ``kg_read_symbol`` and ``kg_search_nodes`` cannot disagree.
+        The byte pre-filter may let extra files through but never rejects one with a match;
+        ``prefilter=False`` parses every file (used to check that).
+        """
+        return self.scan(
+            candidates,
+            symbol_matcher(symbol, match, case_sensitive=case_sensitive),
+            substring_prefilter=symbol if prefilter else None,
+            group=("entries", "attrs", "nested"),
+        ).ordered(symbol)
+
+    def all_entries(
+        self, candidates: Sequence[tuple[str, Path]], *, with_attrs: bool = False
+    ) -> list[SymbolEntry]:
+        """Every definition (and, with ``with_attrs``, every constant and class attribute)."""
+        groups: tuple[Group, ...] = ("entries", "attrs") if with_attrs else ("entries",)
+        return self.scan(candidates, lambda _e: True, group=groups).matches
 
     # -- re-exports -------------------------------------------------------------------------
 
@@ -634,10 +762,13 @@ __all__ = [
     "SymbolEntry",
     "SymbolIndexCache",
     "SymbolReader",
+    "code_area",
     "decode_source",
     "index_module",
     "index_source",
+    "is_nested",
     "normalize_file_id",
+    "order_key",
     "render_lines",
     "resolve_line_range",
     "split_lines",

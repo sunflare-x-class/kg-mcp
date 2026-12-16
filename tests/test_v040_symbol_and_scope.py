@@ -78,11 +78,17 @@ def test_constants_and_attributes(tmp_path: Path) -> None:
     assert _read(mcp, symbol="LOCAL")["found"] is False  # function locals are not indexed
 
 
-def test_functions_win_and_outlines_stay_unchanged(tmp_path: Path) -> None:
+def test_definition_and_attribute_are_both_listed_and_outlines_stay_unchanged(
+    tmp_path: Path,
+) -> None:
+    # v0.4.3: a function no longer hides a class attribute of the same name (it used to win).
     mcp = _repo(tmp_path, {"pkg/env.py": ATTRS})
     for args in ({}, {"file_path": "pkg/env.py"}):
         hit = _read(mcp, symbol="shared", **args)
-        assert hit["total_matches"] == 1 and hit["kind"] == "function"
+        assert hit["total_matches"] == 2
+        assert [(m["qualified_name"], m["kind"]) for m in hit["matches"]] == [
+            ("shared", "function"), ("Other.shared", "attribute"),
+        ]
     outline = _read(mcp, file_path="pkg/env.py")
     assert [s["qualified_name"] for s in outline["symbols"]] == [
         "Env", "Env.limit", "shared", "Other",

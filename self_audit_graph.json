@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T10:24:36.527508+00:00",
+  "saved_at": "2026-12-16T11:06:11.386066+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -1087,6 +1087,14 @@
       "id": "tests/test_v042_empty_answers.py",
       "type": "file",
       "description": "v0.4.2: an empty answer says where to look, and \"everything\" patterns are not names.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v043_lookup.py",
+      "type": "file",
+      "description": "v0.4.3-a: one name lookup for kg_read_symbol and kg_search_nodes (synthetic names only).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -3034,6 +3042,22 @@
       }
     },
     {
+      "source": "tests/test_v043_lookup.py",
+      "target": "src/kg_mcp/symbol_reader.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_lookup.py",
+      "target": "tests/_v040_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -4499,6 +4523,14 @@
     },
     {
       "source": "tests/test_v042_empty_answers.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v043_lookup.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

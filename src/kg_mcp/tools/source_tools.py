@@ -14,7 +14,9 @@ from kg_mcp.symbol_reader import (
     SOURCE_NOTICE,
     SymbolEntry,
     SymbolReader,
+    is_nested,
     normalize_file_id,
+    order_key,
     render_lines,
     resolve_line_range,
     suggest_names,
@@ -203,10 +205,13 @@ def read_symbol(
                     f"'{fid}' cannot be parsed ({index.error}); read it with start_line/end_line."
                 )
             predicate = symbol_matcher(symbol, match)
-            matches = [e for e in index.entries if predicate(e)] or [
+            matches = [e for e in index.entries if predicate(e)] + [
                 e for e in index.attrs if e.qualified_name == symbol
             ]
-            if not matches:
+            if matches:  # a constant must not hide behind a definition of the same name
+                matches += [e for e in index.attrs if predicate(e) and e not in matches]
+                matches.sort(key=lambda e: order_key(e, symbol))
+            else:
                 resolution = reader.resolve_reexport(fid, symbol)
                 matches = [e for e in index.attrs if predicate(e)]
                 if not matches and not (
@@ -223,9 +228,11 @@ def read_symbol(
                         ctx, reader, symbol, match, resolution, base, include_line_numbers,
                         max_matches,
                     )
+            hidden = sum(predicate(e) for e in index.nested) if matches else 0
             return _symbol_result(
                 ctx, reader, symbol, match, matches, lines, base, include_line_numbers,
-                max_matches, scope_entries=list(index.entries),
+                max_matches, scope_entries=[*index.entries, *index.attrs],
+                extra={"also_inside_functions": hidden} if hidden else None,
             )
         if start_line is None and end_line is None:
             if index.error is not None:
@@ -260,24 +267,23 @@ def read_symbol(
     candidates = reader.candidate_files(active, norm_prefix)
     if norm_prefix is not None and not candidates:
         raise ctx.graph.scope_error(norm_prefix)
-    predicate = symbol_matcher(symbol, match)
-    if match == "exact":
-        scan = reader.scan(candidates, predicate, prefilter_name=symbol.rsplit(".", 1)[-1])
-    else:
-        scan = reader.scan(candidates, predicate, substring_prefilter=symbol)
-    if not scan.matches:  # no function/class: module constants and class attributes
-        scan = reader.scan(candidates, predicate, substring_prefilter=symbol, group="attrs")
+    scan = reader.lookup(candidates, symbol, match)
+    # Definitions, constants and class attributes are listed together; definitions inside
+    # functions are a fallback, and only their number is given when anything else matches.
+    found = [e for e in scan.matches if not is_nested(e)]
+    inside = [e for e in scan.matches if is_nested(e)]
     extra = None
-    if not scan.matches:
-        scan = reader.scan(candidates, predicate, substring_prefilter=symbol, group="nested")
-        extra = {"note": NESTED_NOTE} if scan.matches else None
+    if found and inside:
+        extra = {"also_inside_functions": len(inside)}
+    elif inside and not found:
+        found, extra = inside, {"note": NESTED_NOTE}
     base = {"ok": True}
     if scan.files_unparsable:
         base["files_unparsable"] = scan.files_unparsable
     if scan.files_too_large:
         base["files_too_large"] = scan.files_too_large
     return _symbol_result(
-        ctx, reader, symbol, match, scan.matches, None, base, include_line_numbers, max_matches,
+        ctx, reader, symbol, match, found, None, base, include_line_numbers, max_matches,
         candidates=candidates, extra=extra,
     )
 
@@ -368,7 +374,11 @@ def _symbol_result(
     extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if not matches:
-        pool = scope_entries if scope_entries is not None else reader.all_entries(candidates or [])
+        pool = (
+            scope_entries
+            if scope_entries is not None
+            else reader.all_entries(candidates or [], with_attrs=True)
+        )
         suggestions = suggest_names(symbol, pool)
         payload = {**base, "mode": "symbol", "found": False, "symbol": symbol, "total_matches": 0}
         if suggestions:
@@ -398,12 +408,24 @@ def _symbol_result(
             e for e in matches
             if (e.file, e.qualified_name) == (matches[0].file, matches[0].qualified_name)
         ]
+        # The call must lead to this entry alone, or the model would get the same list again:
+        # a name shared inside the file (a function and a method, a definition and a constant)
+        # would be listed again by symbol + file_path.
+        same_name = symbol_matcher(matches[0].qualified_name, "exact")
+        crowded = [e for e in matches if e.file == matches[0].file and same_name(e)]
         if len(twins) > 1:  # defined repeatedly in one file (@overload, if/else): last one wins
             start = twins[-1].start_line
             next_args = {
                 "file_path": first["file"],
                 "start_line": start,
                 "end_line": min(twins[-1].end_line, start + MAX_READ_LINES - 1),
+            }
+        elif len(crowded) > 1 and not is_nested(matches[0]):
+            start = matches[0].start_line
+            next_args = {
+                "file_path": first["file"],
+                "start_line": start,
+                "end_line": min(matches[0].end_line, start + MAX_READ_LINES - 1),
             }
         return {
             **base,
