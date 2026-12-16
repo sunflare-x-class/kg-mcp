@@ -346,3 +346,31 @@ def test_an_answer_with_symbols_is_not_empty_for_telemetry() -> None:
     # a file outline also has "symbols" and "count", and is counted once
     outline = {"ok": True, "count": 3, "symbols": [1, 2, 3]}
     assert extract_tool_metrics(outline, ok=True, summary={})["items_returned"] == 3
+
+
+def test_a_non_python_file_name_gets_no_not_found_note(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, {"m.py": "class Response:\n    def json(self):\n        pass\n"})
+    result = call(built, "kg_search_nodes", {"query": "settings.cfg"})
+    assert result["scope_boundary"] == "python_only"
+    assert not {"note", "symbols", "similar_symbols"} & set(result)
+    # a real name that looks like a file name is still found
+    method = call(built, "kg_search_nodes", {"query": "Response.json"})
+    assert [(s["name"], s["kind"]) for s in method["symbols"]] == [("Response.json", "method")]
+
+
+def test_definitions_inside_functions_are_counted_not_listed_when_anything_else_matches(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "a.py": "TOKEN = 1\n\n\ndef make():\n    def TOKEN():\n        pass\n\n    return TOKEN\n",
+        "b.py": "def only():\n    def inner_only():\n        pass\n",
+    }
+    built, _ = build(tmp_path, files)
+    both = call(built, "kg_search_nodes", {"query": "TOKEN"})
+    assert both["symbols_total"] == 1 and both["also_inside_functions"] == 1
+    assert [s["kind"] for s in both["symbols"]] == ["constant"]
+    read = call(built, "kg_read_symbol", {"symbol": "TOKEN"})  # the same total in both tools
+    assert read["qualified_name"] == "TOKEN" and read["also_inside_functions"] == 1
+    nested_only = call(built, "kg_search_nodes", {"query": "inner_only"})
+    assert [s["name"] for s in nested_only["symbols"]] == ["only.<locals>.inner_only"]
+    assert "also_inside_functions" not in nested_only

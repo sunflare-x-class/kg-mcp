@@ -18,9 +18,11 @@ from kg_mcp.models import SCOPE_PYTHON_ONLY, KGError, NodeType, is_non_python_fi
 from kg_mcp.symbol_reader import (
     SymbolReader,
     answer_symbols,
+    is_nested,
     is_symbol_name,
     not_found_note,
     similar_names,
+    symbol_matcher,
 )
 from kg_mcp.tools import (
     ForgivingHasRelationParam,
@@ -414,6 +416,8 @@ def search_nodes(
         _add_symbols(
             ctx, results, name, active, scope, case_sensitive=case_sensitive,
             dedupe_classes=node_type in (None, "class"),
+            # "settings.cfg" parses as a dotted name, but it is a file name: no "no such name" note
+            file_name=is_non_python_filename(name),
         )
     return {"ok": True, **results}
 
@@ -427,6 +431,7 @@ def _add_symbols(
     *,
     case_sensitive: bool,
     dedupe_classes: bool,
+    file_name: bool,
 ) -> None:
     """Add what the source holds under ``name``: ``symbols``, else ``similar_symbols`` or a note.
 
@@ -436,8 +441,12 @@ def _add_symbols(
     file_scope = scope.split(":", 1)[0] if scope else None
     reader = SymbolReader(ctx.workspace_root, ctx.symbol_cache)
     candidates, unresolved = reader.candidate_files_counted(active_files, file_scope)
-    found = reader.lookup(candidates, name, "exact", case_sensitive=case_sensitive)
-    entries = found.matches
+    # One pass serves both questions: every exact match is also a substring match, and the two
+    # modes share one file pre-filter, so no file is read twice.
+    scan = reader.lookup(candidates, name, "substring")
+    exact = symbol_matcher(name, "exact", case_sensitive=case_sensitive)
+    entries = [e for e in scan.matches if exact(e)]
+    named = bool(entries)
     if dedupe_classes:  # a class that is a graph node is already in ``matches``
         with ctx.graph.lock:
             nodes = ctx.graph._nodes
@@ -446,13 +455,22 @@ def _add_symbols(
                 if not (e.kind == "class" and f"{e.file}:{e.qualified_name}" in nodes)
             ]
     if entries:
-        results.update(answer_symbols(entries, file_scope))
+        # As in kg_read_symbol, definitions inside functions are a fallback: with any other match
+        # only their number is given, so both tools report the same total for a name.
+        outside = [e for e in entries if not is_nested(e)]
+        results.update(answer_symbols(outside or entries, file_scope))
+        if outside and len(outside) < len(entries):
+            results["also_inside_functions"] = len(entries) - len(outside)
         return
-    if found.matches or results["total_matches"] or results.get("description_only_matches"):
+    if (
+        named
+        or file_name
+        or results["total_matches"]
+        or results.get("description_only_matches")
+    ):
         return
-    similar = reader.lookup(candidates, name, "substring", case_sensitive=case_sensitive)
-    if similar.matches:
-        results["similar_symbols"] = similar_names(similar.matches)
+    if scan.matches:  # no exact name, so every substring match is a similar one
+        results["similar_symbols"] = similar_names(scan.matches)
     else:
-        searched = max(0, len(candidates) - found.files_not_read)
-        results["note"] = not_found_note(searched, found.files_not_read + unresolved)
+        searched = max(0, len(candidates) - scan.files_not_read)
+        results["note"] = not_found_note(searched, scan.files_not_read + unresolved)
