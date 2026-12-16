@@ -254,3 +254,19 @@ class BatchValidationError(GraphValidationError):
         self.item_kind = item_kind
         self.item_index = item_index
         self.cause = cause
+
+
+MANAGED_BY_KEY = "managed_by"
+MANAGED_BY_AST = "ast_sync"
+STATUS_KEY = "status"
+STATUS_MISSING_ON_DISK = "missing_on_disk"
+
+
+def is_ast_managed(metadata: dict[str, Any]) -> bool:
+    """Return whether an entity's metadata marks it as created/owned by AST sync."""
+    return metadata.get(MANAGED_BY_KEY) == MANAGED_BY_AST
+
+
+def is_tombstone(node: Node) -> bool:
+    """Return whether node is an AST-managed tombstone (missing on disk, kept for manual edges)."""
+    return is_ast_managed(node.metadata) and node.metadata.get(STATUS_KEY) == STATUS_MISSING_ON_DISK

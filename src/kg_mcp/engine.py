@@ -7,17 +7,22 @@ import functools
 import heapq
 import json
 import math
-import re
 import threading
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
+from kg_mcp import _engine_text
 from kg_mcp.limits import DESC_PREVIEW_CHARS, EXPORT_DESC_CHARS
 from kg_mcp.models import (
     CONTROL_CHAR_RE,
+    # MANAGED_BY_*, STATUS_*, is_ast_managed and is_tombstone are re-exported: callers import them from here.
+    MANAGED_BY_AST,
+    MANAGED_BY_KEY,
     SCOPE_PYTHON_ONLY,
+    STATUS_KEY,
+    STATUS_MISSING_ON_DISK,
     BatchValidationError,
     CycleDetectedError,
     Edge,
@@ -31,7 +36,9 @@ from kg_mcp.models import (
     ResponseTooLargeError,
     ScopeNotFoundError,
     TopologicalDirection,
+    is_ast_managed,
     is_non_python_filename,
+    is_tombstone,
     normalize_node_id,
 )
 from kg_mcp.registry import LayerRegistry, relation_suggestion
@@ -48,68 +55,6 @@ def _synchronized(method: _M) -> _M:
             return method(self, *a, **kw)
 
     return wrapper  # type: ignore[return-value]
-
-
-#: Any whitespace other than a single inner space (what " ".join(text.split()) would change).
-_NEEDS_FLATTEN_RE = re.compile(r"[^\S ]|  |^ | $")
-
-
-def _escape_controls(text: str) -> str:
-    """Render control characters visibly (\\n, \\t, \\uXXXX) so they cannot break lines."""
-    if CONTROL_CHAR_RE.search(text) is None:
-        return text
-    out = []
-    for ch in text:
-        if ch == "\n":
-            out.append("\\n")
-        elif ch == "\r":
-            out.append("\\r")
-        elif ch == "\t":
-            out.append("\\t")
-        elif CONTROL_CHAR_RE.match(ch):
-            out.append(f"\\u{ord(ch):04x}")
-        else:
-            out.append(ch)
-    return "".join(out)
-
-
-def _md_code_span(text: str) -> str:
-    """Render text as a valid Markdown code span, whatever backticks it contains."""
-    text = _escape_controls(text)
-    if "`" not in text:
-        return f"`{text}`"
-    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
-    fence = "`" * (longest + 1)
-    pad = " " if text.startswith("`") or text.endswith("`") else ""
-    return f"{fence}{pad}{text}{pad}{fence}"
-
-
-def _md_single_line(text: str, limit: int) -> str:
-    """Collapse text to one whitespace-normalized line of at most ``limit`` characters."""
-    if (
-        len(text) <= limit
-        and _NEEDS_FLATTEN_RE.search(text) is None
-        and CONTROL_CHAR_RE.search(text) is None
-    ):
-        return text  # already a single, normalized line
-    flat = " ".join(CONTROL_CHAR_RE.sub(" ", text).split())
-    return flat if len(flat) <= limit else flat[: limit - 3] + "..."
-
-
-MANAGED_BY_KEY = "managed_by"
-MANAGED_BY_AST = "ast_sync"
-STATUS_KEY = "status"
-STATUS_MISSING_ON_DISK = "missing_on_disk"
-
-
-def is_ast_managed(metadata: dict[str, Any]) -> bool:
-    """Return whether an entity's metadata marks it as created/owned by AST sync."""
-    return metadata.get(MANAGED_BY_KEY) == MANAGED_BY_AST
-
-
-def is_tombstone(node: Node) -> bool:
-    """Return whether node is an AST-managed tombstone (missing on disk, kept for manual edges)."""
-    return is_ast_managed(node.metadata) and node.metadata.get(STATUS_KEY) == STATUS_MISSING_ON_DISK
 
 
 @dataclass(frozen=True)
@@ -597,26 +542,6 @@ class LayeredKnowledgeGraph:
         self.revision += 1
         return updated
 
-    @staticmethod
-    def _validate_no_control_chars(value: str, field_name: str = "node_id") -> None:
-        if CONTROL_CHAR_RE.search(value):
-            raise GraphValidationError(
-                f"{field_name} must not contain control characters (newline, tab, etc.)."
-            )
-
-    @classmethod
-    def _normalize_prefix(cls, raw: str, field_name: str = "prefix") -> str:
-        """Normalize a path/ID prefix while preserving an explicit trailing '/'."""
-        if not isinstance(raw, str):
-            raise GraphValidationError(f"{field_name} must be a non-empty string.")
-        cls._validate_no_control_chars(raw, field_name)
-        norm = re.sub(r"/+", "/", raw.strip().replace("\\", "/"))
-        while norm.startswith("./"):
-            norm = norm[2:]
-        if not norm:
-            raise GraphValidationError(f"{field_name} must be a non-empty string.")
-        return norm
-
     @_synchronized
     def normalize_within(self, raw: str) -> tuple[str, str | None]:
         """Normalize a ``within`` scope; returns ``(prefix, correction or None)``.
@@ -625,7 +550,7 @@ class LayeredKnowledgeGraph:
         the value is not a ``.py`` path, it is taken as that directory. A trailing ``/*`` or
         ``/**`` is dropped: prefixes always include subdirectories.
         """
-        norm = self._normalize_prefix(raw, "within")
+        norm = _engine_text.normalize_prefix(raw, "within")
         if norm.endswith(("/*", "/**")):
             directory = norm.rstrip("*")
             return directory, f"within {raw!r} → {directory!r} (includes subdirectories)"
@@ -678,41 +603,7 @@ class LayeredKnowledgeGraph:
             error.suggested_within = candidates[0]
         return error
 
-    @staticmethod
-    def _package_bucket(node_id: str, depth: int, base: str = "") -> str:
-        """Directory bucket of a file/class ID: ``depth`` levels below ``base``.
-
-        Without ``base``, one leading ``src/`` or ``lib/`` is skipped when counting levels but kept
-        in the result, so a bucket is always a valid ``within`` prefix. Files directly in ``base``
-        map to ``base``; repo-root files map to ``"."``. See ``_bucket_labels`` for display.
-        """
-        path = node_id.rsplit(":", 1)[0] if ":" in node_id else node_id
-        directory = path[: path.rfind("/") + 1]
-        root = base[: base.rfind("/") + 1]
-        if root and directory.startswith(root):
-            head, segments = root, directory[len(root):].split("/")[:-1]
-        else:
-            head, segments = "", directory.split("/")[:-1]
-            if segments and segments[0] in ("src", "lib"):
-                head, segments = f"{segments[0]}/", segments[1:]
-        bucket = head + "".join(f"{segment}/" for segment in segments[:depth])
-        return bucket or "."
-
-    @staticmethod
-    def _bucket_labels(buckets: Iterable[str]) -> dict[str, str]:
-        """Display name per bucket, so that a name ending in ``/`` always covers its whole tree.
-
-        A directory listed next to its own subdirectories holds only the files directly in it and
-        is shown as ``dir/*``; ``within="dir/"`` would return more than that row counts.
-        """
-        names = set(buckets)
-        parents = {
-            name[: end + 1]
-            for name in names
-            for end in range(len(name) - 1)
-            if name[end] == "/"
-        }
-        return {name: f"{name}*" if name in parents else name for name in names}
+    _package_bucket = staticmethod(_engine_text.package_bucket)
 
     def _counts_by_package(
         self, ids: Iterable[str], depth: int, base: str = "", max_buckets: int = 25
@@ -726,10 +617,10 @@ class LayeredKnowledgeGraph:
         for nid in ids:
             node_type = self._nodes[nid].type
             if node_type == NodeType.FILE or (node_type == NodeType.CLASS and ":" in nid):
-                counts[self._package_bucket(nid, depth, base)] += 1
+                counts[_engine_text.package_bucket(nid, depth, base)] += 1
             else:
                 counts[f"({node_type.value})"] += 1
-        labels = self._bucket_labels(counts)
+        labels = _engine_text.bucket_labels(counts)
         ranked = sorted(
             ((labels[bucket], n) for bucket, n in counts.items()),
             key=lambda item: (-item[1], item[0]),
@@ -744,27 +635,6 @@ class LayeredKnowledgeGraph:
     def package_rollup(self, ids: Iterable[str], within: str | None = None) -> dict[str, int]:
         """Counts per package: one level below ``within``, else two levels from the repo root."""
         return self._counts_by_package(ids, 1 if within else 2, within or "")
-
-    @staticmethod
-    def _validate_offset(offset: int) -> None:
-        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
-            raise GraphValidationError("offset must be an integer >= 0.")
-
-    @staticmethod
-    def _flatten_metadata_values(value: Any) -> list[str]:
-        if isinstance(value, dict):
-            parts: list[str] = []
-            for item in value.values():
-                parts.extend(LayeredKnowledgeGraph._flatten_metadata_values(item))
-            return parts
-        if isinstance(value, (list, tuple, set)):
-            parts = []
-            for item in value:
-                parts.extend(LayeredKnowledgeGraph._flatten_metadata_values(item))
-            return parts
-        if value is None:
-            return []
-        return [str(value)]
 
     def _scoped_node_degrees(
         self,
@@ -818,13 +688,6 @@ class LayeredKnowledgeGraph:
                 count += sum(1 for nbr in adj.get(node_id, ()) if not nbr.startswith(prefix))
         return count
 
-    @staticmethod
-    def _local_name(node: Node) -> str:
-        """The name a query_fields='name' search matches: file path, or the part after ':'."""
-        if node.type == NodeType.FILE:
-            return node.id
-        return node.id.rsplit(":", 1)[-1]
-
     @_synchronized
     def search_nodes(
         self,
@@ -859,7 +722,7 @@ class LayeredKnowledgeGraph:
         """
         if limit < 1:
             raise GraphValidationError("limit must be >= 1.")
-        self._validate_offset(offset)
+        _engine_text.validate_offset(offset)
         if sort_by not in ("id", "degree", "in_degree", "out_degree"):
             raise GraphValidationError(
                 f"Invalid sort_by '{sort_by}'. Must be one of: id, degree, in_degree, out_degree."
@@ -901,19 +764,19 @@ class LayeredKnowledgeGraph:
         )
 
         norm_id_prefix = (
-            self._normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
+            _engine_text.normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
         )
         norm_neighbor_prefix = (
-            self._normalize_prefix(neighbor_prefix, "neighbor_prefix")
+            _engine_text.normalize_prefix(neighbor_prefix, "neighbor_prefix")
             if neighbor_prefix is not None
             else None
         )
         if within is not None:
-            norm_within = self._normalize_prefix(within, "within")
+            norm_within = _engine_text.normalize_prefix(within, "within")
             norm_id_prefix = norm_within
             norm_neighbor_prefix = None if count_outside else norm_within
         if scope_prefix is not None:
-            norm_scope = self._normalize_prefix(scope_prefix, "scope_prefix")
+            norm_scope = _engine_text.normalize_prefix(scope_prefix, "scope_prefix")
             for name, value in (
                 ("id_prefix", norm_id_prefix),
                 ("neighbor_prefix", norm_neighbor_prefix),
@@ -975,14 +838,14 @@ class LayeredKnowledgeGraph:
 
             if needle:
                 if effective_query_fields == "name":
-                    name_hay = self._local_name(node)
+                    name_hay = _engine_text.local_name(node)
                     name_text = name_hay if case_sensitive else name_hay.lower()
                     if needle not in name_text:
                         if auto_name_mode:
                             all_hays = [
                                 node.id,
                                 node.description,
-                                *self._flatten_metadata_values(node.metadata),
+                                *_engine_text.flatten_metadata_values(node.metadata),
                             ]
                             if not case_sensitive:
                                 all_hays = [text.lower() for text in all_hays]
@@ -993,7 +856,7 @@ class LayeredKnowledgeGraph:
                     haystacks = [
                         node.id,
                         node.description,
-                        *self._flatten_metadata_values(node.metadata),
+                        *_engine_text.flatten_metadata_values(node.metadata),
                     ]
                     if not case_sensitive:
                         haystacks = [text.lower() for text in haystacks]
@@ -1031,7 +894,7 @@ class LayeredKnowledgeGraph:
             if fb_out:
                 item["cycle_fallback_out_degree"] = fb_out
             if include_description:
-                item["description"] = _md_single_line(node.description, DESC_PREVIEW_CHARS)
+                item["description"] = _engine_text.md_single_line(node.description, DESC_PREVIEW_CHARS)
             if include_parent:
                 item["parent_id"] = min(part_of_out.get(node.id, ()), default=None)
             compact_matches.append(item)
@@ -1082,11 +945,11 @@ class LayeredKnowledgeGraph:
             raise GraphValidationError("at_least must be >= 0.")
         if top < 1:
             raise GraphValidationError("top must be >= 1.")
-        self._validate_offset(offset)
+        _engine_text.validate_offset(offset)
 
         expected_type, rel, direction, noun, label = spec
         norm_within = (
-            self._normalize_prefix(within, "within") if within is not None else None
+            _engine_text.normalize_prefix(within, "within") if within is not None else None
         )
         fallback_rels = [rel] if self._fallback_enabled(True, [rel]) else []
 
@@ -1164,12 +1027,12 @@ class LayeredKnowledgeGraph:
         """
         if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
             raise GraphValidationError("depth must be an integer >= 1.")
-        scope = self._normalize_prefix(within, "within") if within is not None else ""
+        scope = _engine_text.normalize_prefix(within, "within") if within is not None else ""
 
         def bucket_of(nid: str) -> str:
             if not nid.startswith(scope):
                 return "<outside>"
-            return self._package_bucket(nid, depth, scope)
+            return _engine_text.package_bucket(nid, depth, scope)
 
         packages: dict[str, dict[str, int]] = {}
         for node in self._nodes.values():
@@ -1206,7 +1069,7 @@ class LayeredKnowledgeGraph:
         ranked = sorted(edges.items(), key=lambda item: (-item[1][0], item[0]))
         shown = ranked[: self.MAX_PACKAGE_EDGES]
         rows = sorted(packages.items(), key=lambda item: (-item[1]["files"], item[0]))
-        labels = {"<outside>": "<outside>", **self._bucket_labels(packages)}
+        labels = {"<outside>": "<outside>", **_engine_text.bucket_labels(packages)}
         result: dict[str, Any] = {
             "depth": depth,
             "count": len(rows),
@@ -2282,7 +2145,7 @@ class LayeredKnowledgeGraph:
         if kind not in ("ancestors", "descendants"):
             raise GraphValidationError(f"Invalid lineage kind '{kind}'.")
         norm_within = (
-            self._normalize_prefix(within, "within") if within is not None else None
+            _engine_text.normalize_prefix(within, "within") if within is not None else None
         )
         resolved_id = self.get_node(node_id).id
         spec = self.registry.get_relation(relation)
@@ -2783,7 +2646,7 @@ class LayeredKnowledgeGraph:
             breakdown.append(
                 {
                     "id": req_id,
-                    "description": _md_single_line(node.description, DESC_PREVIEW_CHARS),
+                    "description": _engine_text.md_single_line(node.description, DESC_PREVIEW_CHARS),
                     "sub_requirements": sub_reqs,
                     "implemented_by": direct_impls,
                     "supported_by": direct_supports,
@@ -2850,7 +2713,7 @@ class LayeredKnowledgeGraph:
             )
 
         norm_id_prefix = (
-            self._normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
+            _engine_text.normalize_prefix(id_prefix, "id_prefix") if id_prefix is not None else None
         )
         if max_hops is not None and (
             isinstance(max_hops, bool) or not isinstance(max_hops, int) or max_hops < 1
@@ -2942,7 +2805,7 @@ class LayeredKnowledgeGraph:
                 {
                     "id": nid,
                     "type": self._nodes[nid].type.value,
-                    "description": _md_single_line(
+                    "description": _engine_text.md_single_line(
                         self._nodes[nid].description, DESC_PREVIEW_CHARS
                     ),
                     "hop": distances[nid],
@@ -3283,28 +3146,28 @@ class LayeredKnowledgeGraph:
             effective = ranking_mode if ranking_mode != "bfs" else f"weighted-sum(focus={focus})"
             relations_line += f" | Ranking: {effective}"
         header_lines = [
-            f"# Context Subgraph (ranked and truncated, not exhaustive): {_escape_controls(seed_id)} (max_hops={max_hops})",
+            f"# Context Subgraph (ranked and truncated, not exhaustive): {_engine_text.escape_controls(seed_id)} (max_hops={max_hops})",
             relations_line,
         ]
         if resolved_from is not None:
-            header_lines.append(f"Resolved from: {_md_code_span(resolved_from)}")
+            header_lines.append(f"Resolved from: {_engine_text.md_code_span(resolved_from)}")
         header_lines.append("")
 
         node_lines: list[str] = []
         for nid in ordered_nodes:
             node = self._nodes[nid]
-            d = _md_single_line(node.description, EXPORT_DESC_CHARS)
+            d = _engine_text.md_single_line(node.description, EXPORT_DESC_CHARS)
             desc = f": {d}" if d else ""
             node_lines.append(
-                f"- {_md_code_span(node.id)} [{node.type.value}, hop={all_distances[nid]}]{desc}"
+                f"- {_engine_text.md_code_span(node.id)} [{node.type.value}, hop={all_distances[nid]}]{desc}"
             )
-        escaped_ids = {nid: _escape_controls(nid) for nid in visited_set}
+        escaped_ids = {nid: _engine_text.escape_controls(nid) for nid in visited_set}
         triple_lines = [
             f"- {escaped_ids[src]} --[{rel}]--> {escaped_ids[tgt]}" for src, rel, tgt in triples
         ]
         max_nodes_footer: str | None = None
         if truncated:
-            top_omitted = ", ".join(_escape_controls(nid) for nid in omitted_nodes[:5])
+            top_omitted = ", ".join(_engine_text.escape_controls(nid) for nid in omitted_nodes[:5])
             max_nodes_footer = (
                 f"Truncated at max_nodes={max_nodes} "
                 f"({len(omitted_nodes)} nodes omitted; top omitted: {top_omitted})"
