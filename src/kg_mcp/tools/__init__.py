@@ -292,6 +292,10 @@ class ToolContext:
     first_pages: OrderedDict[tuple[str, str], int] = field(default_factory=OrderedDict)
     first_pages_lock: threading.Lock = field(default_factory=threading.Lock)
 
+    def refresh_notice(self) -> dict[str, Any]:
+        """Files the graph could not follow (see ``GraphRefresher.notice``); usually empty."""
+        return self.refresher.notice() if self.refresher is not None else {}
+
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
 
@@ -469,9 +473,7 @@ def guarded_tool(
 
         def attach_notice(payload: dict[str, Any]) -> None:
             """Name the files the graph could not follow, on every answer while that is so."""
-            refresher = ctx.refresher
-            notice = refresher.notice() if refresher is not None else {}
-            if notice:
+            if "not_refreshed" not in payload and (notice := ctx.refresh_notice()):
                 payload["not_refreshed"] = notice
 
         def first_page_key(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[str, str]:
@@ -511,6 +513,7 @@ def guarded_tool(
                     result = apply_response_budget(
                         tool_name, result, ctx.max_response_chars, explicit_args(args, kwargs)
                     )
+                    attach_notice(result)  # a "too large" error is a new payload
                 if changed and isinstance(result, dict) and result.get("ok") is not False:
                     # The list changed under the pages: start it again, do not continue it.
                     rest = {k: v for k, v in explicit_args(args, kwargs).items() if k != "offset"}

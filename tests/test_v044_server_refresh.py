@@ -136,6 +136,46 @@ def test_the_notice_comes_before_the_size_budget_and_is_never_trimmed(tmp_path: 
     assert answer.get("complete") is False
 
 
+@pytest.mark.parametrize("lines", [150, 200, 400])
+def test_source_cut_to_the_size_limit_leaves_room_for_the_notice(tmp_path: Path, lines: int) -> None:
+    body = "".join(f"        value_{i:03d} = {i}\n" for i in range(lines))
+    files = {**_files(), "pkg/long.py": f"class Long:\n    def run(self):\n{body}"}
+    mcp, _ctx, root = _server(tmp_path, files, max_response_chars=4000)
+    asks = [
+        {"symbol": "Long"},
+        {"symbol": "Long.run"},
+        {"file_path": "pkg/long.py", "start_line": 1, "end_line": min(lines, 200)},
+    ]
+    before = [_call(mcp, "kg_read_symbol", args) for args in asks]
+    (root / "pkg" / "b.py").write_text("class B(:\n", encoding="utf-8")
+    for args, plain in zip(asks, before, strict=True):
+        answer = _call(mcp, "kg_read_symbol", args)
+        assert plain["ok"] is True and answer["ok"] is True, args
+        assert answer["not_refreshed"] == {"pkg/b.py": "syntax error, line 1"}
+        assert answer["source"] and plain["source"].startswith(answer["source"])
+        assert len(json.dumps(answer, ensure_ascii=False, separators=(",", ":"))) <= 4000
+
+
+def test_a_too_large_error_carries_the_notice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    mcp, ctx, root = _server(tmp_path)
+    (root / "pkg" / "b.py").write_text("class B(:\n", encoding="utf-8")
+    ctx.max_response_chars = 60
+    answer = _call(mcp, "kg_get_node", {"node_id": "pkg/a.py"})
+    assert answer["error_type"] == "ResponseTooLargeError"
+    assert answer["not_refreshed"] == {"pkg/b.py": "syntax error, line 1"}
+
+
+def test_symbol_lookup_sees_a_rewrite_with_the_same_size_and_time(tmp_path: Path) -> None:
+    mcp, _ctx, root = _server(tmp_path, {**_files(), "pkg/limits.py": "LIMIT = 10\n"})
+    path = root / "pkg" / "limits.py"
+    assert "LIMIT = 10" in _call(mcp, "kg_read_symbol", {"symbol": "LIMIT"})["source"]
+    stat = path.stat()
+    path.write_text("DEPTH = 10\n", encoding="utf-8")
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    assert _call(mcp, "kg_read_symbol", {"symbol": "LIMIT"})["found"] is False
+    assert _call(mcp, "kg_read_symbol", {"symbol": "DEPTH"})["found"] is True
+
+
 def test_a_refresh_that_stops_is_named_in_the_answers(tmp_path: Path) -> None:
     mcp, ctx, root = _server(tmp_path)
     ctx.refresher.disable("test stop")
@@ -256,7 +296,10 @@ def test_no_answer_sees_two_generations_and_nothing_deadlocks(tmp_path: Path) ->
     for thread in threads:
         thread.start()
     try:
-        for i in range(25):
+        # Go on until enough was seen, however slow the machine is.
+        deadline, i = time.monotonic() + 60, 0
+        while (i < 25 or len(seen) <= 20 or ctx.refresher.generation < 10) and time.monotonic() < deadline:
+            i += 1
             (root / "pkg" / f"leaf{i % 20:02d}.py").write_text(f"from pkg.base import Base\nimport pkg.a  # {i}\n", encoding="utf-8")
             time.sleep(0.01)
     finally:

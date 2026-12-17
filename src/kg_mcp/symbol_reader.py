@@ -12,6 +12,7 @@ import difflib
 import hashlib
 import io
 import json
+import os
 import re
 import threading
 import tokenize
@@ -111,11 +112,19 @@ class ModuleIndex:
     exports_dynamic: bool = False
 
 
+#: (mtime_ns, size, ctime_ns, inode): also changes when a file is rewritten with the same size and time.
+FileStamp = tuple[int, int, int, int]
+
+
+def file_stamp(st: os.stat_result) -> FileStamp:
+    return (st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino)
+
+
 @dataclass(frozen=True)
 class FileIndex(ModuleIndex):
     """Cached per-file index (``error`` is set and the tuples empty for unparsable files)."""
 
-    stamp: tuple[int, int] = (0, 0)
+    stamp: FileStamp = (0, 0, 0, 0)
     sha16: str = ""
     error: str | None = None
 
@@ -316,7 +325,7 @@ def _child_blocks(node: ast.stmt) -> list[list[ast.stmt]]:
 
 
 class SymbolIndexCache:
-    """Thread-safe LRU of per-file symbol indexes, valid while (mtime_ns, size) is unchanged."""
+    """Thread-safe LRU of per-file symbol indexes, valid while the file's stamp is unchanged."""
 
     def __init__(self, max_files: int = MAX_SYMBOL_CACHE_FILES) -> None:
         self.max_files = max_files
@@ -333,7 +342,7 @@ class SymbolIndexCache:
         with self._lock:
             return rel in self._items
 
-    def peek(self, rel: str, stamp: tuple[int, int]) -> FileIndex | None:
+    def peek(self, rel: str, stamp: FileStamp) -> FileIndex | None:
         """Return a fresh cached index (counting a hit) or None."""
         with self._lock:
             cached = self._items.get(rel)
@@ -343,7 +352,7 @@ class SymbolIndexCache:
                 return cached
             return None
 
-    def build(self, rel: str, stamp: tuple[int, int], data: bytes) -> FileIndex:
+    def build(self, rel: str, stamp: FileStamp, data: bytes) -> FileIndex:
         """Parse data, store and return its index (an unparsable file is cached with ``error``)."""
         sha16 = hashlib.sha256(data).hexdigest()[:16]
         try:
@@ -362,7 +371,7 @@ class SymbolIndexCache:
     def load(self, rel: str, path: Path) -> tuple[FileIndex, bytes | None]:
         """Return (index, bytes-if-read) for path, re-parsing only when the file changed."""
         st = path.stat()
-        stamp = (st.st_mtime_ns, st.st_size)
+        stamp = file_stamp(st)
         cached = self.peek(rel, stamp)
         if cached is not None:
             return cached, None
@@ -632,7 +641,7 @@ class SymbolReader:
             if st.st_size > MAX_SOURCE_FILE_BYTES:
                 result.files_too_large += 1
                 continue
-            stamp = (st.st_mtime_ns, st.st_size)
+            stamp = file_stamp(st)
             index = self.cache.peek(rel, stamp)
             if index is None:
                 try:

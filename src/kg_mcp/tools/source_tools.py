@@ -58,13 +58,16 @@ def _graph_view(ctx: ToolContext, file_ids: list[str]) -> tuple[list[str], set[s
 
 
 def _fit_source(
-    payload: dict[str, Any], rendered: list[str], first_line: int, max_chars: int
+    ctx: ToolContext, payload: dict[str, Any], rendered: list[str], first_line: int
 ) -> dict[str, Any]:
-    """Cut payload['source'] on whole-line boundaries so the payload fits max_chars.
+    """Cut payload['source'] on whole-line boundaries so the payload fits the response limit.
 
-    Everything else must be in the payload already, the corrections ``guarded_tool`` reports
-    included: added later, they would push a body cut to the limit over it.
+    Everything else must be in the payload already, the corrections and the refresh notice that
+    ``guarded_tool`` reports included: added later, they would push a body cut to the limit over it.
     """
+    max_chars = ctx.max_response_chars
+    if notice := ctx.refresh_notice():
+        payload["not_refreshed"] = notice
     if corrections := _input_corrections.get():
         payload["input_corrections"] = list(dict.fromkeys(corrections))
     payload["source"] = "\n".join(rendered)
@@ -260,7 +263,7 @@ def read_symbol(
             "source_notice": SOURCE_NOTICE,
         }
         rendered = render_lines(lines[first - 1 : last], first, include_line_numbers)
-        return _fit_source(payload, rendered, first, ctx.max_response_chars)
+        return _fit_source(ctx, payload, rendered, first)
 
     assert symbol is not None
     active, _present = _graph_view(ctx, [])
@@ -459,7 +462,7 @@ def _symbol_result(
     }
     body = lines[entry.start_line - 1 : entry.end_line]
     rendered = render_lines(body, entry.start_line, numbered)
-    return _fit_source(payload, rendered, entry.start_line, ctx.max_response_chars)
+    return _fit_source(ctx, payload, rendered, entry.start_line)
 
 
 __all__ = ["read_symbol", "register_source_tools"]
