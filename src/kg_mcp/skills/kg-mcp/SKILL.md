@@ -127,4 +127,4 @@ Mutating tools exist only when the server is not started with `--read-only`.
 
 - Unknown arguments are rejected as errors with accepted-parameter hints (and `next_call` to `kg_rank` when degree-ranking arguments are passed to `kg_search_nodes`).
 
-<!-- kg-mcp-skill-version: 0.4.3 -->
+<!-- kg-mcp-skill-version: 0.4.4 -->
