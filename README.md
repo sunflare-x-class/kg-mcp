@@ -52,10 +52,20 @@ Environment variables:
 - `--read-only` / `KG_MCP_READ_ONLY=1`: Serve the 16 analysis tools only (no add/remove/update/upsert/relink/sync tools). The graph file is never created or written; a missing file serves an empty graph with a warning on stderr.
 - `--profile core|full` / `KG_MCP_PROFILE`: Select `full` (default, all 24 tools) or `core` (implies `--read-only`, registers 12 core analysis tools: `kg_rank`, `kg_packages`, the 4 lineage tools, `kg_search_nodes`, `kg_get_node`, `kg_analyze_blast_radius`, `kg_find_path`, `kg_topological_sort`, `kg_read_symbol`).
 - `--log-full-args` / `KG_MCP_LOG_FULL_ARGS=1`: Include unredacted tool arguments in telemetry events (benchmark runs only; off by default).
+- `--no-refresh` / `KG_MCP_NO_REFRESH=1`: Do not follow changes to the source files (see "Keeping the graph in step with the files"); answers are those of the loaded graph.
 - `--no-source-tools` / `KG_MCP_NO_SOURCE_TOOLS=1`: Do not register `kg_read_symbol` (graph-only deployments: 23 tools, or 15 with `--read-only`).
 - `KG_MCP_SCHEMA_NULLABLE=array`: Publish optional tool parameters as `"type": [T, "null"]` instead of the plain type `T` (off by default because not every client route accepts type arrays).
 
 On `initialize` the server sends short usage `instructions` (≤ 1,200 chars: one call per question, what edges cover, completeness flags). Published tool schemas omit pydantic titles, `default: null`, the `null` branch of optional parameters, `maxLength` and `minItems` to keep the per-turn schema cost low (≈ 16.2k chars default, ≈ 12.0k read-only, ≈ 9.7k core, including instructions).
+
+### Keeping the graph in step with the files
+
+A read-only server (`--read-only` or `--profile core`) with source tools keeps the AST layer of its graph equal to the Python files under `--workspace-root`, in memory only: nothing is written to the graph file. Before each call that reads the graph it walks the folder with the scan's own rules (a few ms to tens of ms), reads only the files whose stamp (or, for files written in the last 2 s, content) changed, links the facts again and swaps the result in. Manual nodes, manual edges, tombstones, dormant edges and hand-written descriptions are kept; an existing description is never overwritten (an edited docstring shows after a rebuild).
+
+- **When it is on:** the graph file carries the build settings (`ast_scan`: excluded directories, `include_type_checking`, `record_cycle_fallbacks`; no paths), which a sync (`python -m kg_mcp.ast_sync`, the pre-commit hook, or `kg_sync_python_ast` on the workspace root) writes while the AST layer equals that one scan. A graph file made before v0.4.4 has none: sync once. The first check at start runs in a background thread; a call that comes earlier waits for it.
+- **When it stays off** (answers exactly as before, one stderr line `refresh: off, <reason>`, also in telemetry): the server is writable, `--no-refresh`, `--no-source-tools`, no build settings, no AST file nodes or fewer than half of them under the workspace root (wrong folder), more than 10,000 Python files, or bare class IDs that a sync would migrate.
+- **`not_refreshed`:** a file that cannot be read or parsed keeps its last good facts. While that is so, every answer (errors included, and one last line of the Markdown tool) carries `"not_refreshed": {"pkg/box.py": "syntax error, line 12"}`, at most 10 files, then `"more": N`. `"*"` names a refresh that stopped (`refresh stopped: <reason>`), is behind, or a folder that lost most of its files. Nothing is added while all is well.
+- **Paging:** a call with `offset > 0` starts no refresh. If the list changed since its first page, that page says `"changed_since_first_page": true` and its `next_call` starts again at offset 0.
 
 ### Agent Skill (`SKILL.md`)
 
