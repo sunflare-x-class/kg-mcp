@@ -467,6 +467,7 @@ def _add_symbol_continuation(
     *,
     listed_names: set[str],
     call_args: dict[str, Any],
+    case_sensitive: bool,
 ) -> None:
     """Offer ``kg_read_symbol`` for the omitted symbols if it really names new ones.
 
@@ -474,14 +475,34 @@ def _add_symbol_continuation(
     definitions inside functions only when nothing else matches: the call is replayed on the
     same matches here, and offered only if it would name something the answer did not.
     """
-    exact = symbol_matcher(name, "exact")
-    same_case = [e for e in matches if exact(e)]
-    outside = [e for e in same_case if not is_nested(e)]
-    reached = {
-        f"{e.file}:{e.qualified_name}" for e in (outside or same_case)[:CONTINUATION_MAX_MATCHES]
-    }
-    if reached - listed_names:
-        results["next_call"] = {"tool": "kg_read_symbol", "args": call_args}
+    def reach(spelling: str) -> set[str]:
+        exact = symbol_matcher(spelling, "exact")
+        same_case = [e for e in matches if exact(e)]
+        outside = [e for e in same_case if not is_nested(e)]
+        return {
+            f"{e.file}:{e.qualified_name}"
+            for e in (outside or same_case)[:CONTINUATION_MAX_MATCHES]
+        }
+
+    best, best_new = name, len(reach(name) - listed_names)
+    if best_new == 0 and not case_sensitive:
+        # The omitted symbols may be spelled with other case than the query: try each spelling
+        # (the part of their name that the query matched) and keep the one naming most new ones.
+        folded = symbol_matcher(name, "exact", case_sensitive=False)
+        spellings: list[str] = []
+        for e in matches:
+            if f"{e.file}:{e.qualified_name}" in listed_names or not folded(e):
+                continue
+            spelling = e.qualified_name.replace("<locals>.", "")[-len(name):]
+            if spelling != name and spelling not in spellings and is_symbol_name(spelling):
+                spellings.append(spelling)
+        for spelling in spellings:
+            gained = len(reach(spelling) - listed_names)
+            if gained > best_new:
+                best, best_new = spelling, gained
+    if best_new:
+        args = {**call_args, "symbol": best}
+        results["next_call"] = {"tool": "kg_read_symbol", "args": args}
 
 
 def _add_symbols(
@@ -530,7 +551,8 @@ def _add_symbols(
         results.update(answer)
         if "symbols_omitted" in answer and ":" not in (scope or ""):
             _add_symbol_continuation(
-                results, scan.matches, name, listed_names=_named(results), call_args=call_args
+                results, scan.matches, name, listed_names=_named(results), call_args=call_args,
+                case_sensitive=case_sensitive,
             )
         return
     if named or file_name:

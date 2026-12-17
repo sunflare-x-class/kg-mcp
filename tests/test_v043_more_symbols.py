@@ -105,16 +105,17 @@ def test_the_order_is_the_fixed_lookup_order(tmp_path: Path) -> None:
 # -- case, definitions inside functions, within -------------------------------------------------
 
 
-def test_case_variants_do_not_get_a_call_that_names_nothing_new(tmp_path: Path) -> None:
+def test_case_variants_get_the_call_of_the_spelling_that_names_the_omitted(tmp_path: Path) -> None:
     files = many(3, "item", "pkg") | many(18, "ITEM", "lib")
     built, _ = build(tmp_path, files)
-    for query in ("item", "ITEM"):
+    for query, other in (("item", "ITEM"), ("ITEM", "item")):
         result = call(built, "kg_search_nodes", {"query": query})
         assert result["symbols_total"] == 21 and result["symbols_omitted"] == 1
         sum_rule(result)
-        # kg_read_symbol is case-sensitive: it lists at most the 18 or 3 same-case matches,
-        # all of them already named here
-        assert "next_call" not in result and "symbols_next_call" not in result
+        # the typed spelling names nothing new; the other one holds the omitted symbol
+        assert result["next_call"]["args"]["symbol"] == other
+        answer = call(built, "kg_read_symbol", result["next_call"]["args"])
+        assert set(read_names(answer)) - set(named(result))
 
 
 def test_a_case_sensitive_call_that_does_name_more_is_offered(tmp_path: Path) -> None:
@@ -168,6 +169,72 @@ def test_within_given_without_a_slash_is_the_corrected_one(tmp_path: Path) -> No
     result = call(built, "kg_search_nodes", {"query": "ITEM", "within": "pkg"})
     assert result["next_call"]["args"]["within"] == "pkg/"
     call(built, "kg_read_symbol", result["next_call"]["args"])
+
+
+# -- other spellings of the query ------------------------------------------------------------------
+
+
+def test_other_case_only_offers_the_spelling_that_occurs(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, many(30, "Thing"))
+    result = call(built, "kg_search_nodes", {"query": "thing"})
+    assert result["symbols_total"] == 30 and result["symbols_omitted"] == 10
+    assert result["next_call"]["args"] == {"symbol": "Thing", "max_matches": 50}
+    answer = call(built, "kg_read_symbol", result["next_call"]["args"])
+    assert answer["total_matches"] == 30
+    assert set(read_names(answer)) - set(named(result))
+
+
+def test_the_typed_spelling_wins_while_it_adds_something(tmp_path: Path) -> None:
+    files = many(2, "thing", "a") | many(25, "THING", "b") | many(40, "Thing", "c")
+    built, _ = build(tmp_path, files)
+    # 'thing' is typed but only 2 definitions: all named, so another spelling must be chosen
+    result = call(built, "kg_search_nodes", {"query": "thing"})
+    assert result["next_call"]["args"]["symbol"] == "Thing"  # 40 new names beat 25
+    files = many(30, "thing", "a") | many(40, "Thing", "c")
+    built2, _ = build(tmp_path / "second", files) if (tmp_path / "second").mkdir() is None else (None, None)
+    typed = call(built2, "kg_search_nodes", {"query": "thing"})
+    assert typed["next_call"]["args"]["symbol"] == "thing"  # the typed one adds names: kept
+    assert set(read_names(call(built2, "kg_read_symbol", typed["next_call"]["args"]))) - set(named(typed))
+
+
+def test_a_tie_between_spellings_follows_the_fixed_order(tmp_path: Path) -> None:
+    files = many(20, "thing", "a") | many(25, "Thing", "b") | many(25, "THING", "c")
+    built, _ = build(tmp_path, files)
+    result = call(built, "kg_search_nodes", {"query": "thing"})
+    assert result["next_call"]["args"]["symbol"] == "Thing"  # same-case first, then package order
+
+
+def test_a_qualified_query_keeps_its_form(tmp_path: Path) -> None:
+    files = {f"pkg/m{i:03d}.py": "class Box:\n    def Turn(self):\n        pass\n" for i in range(30)}
+    built, _ = build(tmp_path, files)
+    result = call(built, "kg_search_nodes", {"query": "box.turn"})
+    assert result["symbols_omitted"] == 10
+    assert result["next_call"]["args"]["symbol"] == "Box.Turn"
+    answer = call(built, "kg_read_symbol", result["next_call"]["args"])
+    assert answer["total_matches"] == 30 and set(read_names(answer)) - set(named(result))
+
+
+def test_within_stays_with_another_spelling(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, many(30, "Thing", "pkg") | many(30, "Thing", "other"))
+    result = call(built, "kg_search_nodes", {"query": "thing", "within": "pkg/"})
+    assert result["next_call"]["args"] == {"symbol": "Thing", "within": "pkg/", "max_matches": 50}
+    answer = call(built, "kg_read_symbol", result["next_call"]["args"])
+    assert all(n.startswith("pkg/") for n in read_names(answer))
+
+
+def test_case_sensitive_search_is_unchanged(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, many(30, "Thing"))
+    result = call(built, "kg_search_nodes", {"query": "thing", "case_sensitive": True})
+    assert "symbols_total" not in result or "next_call" not in result
+    exact = call(built, "kg_search_nodes", {"query": "Thing", "case_sensitive": True})
+    assert exact["next_call"]["args"]["symbol"] == "Thing"
+
+
+def test_twenty_or_fewer_are_unchanged_by_spellings(tmp_path: Path) -> None:
+    built, _ = build(tmp_path, many(20, "Thing"))
+    result = call(built, "kg_search_nodes", {"query": "thing"})
+    assert len(result["more_symbols"]) == 15
+    assert not {"symbols_omitted", "next_call", "symbols_next_call"} & set(result)
 
 
 # -- graph nodes and symbols keep their own continuation ---------------------------------------
