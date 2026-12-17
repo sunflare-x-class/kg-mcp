@@ -26,6 +26,7 @@ Prefer one precise tool call over many exploratory ones.
 | Batch node summaries (<= 50 nodes) | `kg_get_node(node_ids=["pkg/a.py", "pkg/b.py"])` |
 | Build / refactor order, import cycles | `kg_topological_sort(relation="depends_on", subset_nodes=[...])` |
 | Classes whose name contains a string | `kg_search_nodes(query="Name", node_type="class", query_fields="name", case_sensitive=True)` |
+| Where is this function, method or constant defined? | `kg_search_nodes(query="name")` (see `symbols`) |
 | One node's edges and degree counts | `kg_get_node(node_id, include_edges="summary")` |
 | Body of one function or method; value of a constant | `kg_read_symbol(symbol="Class.method", match="substring")` |
 | Relation names and node types (`full` profile only) | `kg_list_schema()` (or `detail=True`) |
@@ -63,8 +64,11 @@ Report the number of items **you list**, after applying every condition of the q
 A tool total (`total_matches`, `count`) counts the tool's query, which may be broader:
 with `query` and `node_type` of `file` or `class`, `kg_search_nodes` matches names only and
 reports `description_only_matches` (pass `query_fields="all"` to include descriptions).
-Functions, methods and constants are not graph nodes: an empty search for one has a `next_call` to
-`kg_read_symbol`.
+Functions, methods and constants are not graph nodes. `kg_search_nodes` lists those with exactly that
+name apart from `matches`: 5 in full under `symbols`, up to 15 more in `more_symbols`. `symbols_total`
+counts all; `symbols_omitted` counts those not named, and a call to `kg_read_symbol` lists more.
+`similar_symbols` (`file:name`) only contain the name. `complete`, `count` and `offset` are about
+graph nodes only. A `note` says when nothing has the name.
 A partial result (`complete: false`) comes with a `next_call` when more can be fetched: run it as
 written (`kg_rank` and `kg_search_nodes` page with `offset`).
 
@@ -88,7 +92,7 @@ reason `cycle_fallback`. Traversals and degree counts include these edges by def
   (`make.<locals>.Local`). It is not a graph node, so lineage and rank tools do not count it.
 - With `file_path`, names the file only imports are followed to their definition
   (`reexported_from`); `external` names an outside module, `ambiguous` lists every candidate.
-- Several matches return a compact list: pick one with `file_path="pkg/m.py"` or a
+- Several matches return a compact list of every kind (class, function, constant): pick one with `file_path="pkg/m.py"` or a
   qualified name. No match returns `suggestions`; retry with one, or `match="substring"`.
 - `kg_read_symbol(file_path="pkg/m.py")` returns an outline (signatures and line ranges).
 - `kg_read_symbol(file_path="pkg/m.py", start_line=40, end_line=90)` reads at most 200 lines
@@ -123,4 +127,4 @@ Mutating tools exist only when the server is not started with `--read-only`.
 
 - Unknown arguments are rejected as errors with accepted-parameter hints (and `next_call` to `kg_rank` when degree-ranking arguments are passed to `kg_search_nodes`).
 
-<!-- kg-mcp-skill-version: 0.4.2 -->
+<!-- kg-mcp-skill-version: 0.4.3 -->
