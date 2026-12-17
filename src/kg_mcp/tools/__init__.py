@@ -296,6 +296,12 @@ class ToolContext:
         """Files the graph could not follow (see ``GraphRefresher.notice``); usually empty."""
         return self.refresher.notice() if self.refresher is not None else {}
 
+    def refresh_notice_line(self) -> str:
+        """The notice as the last line of a Markdown answer ("" when there is none)."""
+        if not (notice := self.refresh_notice()):
+            return ""
+        return "\nnot_refreshed: " + json.dumps(notice, ensure_ascii=False, separators=(",", ":"))
+
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
 
@@ -518,12 +524,8 @@ def guarded_tool(
                     # The list changed under the pages: start it again, do not continue it.
                     rest = {k: v for k, v in explicit_args(args, kwargs).items() if k != "offset"}
                     result["next_call"] = {"tool": tool_name, "args": rest}
-                elif isinstance(result, str) and ctx.refresher is not None:
-                    notice = ctx.refresher.notice()
-                    if notice:
-                        result += "\nnot_refreshed: " + json.dumps(
-                            notice, ensure_ascii=False, separators=(",", ":")
-                        )
+                elif isinstance(result, str):
+                    result += ctx.refresh_notice_line()
                 return result
             except KGError as exc:
                 payload = format_error(exc)

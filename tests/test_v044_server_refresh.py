@@ -156,6 +156,17 @@ def test_source_cut_to_the_size_limit_leaves_room_for_the_notice(tmp_path: Path,
         assert len(json.dumps(answer, ensure_ascii=False, separators=(",", ":"))) <= 4000
 
 
+def test_the_markdown_tool_leaves_room_for_the_notice(tmp_path: Path) -> None:
+    mcp, _ctx, root = _server(tmp_path, _files(400), max_response_chars=4000)
+    ask = {"seed_node_id": "pkg/base.py", "max_hops": 2}
+    assert 3500 < len(_call(mcp, "kg_export_context", ask)) <= 4000
+    for i in range(12):
+        (root / f"pkg/leaf{i:02d}.py").write_text("def f(:\n", encoding="utf-8")
+    answer = _call(mcp, "kg_export_context", ask)
+    assert answer.splitlines()[-1].startswith('not_refreshed: {"pkg/') and '"more":2' in answer
+    assert len(answer) <= 4000
+
+
 def test_a_too_large_error_carries_the_notice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     mcp, ctx, root = _server(tmp_path)
     (root / "pkg" / "b.py").write_text("class B(:\n", encoding="utf-8")

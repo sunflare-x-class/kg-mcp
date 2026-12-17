@@ -80,6 +80,7 @@ def register_context_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             ranking_mode=ranking_mode,  # type: ignore[arg-type]
             focus=focus,  # type: ignore[arg-type]
             target_dampening_alpha=target_dampening_alpha,
-            max_chars=ctx.max_response_chars,
+            # guarded_tool appends the refresh notice: leave room for it
+            max_chars=max(1_000, ctx.max_response_chars - len(ctx.refresh_notice_line())),
             resolved_from=resolved_from,
         )
