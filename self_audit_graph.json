@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-17T10:03:17.820530+00:00",
+  "saved_at": "2026-12-17T10:10:00.399450+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -568,6 +568,14 @@
       "id": "src/kg_mcp/refresh.py:GraphRefresher",
       "type": "class",
       "description": "Keeps the AST layer of ``graph`` equal to the files under ``root``. See the module doc.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/refresh.py:ReaderGate",
+      "type": "class",
+      "description": "Many readers or one swapper, so that no answer sees two graph generations.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1331,6 +1339,14 @@
       "metadata": {
         "managed_by": "ast_sync"
       }
+    },
+    {
+      "id": "tests/test_v044_server_refresh.py",
+      "type": "file",
+      "description": "v0.4.4-c: the refresh at the call site (read-only servers): answers, notice, paging, gate, flags.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
     }
   ],
   "edges": [
@@ -1828,6 +1844,14 @@
     },
     {
       "source": "src/kg_mcp/server.py",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/server.py",
       "target": "src/kg_mcp/registry.py",
       "relation": "depends_on",
       "metadata": {
@@ -2005,6 +2029,14 @@
     {
       "source": "src/kg_mcp/tools/__init__.py",
       "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/tools/__init__.py",
+      "target": "src/kg_mcp/refresh.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3739,6 +3771,54 @@
       }
     },
     {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
+      "target": "src/kg_mcp/tools/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -4691,6 +4771,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/refresh.py:ReaderGate",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/refresh.py:_Entry",
       "target": "src/kg_mcp/refresh.py",
       "relation": "part_of",
@@ -5436,6 +5524,14 @@
     },
     {
       "source": "tests/test_v044_scan_facts.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_server_refresh.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {

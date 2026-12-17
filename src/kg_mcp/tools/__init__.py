@@ -8,7 +8,9 @@ import inspect
 import json
 import logging
 import os
+import threading
 import time
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +45,7 @@ from kg_mcp.models import (
     PersistenceError,
     ScopeNotFoundError,
 )
+from kg_mcp.refresh import GraphRefresher, ReaderGate
 from kg_mcp.storage import GraphStorage
 from kg_mcp.symbol_reader import SymbolIndexCache
 from kg_mcp.telemetry import (
@@ -53,6 +56,9 @@ from kg_mcp.telemetry import (
     extract_tool_summary,
 )
 from kg_mcp.workspace import normalize_scope_argument
+
+#: How many lists (tool and arguments without offset) remember the generation of their first page.
+FIRST_PAGES_REMEMBERED = 100
 
 _tool_call_logged: contextvars.ContextVar[bool] = contextvars.ContextVar(
     "_tool_call_logged", default=False
@@ -278,6 +284,13 @@ class ToolContext:
     read_only: bool = False
     source_tools: bool = True
     symbol_cache: SymbolIndexCache = field(default_factory=SymbolIndexCache)
+    #: Keeps the graph equal to the files (read-only servers only); None: answers are as stored.
+    refresher: GraphRefresher | None = None
+    #: One graph generation per answer: tool calls read inside it, a refresh swaps outside them.
+    gate: ReaderGate = field(default_factory=ReaderGate)
+    #: Generation each recent list's first page came from, by (tool, arguments without offset).
+    first_pages: OrderedDict[tuple[str, str], int] = field(default_factory=OrderedDict)
+    first_pages_lock: threading.Lock = field(default_factory=threading.Lock)
 
     def commit_in_place(self, apply: Callable[[], tuple[_T, Callable[[], None]]]) -> _T:
         """Caller holds ctx.graph.lock. apply() mutates the live graph and returns (result, undo).
@@ -452,8 +465,35 @@ def guarded_tool(
                 explicit["within"] = ctx.graph.normalize_within(explicit["within"])[0]
             return explicit
 
-        @functools.wraps(fn)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
+        pages = "offset" in sig.parameters
+
+        def attach_notice(payload: dict[str, Any]) -> None:
+            """Name the files the graph could not follow, on every answer while that is so."""
+            refresher = ctx.refresher
+            notice = refresher.notice() if refresher is not None else {}
+            if notice:
+                payload["not_refreshed"] = notice
+
+        def first_page_key(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[str, str]:
+            rest = {k: v for k, v in explicit_args(args, kwargs).items() if k != "offset"}
+            return tool_name, json.dumps(rest, sort_keys=True, default=str)
+
+        def answer(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
+            refresher = ctx.refresher
+            offset = sig.bind_partial(*args, **kwargs).arguments.get("offset") if pages else None
+            later_page = isinstance(offset, int) and offset > 0
+            changed = False
+            if pages and refresher is not None:
+                key = first_page_key(args, kwargs)
+                with ctx.first_pages_lock:
+                    if later_page:
+                        seen = ctx.first_pages.get(key)
+                        changed = seen is not None and seen != refresher.generation
+                    else:
+                        ctx.first_pages[key] = refresher.generation
+                        ctx.first_pages.move_to_end(key)
+                        while len(ctx.first_pages) > FIRST_PAGES_REMEMBERED:
+                            ctx.first_pages.popitem(last=False)
             try:
                 if hold_lock:
                     with ctx.graph.lock:
@@ -463,10 +503,24 @@ def guarded_tool(
                 corrections = _input_corrections.get()
                 if corrections and isinstance(result, dict) and result.get("ok") is not False:
                     result["input_corrections"] = list(dict.fromkeys(corrections))
+                if isinstance(result, dict):
+                    if changed:
+                        result["changed_since_first_page"] = True
+                    attach_notice(result)
                 if budget and isinstance(result, dict):
                     result = apply_response_budget(
                         tool_name, result, ctx.max_response_chars, explicit_args(args, kwargs)
                     )
+                if changed and isinstance(result, dict) and result.get("ok") is not False:
+                    # The list changed under the pages: start it again, do not continue it.
+                    rest = {k: v for k, v in explicit_args(args, kwargs).items() if k != "offset"}
+                    result["next_call"] = {"tool": tool_name, "args": rest}
+                elif isinstance(result, str) and ctx.refresher is not None:
+                    notice = ctx.refresher.notice()
+                    if notice:
+                        result += "\nnot_refreshed: " + json.dumps(
+                            notice, ensure_ascii=False, separators=(",", ":")
+                        )
                 return result
             except KGError as exc:
                 payload = format_error(exc)
@@ -483,9 +537,26 @@ def guarded_tool(
                     "exception_type": type(exc).__name__,
                     "error": f"{type(exc).__name__}: {str(exc)[:INTERNAL_ERROR_MESSAGE_CHARS]}",
                 }
+            attach_notice(payload)
             if output == "json":
                 return payload
             return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            refresher = ctx.refresher
+            if refresher is None:
+                return answer(args, kwargs)
+            if ctx.gate.reading_depth() == 0:  # a nested call must not wait for its own swapper
+                try:
+                    bound = sig.bind_partial(*args, **kwargs).arguments
+                    offset = bound.get("offset") if pages else None
+                except TypeError:
+                    offset = None
+                if not (isinstance(offset, int) and offset > 0):  # B1: a later page starts no refresh
+                    refresher.refresh()
+            with ctx.gate.reading():
+                return answer(args, kwargs)
 
         return wrapper  # type: ignore[return-value]
 

@@ -37,7 +37,7 @@ import os
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -110,6 +110,70 @@ def failure_reason(warning: dict[str, Any]) -> str:
     text = _REASONS.get(kind, "not analysed")
     line = warning.get("line")
     return f"{text}, line {line}" if kind == "syntax_error" and isinstance(line, int) else text
+
+
+# ----------------------------------------------------------------------------------------------
+# Reader gate
+# ----------------------------------------------------------------------------------------------
+
+
+class ReaderGate:
+    """Many readers or one swapper, so that no answer sees two graph generations.
+
+    A tool call runs inside ``reading()`` from its first to its last graph read; the swap of a
+    refresh runs inside ``exclusive()``. A waiting swapper keeps new readers out (so it cannot be
+    starved), a thread that already reads may enter again (nested calls never wait for a swapper
+    that waits for them), and a reader that asks for ``exclusive()`` gets an error instead of a
+    deadlock. Lock order: refresh lock, then this gate, then ``graph.lock``.
+    """
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._readers = 0
+        self._writer = False
+        self._writers_waiting = 0
+        self._local = threading.local()
+
+    def reading_depth(self) -> int:
+        """How many times the calling thread is inside ``reading()``."""
+        return int(getattr(self._local, "depth", 0))
+
+    @contextlib.contextmanager
+    def reading(self) -> Iterator[None]:
+        depth = self.reading_depth()
+        if depth == 0:
+            with self._cond:
+                while self._writer or self._writers_waiting:
+                    self._cond.wait()
+                self._readers += 1
+        self._local.depth = depth + 1
+        try:
+            yield
+        finally:
+            self._local.depth = depth
+            if depth == 0:
+                with self._cond:
+                    self._readers -= 1
+                    self._cond.notify_all()
+
+    @contextlib.contextmanager
+    def exclusive(self) -> Iterator[None]:
+        if self.reading_depth():
+            raise RuntimeError("a reader cannot swap the graph (it would wait for itself)")
+        with self._cond:
+            self._writers_waiting += 1
+            try:
+                while self._readers or self._writer:
+                    self._cond.wait()
+            finally:
+                self._writers_waiting -= 1
+            self._writer = True
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._writer = False
+                self._cond.notify_all()
 
 
 # ----------------------------------------------------------------------------------------------

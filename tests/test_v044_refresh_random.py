@@ -156,6 +156,11 @@ def _manual_content(graph: LayeredKnowledgeGraph, rng: random.Random, hand: dict
 
 @pytest.mark.parametrize(("seed", "cfg_index"), [(203, 0), (205, 2)])
 def test_random_edits_with_manual_content(tmp_path: Path, seed: int, cfg_index: int) -> None:
+    run_manual_content(tmp_path, seed, cfg_index, 32)
+
+
+def run_manual_content(tmp_path: Path, seed: int, cfg_index: int, steps: int, *, require_cases: bool = True) -> int:
+    """The manual-content run of the test above (the big runs call it with more steps)."""
     cfg = SETTINGS[cfg_index]
     rng = random.Random(seed)
     work, shadow_dir = tmp_path / "work", tmp_path / "shadow"
@@ -187,7 +192,7 @@ def test_random_edits_with_manual_content(tmp_path: Path, seed: int, cfg_index: 
     ever_parked: set[str] = set()
 
     try:
-        for step in range(32):
+        for step in range(steps):
             ops = mutator.step(rng.randint(1, 3))
             if step % 7 == 3:  # manual changes between refreshes
                 req = f"LATER-{step}"
@@ -221,6 +226,8 @@ def test_random_edits_with_manual_content(tmp_path: Path, seed: int, cfg_index: 
             seen["hand_back"] += sum(1 for k, v in hand.items() if k in graph._nodes and graph._nodes[k].description == v)
     finally:
         restore_modes(work)
-    assert seen["tombstone"] and seen["hand_back"] and seen["parked"] and seen["returned"], seen  # edits reached those cases
+    if require_cases:
+        assert seen["tombstone"] and seen["hand_back"] and seen["parked"] and seen["returned"], seen
     assert hashlib.md5(storage.path.read_bytes()).hexdigest() == disk
     assert graph.list_dormant_edges()
+    return steps

@@ -12,6 +12,7 @@ import re
 import sys
 import threading
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -128,6 +129,8 @@ class TelemetryLogger:
                 self.backup_count,
             )
         self.log_path: Path | None = None
+        #: Called for every event; its result (counts and state, no file names) goes in "refresh".
+        self.refresh_info: Callable[[], dict[str, Any]] | None = None
         self.enabled: bool = False
         self._logger: logging.Logger | None = None
         self._handler: _FlushingRotatingFileHandler | None = None
@@ -210,6 +213,11 @@ class TelemetryLogger:
                 "resolved_from": resolved_from,
                 "summary": summary if summary is not None else {},
             }
+            if self.refresh_info is not None:
+                try:
+                    event["refresh"] = self.refresh_info()
+                except Exception:
+                    pass
             if self.log_full_args:
                 event["args"] = args if args is not None else {}
             elif self.verbose:

@@ -6,8 +6,10 @@ import argparse
 import logging
 import os
 import sys
+import threading
 from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 from kg_mcp.engine import LayeredKnowledgeGraph
 from kg_mcp.limits import (
@@ -17,6 +19,7 @@ from kg_mcp.limits import (
     MIN_MAX_RESPONSE_CHARS,
 )
 from kg_mcp.models import GraphValidationError, KGError
+from kg_mcp.refresh import GraphRefresher
 from kg_mcp.registry import LayerRegistry, parse_layers_spec
 from kg_mcp.storage import GraphStorage
 from kg_mcp.telemetry import (
@@ -76,6 +79,7 @@ def create_server(
     read_only: bool = False,
     source_tools: bool = True,
     profile: str = "full",
+    refresh: bool = True,
 ) -> tuple[MCPServer, ToolContext]:
     """Build and configure an MCPServer instance wired with LayeredKnowledgeGraph and storage.
 
@@ -85,6 +89,8 @@ def create_server(
     ``profile='core'`` implies ``read_only=True`` and registers only the 12 core analysis tools.
     ``read_only=True`` registers no mutating tool and never creates or writes the DB file.
     ``source_tools=False`` omits ``kg_read_symbol`` (graph-only deployments).
+    ``refresh=False`` (``--no-refresh``) never follows changes to the source files; otherwise a
+    read-only server keeps its graph equal to the files (see ``kg_mcp.refresh``).
     """
     resolved_profile = profile.strip().lower() if isinstance(profile, str) else ""
     if resolved_profile not in ("core", "full"):
@@ -167,8 +173,59 @@ def create_server(
         logger.info("Read-only mode: mutating and sync tools are not registered.")
     compact_tool_schemas(mcp)
     install_tool_manager_telemetry(mcp, ctx)
+    _start_refresh(ctx, refresh=refresh, read_only=read_only, source_tools=source_tools)
     _register_guide_prompt(mcp)
     return mcp, ctx
+
+
+def _refresh_off_reason(*, refresh: bool, read_only: bool, source_tools: bool) -> str | None:
+    if not refresh:
+        return "started with --no-refresh"
+    if not read_only:
+        return "the server is writable"
+    if not source_tools:
+        return "started with --no-source-tools"
+    return None
+
+
+def _start_refresh(ctx: ToolContext, *, refresh: bool, read_only: bool, source_tools: bool) -> None:
+    """Decide whether this server follows its source files, and warm up in the background.
+
+    The state is reported once on stderr and in every telemetry event. The first start-up work
+    (reading every file, once) runs in a daemon thread, so the server answers at once; a call
+    that comes earlier waits for it. Nothing here writes to stdout.
+    """
+    reason = _refresh_off_reason(refresh=refresh, read_only=read_only, source_tools=source_tools)
+    if reason is not None:
+        logger.info("refresh: off, %s", reason)
+        ctx.telemetry.refresh_info = lambda: {"state": "off", "reason": reason}
+        return
+    refresher = GraphRefresher(ctx.graph, ctx.workspace_root, gate=ctx.gate.exclusive)
+    ctx.refresher = refresher
+
+    def info() -> dict[str, Any]:
+        last = refresher.last
+        state: dict[str, Any] = {"state": "on" if refresher.enabled else "off"}
+        if not refresher.enabled and refresher.reason:
+            state["reason"] = refresher.reason
+        state.update(
+            generation=refresher.generation,
+            ms=last.get("ms"),
+            changed=last.get("changed"),
+            broken=last.get("broken"),
+        )
+        return state
+
+    ctx.telemetry.refresh_info = info
+
+    def warm_up() -> None:
+        try:
+            refresher.prepare()
+        except BaseException:  # never let the thread die loudly
+            logger.exception("refresh warm-up failed")
+        logger.info(refresher.describe())
+
+    threading.Thread(target=warm_up, name="kg-mcp-refresh-warmup", daemon=True).start()
 
 
 def _register_guide_prompt(mcp: MCPServer) -> None:
@@ -328,6 +385,15 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--no-refresh",
+        action="store_true",
+        default=None,
+        help=(
+            "Do not follow changes to the source files: answers are those of the loaded graph. "
+            "Overrides KG_MCP_NO_REFRESH."
+        ),
+    )
+    parser.add_argument(
         "--no-source-tools",
         action="store_true",
         default=None,
@@ -417,6 +483,10 @@ def main(argv: list[str] | None = None) -> None:
         source_tools = not args.no_source_tools
     else:
         source_tools = not _parse_bool_env(os.environ.get("KG_MCP_NO_SOURCE_TOOLS"))
+    if args.no_refresh is not None:
+        refresh = not args.no_refresh
+    else:
+        refresh = not _parse_bool_env(os.environ.get("KG_MCP_NO_REFRESH"))
     resolved_profile = (
         args.profile
         if args.profile is not None
@@ -439,6 +509,7 @@ def main(argv: list[str] | None = None) -> None:
             read_only=read_only,
             source_tools=source_tools,
             profile=resolved_profile,
+            refresh=refresh,
         )
     except KGError as exc:
         logger.error("kg-mcp failed to start: %s", exc)
