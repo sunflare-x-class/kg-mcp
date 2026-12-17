@@ -106,9 +106,11 @@ def test_too_large_unreadable_and_resource_failures(tmp_path: Path, monkeypatch:
 def test_deep_import_extraction_and_base_errors_stay_warnings(tmp_path: Path) -> None:
     _write(tmp_path, {"deep.py": "class Z(" + "a." * 3000 + "b):\n    pass\n"})
     scan = scan_python_project(tmp_path)
+    assert scan.failed_files == ["deep.py"]
+    if [w["kind"] for w in scan.warnings] == ["parse_resource_error"]:
+        return  # older Pythons (3.11) already give up in ast.parse: also one warning, no crash
     assert [w["kind"] for w in scan.warnings] == ["analysis_error"]
     assert "Class base resolution failed for Z (RecursionError" in scan.warnings[0]["message"]
-    assert scan.failed_files == ["deep.py"]
     assert {n["node_id"] for n in scan.nodes} >= {"deep.py", "deep.py:Z"}
 
 
