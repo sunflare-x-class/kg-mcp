@@ -11,10 +11,10 @@ import os
 import posixpath
 import sys
 from collections import defaultdict
-from collections.abc import Callable, Container
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from kg_mcp.engine import (
     STATUS_KEY,
@@ -68,13 +68,81 @@ DEFAULT_TOP_LEVEL_EXCLUDE_DIRS: frozenset[str] = frozenset({"build", "dist"})
 
 @dataclass
 class ScanResult:
-    """Read-only result of scanning a Python codebase via AST."""
+    """Read-only result of scanning a Python codebase via AST.
+
+    ``settings`` records how the scan was made (see :func:`scan_settings`). It is ``None`` for
+    a hand-made result, which can never be stored as the build settings of a graph.
+    ``stale_files`` lists files whose last valid facts stood in for unreadable content (only
+    the refresh library makes such scans; the normal scan has none).
+    """
 
     files_scanned: int
     nodes: list[dict[str, Any]] = field(default_factory=list)
     edges: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[dict[str, Any]] = field(default_factory=list)
     failed_files: list[str] = field(default_factory=list)
+    stale_files: list[str] = field(default_factory=list)
+    settings: dict[str, Any] | None = None
+
+
+# ----------------------------------------------------------------------------------------------
+# Reading one file into small facts, and linking facts of all files
+# ----------------------------------------------------------------------------------------------
+#
+# ``read_file_facts`` is the only place that looks at a file. Its result (``FileFacts``) holds what
+# the linker needs and nothing else: no parse tree and nothing derived from the file's path, so
+# two files with the same content share one value. Path-based fallbacks (``Python module <path>``)
+# and relative-import resolution happen in ``link_project``.
+
+
+@dataclass(frozen=True, slots=True)
+class ImportFact:
+    """One ``import`` or ``from ... import`` statement."""
+
+    is_from: bool
+    module: str | None
+    level: int
+    names: tuple[tuple[str, str | None], ...]  # (name, asname)
+
+
+@dataclass(frozen=True, slots=True)
+class ClassFact:
+    """A top-level class: docstring line and its bases as dotted-name chains."""
+
+    name: str
+    doc: str | None
+    bases: tuple[tuple[str, ...] | None, ...]  # None: the base is not a plain (dotted) name
+    error: str | None = None  # base extraction hit the recursion limit
+
+
+@dataclass(frozen=True, slots=True)
+class FileFacts:
+    """What linking needs from one source file."""
+
+    doc: str | None  # first non-empty line of the module docstring
+    classes: tuple[ClassFact, ...]
+    imports: tuple[ImportFact, ...]  # without imports under ``if TYPE_CHECKING``
+    imports_tc: tuple[ImportFact, ...]  # with them
+    bound: frozenset[str]  # names bound at module level at run time
+    tc_from: tuple[ImportFact, ...]  # module-level ``from`` imports under ``if TYPE_CHECKING``
+    error: str | None = None  # import extraction hit the recursion limit
+
+
+class SourceTooLarge(Exception):
+    """A source file is larger than ``MAX_SOURCE_FILE_BYTES``."""
+
+    def __init__(self, size_bytes: int) -> None:
+        super().__init__(f"{size_bytes} bytes")
+        self.size_bytes = size_bytes
+
+
+@dataclass(frozen=True, slots=True)
+class FileOutcome:
+    """Result of reading one file: facts, a failure warning, or both (stale facts stand in)."""
+
+    facts: FileFacts | None
+    warning: dict[str, Any] | None = None
+    stale: bool = False
 
 
 @dataclass
@@ -82,44 +150,154 @@ class _ParsedFile:
     rel_posix: str
     parent_module: str | None
     package_name: str | None
-    tree: ast.Module
+    facts: FileFacts
     file_description: str
 
 
-def _first_docstring_line(node: ast.AST, fallback: str) -> str:
-    doc = ast.get_docstring(node, clean=True)
+def _doc_line(node: ast.AST) -> str | None:
+    doc = ast.get_docstring(node, clean=True)  # type: ignore[arg-type]
     if doc:
         for line in doc.splitlines():
             stripped = line.strip()
             if stripped:
                 return stripped
-    return fallback
+    return None
+
+
+def _import_fact(node: ast.Import | ast.ImportFrom) -> ImportFact:
+    names = tuple((alias.name, alias.asname) for alias in node.names)
+    if isinstance(node, ast.ImportFrom):
+        return ImportFact(True, node.module, node.level, names)
+    return ImportFact(False, None, 0, names)
+
+
+def _class_fact(node: ast.ClassDef) -> ClassFact:
+    try:
+        bases = tuple(
+            tuple(chain) if (chain := _flatten_attr_chain(base)) else None for base in node.bases
+        )
+    except RecursionError as exc:
+        return ClassFact(node.name, _doc_line(node), (), f"{type(exc).__name__}: {exc}")
+    return ClassFact(node.name, _doc_line(node), bases)
+
+
+def extract_file_facts(tree: ast.Module) -> FileFacts:
+    """Reduce a parsed module to the facts the linker needs."""
+    classes = tuple(_class_fact(st) for st in tree.body if isinstance(st, ast.ClassDef))
+    imports: tuple[ImportFact, ...] = ()
+    imports_tc: tuple[ImportFact, ...] = ()
+    tc_from: tuple[ImportFact, ...] = ()
+    bound: frozenset[str] = frozenset()
+    error = None
+    try:
+        imports = tuple(map(_import_fact, _collect_import_nodes(tree.body, False)))
+        imports_tc = tuple(map(_import_fact, _collect_import_nodes(tree.body, True)))
+        names, guarded = _module_level_bindings(tree.body)
+        bound = frozenset(names)
+        tc_from = tuple(map(_import_fact, guarded))
+    except RecursionError as exc:
+        error = f"{type(exc).__name__}: {exc}"
+    if imports_tc == imports:
+        imports_tc = imports
+    return FileFacts(_doc_line(tree), classes, imports, imports_tc, bound, tc_from, error)
+
+
+def parse_source_facts(data: bytes, rel_posix: str) -> FileFacts:
+    """Facts of source bytes. Raises ``UnicodeDecodeError``, ``SyntaxError``, ``ValueError``,
+    ``MemoryError`` or ``RecursionError`` like the scan always did; ``rel_posix`` only appears in
+    the text of a ``SyntaxError``."""
+    text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")  # as read_text()
+    return extract_file_facts(ast.parse(text, filename=rel_posix))
+
+
+def read_file_facts(abs_path: Path, rel_posix: str) -> FileFacts:
+    """Read and parse one file (``SourceTooLarge`` above ``MAX_SOURCE_FILE_BYTES``)."""
+    size_bytes = abs_path.stat().st_size
+    if size_bytes > MAX_SOURCE_FILE_BYTES:
+        raise SourceTooLarge(size_bytes)
+    return parse_source_facts(abs_path.read_bytes(), rel_posix)
+
+
+#: What reading a file can raise; ``read_failure_warning`` turns each into a scan warning.
+READ_ERRORS: tuple[type[BaseException], ...] = (
+    SourceTooLarge,
+    SyntaxError,
+    ValueError,  # null bytes on older Pythons, and UnicodeDecodeError
+    OSError,
+    MemoryError,
+    RecursionError,
+)
+
+
+def read_failure_warning(rel_posix: str, exc: BaseException) -> dict[str, Any]:
+    """Scan warning for a file that could not be read or parsed."""
+    if isinstance(exc, SourceTooLarge):
+        return {
+            "kind": "file_too_large",
+            "file": rel_posix,
+            "size_bytes": exc.size_bytes,
+            "message": (
+                f"File is {exc.size_bytes} bytes, larger than the "
+                f"{MAX_SOURCE_FILE_BYTES}-byte scan limit; skipped."
+            ),
+        }
+    if isinstance(exc, (MemoryError, RecursionError)):
+        return {
+            "kind": "parse_resource_error",
+            "file": rel_posix,
+            "message": f"{type(exc).__name__}: {exc}",
+        }
+    if isinstance(exc, (OSError, UnicodeDecodeError)):
+        return {"kind": "read_error", "file": rel_posix, "message": str(exc)}
+    return {
+        "kind": "syntax_error",
+        "file": rel_posix,
+        "line": getattr(exc, "lineno", None),
+        "message": str(exc),
+    }
+
+
+def read_outcome(abs_path: Path, rel_posix: str) -> FileOutcome:
+    """``read_file_facts`` with every read failure turned into its warning."""
+    try:
+        return FileOutcome(read_file_facts(abs_path, rel_posix))
+    except READ_ERRORS as exc:
+        return FileOutcome(None, read_failure_warning(rel_posix, exc))
 
 
 def _is_excluded_dir(dirname: str, patterns: set[str]) -> bool:
     return any(fnmatch.fnmatch(dirname, pat) for pat in patterns)
 
 
-def _discover_python_files(
-    root_path: Path, exclude_patterns: set[str]
-) -> list[tuple[Path, str]]:
-    discovered: list[tuple[Path, str]] = []
+def walk_python_files(root: str, exclude_patterns: set[str]) -> Iterator[tuple[str, str]]:
+    """(absolute path, root-relative POSIX path) of every ``.py`` file a scan looks at.
+
+    The single definition of which files belong to a scan: ``root`` itself is not entered by
+    name patterns, the top-level ``build``/``dist`` folders and every excluded directory are
+    skipped, links to directories are not followed. Order: directory by directory, sorted.
+    """
     top_level_patterns = set(DEFAULT_TOP_LEVEL_EXCLUDE_DIRS)
-    for dirpath, dirnames, filenames in os.walk(root_path, followlinks=False):
-        at_root = Path(dirpath) == root_path
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        at_root = dirpath == root
         dirnames[:] = sorted(
             d
             for d in dirnames
             if not _is_excluded_dir(d, exclude_patterns)
             and not (at_root and _is_excluded_dir(d, top_level_patterns))
         )
+        prefix = "" if at_root else os.path.relpath(dirpath, root).replace(os.sep, "/") + "/"
         for filename in sorted(filenames):
-            if not filename.endswith(".py"):
-                continue
-            abs_path = Path(dirpath) / filename
-            rel_raw = abs_path.relative_to(root_path).as_posix()
-            canonical = normalize_node_id(rel_raw, NodeType.FILE)
-            discovered.append((abs_path, canonical))
+            if filename.endswith(".py"):
+                yield os.path.join(dirpath, filename), prefix + filename
+
+
+def _discover_python_files(
+    root_path: Path, exclude_patterns: set[str]
+) -> list[tuple[Path, str]]:
+    discovered = [
+        (Path(abs_path), normalize_node_id(rel_raw, NodeType.FILE))
+        for abs_path, rel_raw in walk_python_files(str(root_path), exclude_patterns)
+    ]
     discovered.sort(key=lambda item: item[1])
     return discovered
 
@@ -254,17 +432,19 @@ def _import_root(directory: Path, packages: Container[Path]) -> Path:
     return root
 
 
-def _build_package_hierarchy(
-    discovered_files: list[tuple[Path, str]],
-) -> tuple[
-    dict[Path, str],
-    dict[str, str | None],
-    dict[str, str],
-    dict[str, str | None],
-    list[dict[str, Any]],
-    list[dict[str, Any]],
-    dict[str, list[str]],
-]:
+class PackageHierarchy(NamedTuple):
+    """Everything that follows from the set of scanned file paths (not from their content)."""
+
+    dir_to_module: dict[Path, str]
+    file_to_parent_module: dict[str, str | None]
+    module_to_file: dict[str, str]
+    file_to_package: dict[str, str | None]
+    module_nodes: list[dict[str, Any]]
+    module_edges: list[dict[str, Any]]
+    ambiguous: dict[str, list[str]]
+
+
+def build_package_hierarchy(rels: Sequence[str]) -> PackageHierarchy:
     """Identify package/test modules, module->file map, and structural hierarchy edges.
 
     Module names are relative to their topmost package, so two unrelated directories can yield
@@ -277,7 +457,7 @@ def _build_package_hierarchy(
     pkg_dirs: set[Path] = set()
     has_tests_dir = False
 
-    for _abs_path, rel_posix in discovered_files:
+    for rel_posix in rels:
         rel_path = Path(rel_posix)
         parent = rel_path.parent
         if rel_path.name == "__init__.py" and parent != Path("."):
@@ -327,7 +507,7 @@ def _build_package_hierarchy(
     claims: dict[str, list[str]] = defaultdict(list)
     file_to_package: dict[str, str | None] = {}
 
-    for _abs_path, rel_posix in discovered_files:
+    for rel_posix in rels:
         rel_path = Path(rel_posix)
         parent = rel_path.parent
 
@@ -367,7 +547,7 @@ def _build_package_hierarchy(
         else:
             ambiguous[name] = candidates
 
-    return (
+    return PackageHierarchy(
         dir_to_module,
         file_to_parent_module,
         module_to_file,
@@ -378,40 +558,91 @@ def _build_package_hierarchy(
     )
 
 
-def scan_python_project(
-    root_dir: str | Path,
-    exclude_dirs: set[str] | None = None,
-    include_type_checking: bool = False,
-) -> ScanResult:
-    """Scan a Python codebase via stdlib ast and return extracted nodes, edges, and warnings."""
+def scan_settings(exclude_dirs: Iterable[str] | None, include_type_checking: bool) -> dict[str, Any]:
+    """How a scan was made (the part of the build settings that belongs to the scan)."""
+    return {
+        "exclude_dirs": sorted(set(exclude_dirs or ())),
+        "include_type_checking": bool(include_type_checking),
+    }
+
+
+def exclude_patterns_for(exclude_dirs: Iterable[str] | None) -> set[str]:
+    """Directory name patterns a scan skips: the defaults plus the caller's own."""
+    patterns = set(DEFAULT_EXCLUDE_DIRS)
+    if exclude_dirs:
+        patterns.update(exclude_dirs)
+    return patterns
+
+
+def outside_root_warning(rel_posix: str) -> dict[str, Any]:
+    return {
+        "kind": "symlink_outside_root",
+        "file": rel_posix,
+        "message": "File resolves outside the scan root (symlink); skipped.",
+    }
+
+
+def resolves_inside(abs_path: Path, root_path: Path) -> bool:
+    """Whether ``abs_path`` (links followed) still lies under the resolved scan root."""
+    try:
+        real = abs_path.resolve()
+    except (OSError, RuntimeError):
+        return False
+    return real.is_relative_to(root_path)
+
+
+def resolve_scan_root(root_dir: str | Path) -> Path:
     root_path = Path(root_dir).resolve()
     if not root_path.exists() or not root_path.is_dir():
         raise GraphValidationError(
             f"root_dir '{root_dir}' does not exist or is not a directory."
         )
+    return root_path
 
-    exclude_patterns = set(DEFAULT_EXCLUDE_DIRS)
-    if exclude_dirs:
-        exclude_patterns.update(exclude_dirs)
 
-    discovered_all = _discover_python_files(root_path, exclude_patterns)
+def scan_python_project(
+    root_dir: str | Path,
+    exclude_dirs: set[str] | None = None,
+    include_type_checking: bool = False,
+) -> ScanResult:
+    """Scan a Python codebase via stdlib ast and return extracted nodes, edges, and warnings.
+
+    Reads every file into ``FileFacts`` (``read_outcome``) and links them (``link_project``).
+    """
+    root_path = resolve_scan_root(root_dir)
+    discovered_all = _discover_python_files(root_path, exclude_patterns_for(exclude_dirs))
     symlink_warnings: list[dict[str, Any]] = []
-    discovered: list[tuple[Path, str]] = []
+    outcomes: dict[str, FileOutcome] = {}
     for abs_path, rel_posix in discovered_all:
-        try:
-            real = abs_path.resolve()
-        except (OSError, RuntimeError):
-            real = None
-        if real is None or not real.is_relative_to(root_path):
-            symlink_warnings.append(
-                {
-                    "kind": "symlink_outside_root",
-                    "file": rel_posix,
-                    "message": "File resolves outside the scan root (symlink); skipped.",
-                }
-            )
+        if not resolves_inside(abs_path, root_path):
+            symlink_warnings.append(outside_root_warning(rel_posix))
             continue
-        discovered.append((abs_path, rel_posix))
+        outcomes[rel_posix] = read_outcome(abs_path, rel_posix)
+    result = link_project(
+        list(outcomes),
+        outcomes,
+        include_type_checking,
+        leading_warnings=symlink_warnings,
+    )
+    result.settings = scan_settings(exclude_dirs, include_type_checking)
+    return result
+
+
+def link_project(
+    rels: Sequence[str],
+    outcomes: Mapping[str, FileOutcome],
+    include_type_checking: bool = False,
+    *,
+    leading_warnings: Sequence[dict[str, Any]] = (),
+    hierarchy: PackageHierarchy | None = None,
+) -> ScanResult:
+    """Link the facts of all files into nodes, edges and warnings.
+
+    ``rels`` are the scanned files, sorted. A file whose outcome has a warning is reported (and
+    listed in ``failed_files``) in that order; with ``stale`` facts it still takes part in
+    linking and is listed in ``stale_files`` instead. ``hierarchy`` may be passed when it was
+    built before for exactly these ``rels``.
+    """
     (
         dir_to_module,
         file_to_parent_module,
@@ -420,9 +651,9 @@ def scan_python_project(
         module_nodes,
         module_edges,
         ambiguous_modules,
-    ) = _build_package_hierarchy(discovered)
+    ) = hierarchy if hierarchy is not None else build_package_hierarchy(rels)
 
-    warnings: list[dict[str, Any]] = list(symlink_warnings)
+    warnings: list[dict[str, Any]] = list(leading_warnings)
     for name, files in sorted(ambiguous_modules.items()):
         shown = ", ".join(files[:3]) + (", ..." if len(files) > 3 else "")
         warnings.append(
@@ -436,7 +667,7 @@ def scan_python_project(
                 ),
             }
         )
-    known_files = {rel for _path, rel in discovered}
+    known_files = set(rels)
 
     @functools.cache
     def _roots(directory: str) -> tuple[str, str]:
@@ -479,78 +710,36 @@ def scan_python_project(
 
     parsed_files: list[_ParsedFile] = []
     failed_files: list[str] = []
+    stale: set[str] = set()
 
     def _fail(rel: str, warning: dict[str, Any]) -> None:
         warnings.append(warning)
         if rel not in failed_files:
             failed_files.append(rel)
 
-    for abs_path, rel_posix in discovered:
-        try:
-            size_bytes = abs_path.stat().st_size
-            if size_bytes > MAX_SOURCE_FILE_BYTES:
-                _fail(
-                    rel_posix,
-                    {
-                        "kind": "file_too_large",
-                        "file": rel_posix,
-                        "size_bytes": size_bytes,
-                        "message": (
-                            f"File is {size_bytes} bytes, larger than the "
-                            f"{MAX_SOURCE_FILE_BYTES}-byte scan limit; skipped."
-                        ),
-                    },
-                )
-                continue
-            source_text = abs_path.read_text(encoding="utf-8")
-            tree = ast.parse(source_text, filename=rel_posix)
-            desc = _first_docstring_line(tree, fallback=f"Python module {rel_posix}")
-        except (SyntaxError, ValueError) as exc:
-            # ValueError covers source containing null bytes on older Pythons.
-            # UnicodeDecodeError is a ValueError subclass: report it as a read error.
-            if isinstance(exc, UnicodeDecodeError):
-                _fail(rel_posix, {"kind": "read_error", "file": rel_posix, "message": str(exc)})
-                continue
-            _fail(
-                rel_posix,
-                {
-                    "kind": "syntax_error",
-                    "file": rel_posix,
-                    "line": getattr(exc, "lineno", None),
-                    "message": str(exc),
-                },
-            )
+    for rel_posix in rels:
+        outcome = outcomes[rel_posix]
+        if outcome.warning is not None:
+            _fail(rel_posix, outcome.warning)
+        if outcome.facts is None:
             continue
-        except OSError as exc:
-            _fail(rel_posix, {"kind": "read_error", "file": rel_posix, "message": str(exc)})
-            continue
-        except (MemoryError, RecursionError) as exc:
-            _fail(
-                rel_posix,
-                {
-                    "kind": "parse_resource_error",
-                    "file": rel_posix,
-                    "message": f"{type(exc).__name__}: {exc}",
-                },
-            )
-            continue
-
+        if outcome.stale:
+            stale.add(rel_posix)
         parsed_files.append(
             _ParsedFile(
                 rel_posix=rel_posix,
                 parent_module=file_to_parent_module[rel_posix],
                 package_name=file_to_package[rel_posix],
-                tree=tree,
-                file_description=desc,
+                facts=outcome.facts,
+                file_description=outcome.facts.doc or f"Python module {rel_posix}",
             )
         )
 
     # Extract top-level ClassDefs using always-canonical <file_path>:<ClassName> IDs
-    raw_class_defs: list[tuple[_ParsedFile, ast.ClassDef]] = []
+    raw_class_defs: list[tuple[_ParsedFile, ClassFact]] = []
     for pf in parsed_files:
-        for stmt in pf.tree.body:
-            if isinstance(stmt, ast.ClassDef):
-                raw_class_defs.append((pf, stmt))
+        for class_fact in pf.facts.classes:
+            raw_class_defs.append((pf, class_fact))
 
     local_classes: dict[str, dict[str, str]] = defaultdict(dict)
     class_nodes: list[dict[str, Any]] = []
@@ -561,9 +750,7 @@ def scan_python_project(
             continue
         cls_id = f"{pf.rel_posix}:{cls_node.name}"
         local_classes[pf.rel_posix][cls_node.name] = cls_id
-        cls_desc = _first_docstring_line(
-            cls_node, fallback=f"Class {cls_node.name} in {pf.rel_posix}"
-        )
+        cls_desc = cls_node.doc or f"Class {cls_node.name} in {pf.rel_posix}"
         class_nodes.append(
             {
                 "node_id": cls_id,
@@ -610,35 +797,35 @@ def scan_python_project(
                 }
             )
 
-        try:
-            file_imports = _collect_import_nodes(pf.tree.body, include_type_checking)
-            bound_names, type_checking_imports = _module_level_bindings(pf.tree.body)
-        except RecursionError as exc:
+        if pf.facts.error is not None:
             _fail(
                 pf.rel_posix,
                 {
                     "kind": "analysis_error",
                     "file": pf.rel_posix,
-                    "message": f"Import extraction failed ({type(exc).__name__}: {exc}); file edges skipped.",
+                    "message": f"Import extraction failed ({pf.facts.error}); file edges skipped.",
                 },
             )
             continue
+        file_imports = pf.facts.imports_tc if include_type_checking else pf.facts.imports
+        bound_names = pf.facts.bound
+        type_checking_imports = pf.facts.tc_from
 
         for imp in file_imports:
-            if isinstance(imp, ast.Import):
-                for alias in imp.names:
-                    target_file = _module_file(alias.name, pf.rel_posix)
+            if not imp.is_from:
+                for alias_name, alias_asname in imp.names:
+                    target_file = _module_file(alias_name, pf.rel_posix)
                     if target_file is not None and target_file != pf.rel_posix:
                         depends_on_pairs.add((pf.rel_posix, target_file))
-                        bind_name = alias.asname or alias.name.split(".")[0]
-                        if alias.asname or "." not in alias.name:
+                        bind_name = alias_asname or alias_name.split(".")[0]
+                        if alias_asname or "." not in alias_name:
                             module_aliases[pf.rel_posix][bind_name] = target_file
-            elif isinstance(imp, ast.ImportFrom):
+            else:
                 base_mod = _resolve_relative_base(pf.package_name, imp.module, imp.level)
                 if not base_mod:
                     continue
-                for alias in imp.names:
-                    if alias.name == "*":
+                for alias_name, alias_asname in imp.names:
+                    if alias_name == "*":
                         target_file = _module_file(base_mod, pf.rel_posix)
                         if target_file is not None and target_file != pf.rel_posix:
                             depends_on_pairs.add((pf.rel_posix, target_file))
@@ -651,12 +838,12 @@ def scan_python_project(
                                 )
                         continue
 
-                    sub_mod = f"{base_mod}.{alias.name}"
+                    sub_mod = f"{base_mod}.{alias_name}"
                     sub_file = _module_file(sub_mod, pf.rel_posix)
                     if sub_file is None and sub_mod in ambiguous_modules:
                         continue  # never fall back to the package file for an unclear submodule
                     base_file = _module_file(base_mod, pf.rel_posix)
-                    local_name = alias.asname or alias.name
+                    local_name = alias_asname or alias_name
 
                     if sub_file is not None:
                         if sub_file != pf.rel_posix:
@@ -665,17 +852,17 @@ def scan_python_project(
                     elif base_file is not None:
                         if base_file != pf.rel_posix:
                             depends_on_pairs.add((pf.rel_posix, base_file))
-                        symbol_imports[pf.rel_posix][local_name] = (base_file, alias.name)
+                        symbol_imports[pf.rel_posix][local_name] = (base_file, alias_name)
 
         for imp in type_checking_imports:
             base_mod = _resolve_relative_base(pf.package_name, imp.module, imp.level)
             base_file = _module_file(base_mod, pf.rel_posix) if base_mod else None
             if base_file is None:
                 continue
-            for alias in imp.names:
-                local_name = alias.asname or alias.name
-                if alias.name != "*" and local_name not in bound_names:
-                    lazy_exports[pf.rel_posix][local_name] = (base_file, alias.name)
+            for alias_name, alias_asname in imp.names:
+                local_name = alias_asname or alias_name
+                if alias_name != "*" and local_name not in bound_names:
+                    lazy_exports[pf.rel_posix][local_name] = (base_file, alias_name)
 
     def _resolve_class_symbol(
         file_path: str, sym_name: str, depth: int = 0, *, lazy: bool = True
@@ -695,8 +882,7 @@ def scan_python_project(
             return _resolve_class_symbol(target_file, orig_name, depth + 1)
         return None
 
-    def _resolve_base_expr(file_path: str, expr: ast.expr) -> str | None:
-        parts = _flatten_attr_chain(expr)
+    def _resolve_base_chain(file_path: str, parts: tuple[str, ...] | None) -> str | None:
         if not parts:
             return None
         if len(parts) == 1:
@@ -716,13 +902,7 @@ def scan_python_project(
     inherits_pairs: set[tuple[str, str]] = set()
     for pf, cls_node in raw_class_defs:
         child_id = local_classes[pf.rel_posix][cls_node.name]
-        try:
-            cls_pairs: set[tuple[str, str]] = set()
-            for base_expr in cls_node.bases:
-                base_id = _resolve_base_expr(pf.rel_posix, base_expr)
-                if base_id is not None and base_id != child_id:
-                    cls_pairs.add((child_id, base_id))
-        except RecursionError as exc:
+        if cls_node.error is not None:
             _fail(
                 pf.rel_posix,
                 {
@@ -730,12 +910,15 @@ def scan_python_project(
                     "file": pf.rel_posix,
                     "message": (
                         f"Class base resolution failed for {cls_node.name} "
-                        f"({type(exc).__name__}: {exc}); inheritance edges skipped."
+                        f"({cls_node.error}); inheritance edges skipped."
                     ),
                 },
             )
             continue
-        inherits_pairs.update(cls_pairs)
+        for chain in cls_node.bases:
+            base_id = _resolve_base_chain(pf.rel_posix, chain)
+            if base_id is not None and base_id != child_id:
+                inherits_pairs.add((child_id, base_id))
 
     depends_on_edges = [
         {
@@ -766,11 +949,12 @@ def scan_python_project(
     ]
 
     return ScanResult(
-        files_scanned=len(discovered),
+        files_scanned=len(rels),
         nodes=all_nodes,
         edges=all_edges,
         warnings=warnings,
-        failed_files=sorted(failed_files),
+        failed_files=sorted(f for f in failed_files if f not in stale),
+        stale_files=sorted(stale),
     )
 
 
@@ -1185,6 +1369,7 @@ def apply_sync_scan(
     migrate_legacy_class_ids: bool = True,
     record_cycle_fallbacks: bool = True,
     commit: Callable[[LayeredKnowledgeGraph], None] | None = None,
+    record_scan_settings: bool = True,
 ) -> dict[str, Any]:
     """Apply a filesystem scan to graph under its lock: diff, stage, persist, then swap.
 
@@ -1193,6 +1378,12 @@ def apply_sync_scan(
     changed, the staged graph is persisted first (via ``commit`` when given, else
     ``storage.save``) and only then swapped into ``graph``. A warm no-op performs zero
     ``graph.clone()`` and zero ``storage.save()`` calls.
+
+    The build settings of the scan are stored in the graph (``graph.ast_scan``, written to the
+    graph file as ``ast_scan``) when the AST layer afterwards equals this one scan, see
+    ``_settings_to_store``; otherwise they are removed. ``record_scan_settings=False`` is for a
+    caller whose scan root is not the folder the graph will be refreshed from. If only that
+    changes, the staged copy is a shallow one and the result stays ``changed: False``.
     """
     with graph.lock:
         warnings = list(scan.warnings)
@@ -1220,16 +1411,38 @@ def apply_sync_scan(
             if migrate_legacy_class_ids
             else {}
         )
+        # Always diffed as if pruning: what a pruning sync would remove is what is left over
+        # after a sync that does not prune (``_settings_to_store`` needs to know).
         diff = _compute_sync_diff(
             graph=graph,
             scan_nodes=scan.nodes,
             active_edges=active_edges,
             legacy_migrations=legacy_migrations,
-            prune=prune,
+            prune=True,
             record_cycle_fallbacks=record_cycle_fallbacks,
             failed_files=scan.failed_files,
         )
+        left_over = bool(
+            diff["edges_to_prune"] or diff["nodes_to_prune"] or diff["nodes_to_tombstone"]
+        )
+        if not prune:
+            diff.update(
+                edges_to_prune=[],
+                nodes_to_prune=[],
+                nodes_to_tombstone=[],
+                tombstones_still_missing=[],
+                semantic_edges={},
+            )
         warnings.extend(diff["collision_warnings"])
+        target_settings = _settings_to_store(
+            graph,
+            scan,
+            enabled=record_scan_settings and not dry_run,
+            record_cycle_fallbacks=record_cycle_fallbacks,
+            skipped_inactive=skipped_inactive,
+            collisions=bool(diff["collision_warnings"]),
+            left_over=left_over and not prune,
+        )
 
         nodes_to_upsert = [*diff["nodes_to_create"], *diff["nodes_to_update"]]
         edges_to_upsert = [*diff["edges_to_create"], *diff["edges_to_update"]]
@@ -1249,7 +1462,15 @@ def apply_sync_scan(
             and not nodes_to_tombstone
         ):
             if not dry_run:
-                _save_initial_file(graph, storage)
+                if target_settings is not None and not _is_plain_ast_layer(graph):
+                    target_settings = None
+                if target_settings != graph.current_ast_scan():
+                    # Only the build settings differ: shallow copy, persist, swap (one save).
+                    staged = graph.clone_shallow()
+                    staged.seal_ast_scan(target_settings)
+                    _persist_and_swap(graph, storage, staged, commit)
+                else:
+                    _save_initial_file(graph, storage)
             return {
                 "ok": True,
                 "dry_run": dry_run,
@@ -1333,6 +1554,10 @@ def apply_sync_scan(
                 }
             )
 
+        if target_settings is not None and not _is_plain_ast_layer(staged):
+            target_settings = None
+        staged.seal_ast_scan(target_settings)
+
         changed = (
             nodes_created > 0
             or nodes_updated > 0
@@ -1347,13 +1572,9 @@ def apply_sync_scan(
 
         if not dry_run:
             if changed:
-                if commit is not None:
-                    commit(staged)
-                elif storage is not None:
-                    storage.save(staged)
-                    graph.commit_staged(staged)
-                else:
-                    graph.commit_staged(staged)
+                _persist_and_swap(graph, storage, staged, commit)
+            elif target_settings != graph.current_ast_scan():
+                _persist_and_swap(graph, storage, staged, commit)
             else:
                 _save_initial_file(graph, storage)
 
@@ -1373,6 +1594,94 @@ def apply_sync_scan(
             "semantic_edges_at_risk": at_risk,
             "warnings": warnings,
         }
+
+
+def _settings_to_store(
+    graph: LayeredKnowledgeGraph,
+    scan: ScanResult,
+    *,
+    enabled: bool,
+    record_cycle_fallbacks: bool,
+    skipped_inactive: set[str],
+    collisions: bool,
+    left_over: bool,
+) -> dict[str, Any] | None:
+    """Build settings to store in the graph, or None: the AST layer is not known to equal this scan.
+
+    The stored settings promise that the graph's AST layer (nodes, types, metadata and edges that
+    sync owns) is what ``scan`` builds with those settings, so that the refresh can rebuild it from
+    the files. That holds after a sync that completed the whole scan, and only then. When in doubt,
+    nothing is stored. Called with the live graph before the sync; the metadata check
+    (``_is_plain_ast_layer``) is repeated on the result.
+
+    Not stored when:
+    - the caller does not want it (a scan of a folder the graph is not refreshed from), a dry run,
+      or a hand-made scan result that does not say how it was made;
+    - a relation is inactive: its scan edges were skipped, and AST edges already dormant stay;
+    - an ID/type collision kept a manual node under an AST id;
+    - a file that failed to parse still has nodes in the graph (sync protects them, they are
+      stale), or without ``--prune`` something AST-managed is left over that the scan no longer
+      has. Tombstones that prune keeps (they have manual edges) are not leftovers: a fresh build
+      on the same manual content keeps them too.
+    The decision depends only on the graph and the scan, so running the same sync again decides
+    the same and writes nothing. Excluded directory patterns are stored as given (a pattern with
+    a separator never matches, here and in the refresh alike).
+    """
+    if (
+        not enabled
+        or scan.settings is None
+        or skipped_inactive
+        or collisions
+        or left_over
+        or _has_protected_leftovers(graph, scan.failed_files)
+        or any(is_ast_managed(e.metadata) for e in graph._dormant_edges.values())
+    ):
+        return None
+    return {**scan.settings, "record_cycle_fallbacks": record_cycle_fallbacks}
+
+
+def _persist_and_swap(
+    graph: LayeredKnowledgeGraph,
+    storage: GraphStorage | None,
+    staged: LayeredKnowledgeGraph,
+    commit: Callable[[LayeredKnowledgeGraph], None] | None,
+) -> None:
+    """Persist ``staged`` (via ``commit`` when given, else ``storage``), then swap it in."""
+    if commit is not None:
+        commit(staged)
+        return
+    if storage is not None:
+        storage.save(staged)
+    graph.commit_staged(staged)
+
+
+_AST_NODE_METADATA = frozenset({MANAGED_BY_KEY, STATUS_KEY})
+_AST_EDGE_METADATA = frozenset({MANAGED_BY_KEY, "reason", "original_relation"})
+
+
+def _is_plain_ast_layer(graph: LayeredKnowledgeGraph) -> bool:
+    """Whether every AST-managed node and edge carries only the metadata sync itself writes.
+
+    Extra keys (added by hand) survive any sync but a fresh build would not have them, so such
+    a layer does not equal one scan.
+    """
+    return all(
+        set(node.metadata) <= _AST_NODE_METADATA
+        for node in graph._nodes.values()
+        if is_ast_managed(node.metadata)
+    ) and all(
+        set(edge.metadata) <= _AST_EDGE_METADATA
+        for edge in graph._edges.values()
+        if is_ast_managed(edge.metadata)
+    )
+
+
+def _has_protected_leftovers(graph: LayeredKnowledgeGraph, failed_files: Sequence[str]) -> bool:
+    """Whether the graph holds nodes of a file that failed to parse (sync keeps them as they are)."""
+    if not failed_files:
+        return False
+    failed = set(failed_files)
+    return any(nid in failed or nid.partition(":")[0] in failed for nid in graph._nodes)
 
 
 def _semantic_edges_at_risk(

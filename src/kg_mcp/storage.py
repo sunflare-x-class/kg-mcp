@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from kg_mcp.engine import LayeredKnowledgeGraph
+from kg_mcp.engine import LayeredKnowledgeGraph, parse_ast_scan
 from kg_mcp.models import GraphValidationError, InternalToolError
 
 SCHEMA_VERSION = 1
@@ -40,14 +40,19 @@ class GraphStorage:
         with graph.lock:
             live_and_dormant = [*graph.list_edges(), *graph.list_dormant_edges()]
             live_and_dormant.sort(key=lambda e: (e.relation, e.source, e.target))
-            return {
+            payload: dict[str, Any] = {
                 "schema_version": SCHEMA_VERSION,
                 "saved_at": datetime.now(timezone.utc).isoformat(),
                 "active_packs": graph.registry.active_pack_names(),
                 "strict_types": graph.strict_types,
-                "nodes": [node.model_dump(mode="json") for node in graph.list_nodes()],
-                "edges": [edge.model_dump(mode="json") for edge in live_and_dormant],
             }
+            # Build settings of the AST layer: written only while the layer still equals that scan.
+            ast_scan = graph.current_ast_scan()
+            if ast_scan is not None:
+                payload["ast_scan"] = ast_scan
+            payload["nodes"] = [node.model_dump(mode="json") for node in graph.list_nodes()]
+            payload["edges"] = [edge.model_dump(mode="json") for edge in live_and_dormant]
+            return payload
 
     def _write_json_atomic(self, target_path: Path, payload: dict[str, Any]) -> Path:
         self._refuse_write(target_path)
@@ -168,6 +173,9 @@ class GraphStorage:
                     "Preserving %d edge(s) with unknown relation '%s' as dormant", count, rel
                 )
 
+            # Settings are trusted only in their exact shape; the layer is fingerprinted as loaded,
+            # so a later manual change to an AST node or edge drops them on the next save.
+            staged.seal_ast_scan(parse_ast_scan(payload.get("ast_scan")))
             graph.commit_staged(staged)
             return True
 

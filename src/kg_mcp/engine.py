@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import copy
 import functools
+import hashlib
+import json
 import threading
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -67,6 +69,32 @@ class NodeSnapshot:
 
 
 CYCLE_FALLBACK_REASON = "cycle_fallback"
+
+AST_SCAN_KEYS = ("exclude_dirs", "include_type_checking", "record_cycle_fallbacks")
+
+
+def _copy_ast_scan(settings: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    if settings is None:
+        return None
+    return {k: list(v) if isinstance(v, list) else v for k, v in settings.items()}
+
+
+def parse_ast_scan(raw: Any) -> dict[str, Any] | None:
+    """Build settings read from a graph file: the exact known shape, else None (when in doubt, absent)."""
+    if not isinstance(raw, dict) or set(raw) != set(AST_SCAN_KEYS):
+        return None
+    excludes = raw["exclude_dirs"]
+    if not isinstance(excludes, list) or not all(isinstance(x, str) for x in excludes):
+        return None
+    if not isinstance(raw["include_type_checking"], bool) or not isinstance(
+        raw["record_cycle_fallbacks"], bool
+    ):
+        return None
+    return {
+        "exclude_dirs": sorted(set(excludes)),
+        "include_type_checking": raw["include_type_checking"],
+        "record_cycle_fallbacks": raw["record_cycle_fallbacks"],
+    }
 
 
 class LayeredKnowledgeGraph:
@@ -144,6 +172,10 @@ class LayeredKnowledgeGraph:
         # Monotonic edge-change counter (never restored by undo) keying the cycle-fallback index.
         self._edge_epoch: int = 0
         self._fallback_index_cache: tuple[int, dict[str, tuple[dict[str, set[str]], dict[str, set[str]]]]] | None = None
+        # Build settings of the AST layer (see ``seal_ast_scan``); None when the layer is not known
+        # to equal one scan. ``_ast_fingerprint`` is the layer's fingerprint when it was sealed.
+        self.ast_scan: dict[str, Any] | None = None
+        self._ast_fingerprint: str | None = None
 
     #: Mutable state swapped atomically by ``commit_staged``.
     _STATE_FIELDS: tuple[str, ...] = (
@@ -153,6 +185,8 @@ class LayeredKnowledgeGraph:
         "_incoming",
         "_dormant_edges",
         "_strict_violations",
+        "ast_scan",
+        "_ast_fingerprint",
     )
 
     @property
@@ -300,7 +334,75 @@ class LayeredKnowledgeGraph:
             key: edge.model_copy(deep=True) for key, edge in self._dormant_edges.items()
         }
         cloned._strict_violations = dict(self._strict_violations)
+        cloned.ast_scan = _copy_ast_scan(self.ast_scan)
+        cloned._ast_fingerprint = self._ast_fingerprint
         return cloned
+
+    @_synchronized
+    def clone_shallow(self) -> LayeredKnowledgeGraph:
+        """Return a copy that owns its containers but shares every ``Node`` and ``Edge`` object.
+
+        Cheap (no model copies), for building a replacement state that is swapped in with
+        ``commit_staged``. This is only sound because Node and Edge objects are never edited in
+        place: every change builds a new object (``update_node``, edge metadata merges) and
+        replaces the old one in the copy's own dict. Keep it so; ``tests/test_clone_shallow.py``
+        enforces it. Never hand a shared object's ``metadata`` dict to code that mutates it.
+        """
+        cloned = LayeredKnowledgeGraph(registry=self.registry, strict_types=self.strict_types)
+        cloned.revision = self.revision
+        cloned._nodes = dict(self._nodes)
+        cloned._edges = dict(self._edges)
+        for rel, adj in self._outgoing.items():
+            out = cloned._outgoing[rel]
+            for src, targets in adj.items():
+                out[src] = set(targets)
+        for rel, adj in self._incoming.items():
+            inc = cloned._incoming[rel]
+            for tgt, sources in adj.items():
+                inc[tgt] = set(sources)
+        cloned._dormant_edges = dict(self._dormant_edges)
+        cloned._strict_violations = dict(self._strict_violations)
+        cloned.ast_scan = _copy_ast_scan(self.ast_scan)
+        cloned._ast_fingerprint = self._ast_fingerprint
+        return cloned
+
+    @_synchronized
+    def ast_layer_fingerprint(self) -> str:
+        """Fingerprint of everything AST sync owns: its nodes (id, type, metadata) and edges.
+
+        Descriptions are left out on purpose (a hand-written one never changes what a scan builds),
+        and so are manual nodes and edges.
+        """
+        digest = hashlib.blake2b(digest_size=16)
+        for nid in sorted(self._nodes):
+            node = self._nodes[nid]
+            if is_ast_managed(node.metadata):
+                digest.update(
+                    json.dumps([nid, node.type.value, node.metadata], sort_keys=True, default=str).encode()
+                )
+        digest.update(b"\x00")
+        for key in sorted(self._edges):
+            edge = self._edges[key]
+            if is_ast_managed(edge.metadata):
+                digest.update(json.dumps([key, edge.metadata], sort_keys=True, default=str).encode())
+        return digest.hexdigest()
+
+    @_synchronized
+    def seal_ast_scan(self, settings: Mapping[str, Any] | None) -> None:
+        """Record that the AST layer now equals one scan made with ``settings`` (None: it does not).
+
+        Call after the layer was built or refreshed and before the graph is saved or swapped in.
+        """
+        self.ast_scan = None if settings is None else _copy_ast_scan(settings)
+        self._ast_fingerprint = None if settings is None else self.ast_layer_fingerprint()
+
+    @_synchronized
+    def current_ast_scan(self) -> dict[str, Any] | None:
+        """The build settings, or None when absent or when the AST layer changed since they were
+        sealed (a manual change to an AST node or edge): then it no longer equals that scan."""
+        if self.ast_scan is None or self._ast_fingerprint != self.ast_layer_fingerprint():
+            return None
+        return _copy_ast_scan(self.ast_scan)
 
     @_synchronized
     def add_node(

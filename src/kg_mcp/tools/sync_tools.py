@@ -49,6 +49,8 @@ def register_sync_tools(mcp: MCPServer, ctx: ToolContext) -> None:
             dry_run=dry_run,
             record_cycle_fallbacks=record_cycle_fallbacks,
             commit=ctx.commit_staged,
+            # The stored build settings carry no folder: they only fit the workspace root.
+            record_scan_settings=resolved_root == ctx.workspace_root.resolve(),
         )
         warnings = result.get("warnings", [])
         result["warnings_total"] = len(warnings)

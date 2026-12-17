@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-16T16:43:46.396683+00:00",
+  "saved_at": "2026-12-17T09:05:02.179728+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -8,6 +8,15 @@
     "associative"
   ],
   "strict_types": true,
+  "ast_scan": {
+    "exclude_dirs": [
+      ".claude",
+      "benchmarks",
+      "resources"
+    ],
+    "include_type_checking": false,
+    "record_cycle_fallbacks": true
+  },
   "nodes": [
     {
       "id": "Req_ASTAutoSync",
@@ -212,9 +221,57 @@
       }
     },
     {
+      "id": "src/kg_mcp/ast_sync.py:ClassFact",
+      "type": "class",
+      "description": "A top-level class: docstring line and its bases as dotted-name chains.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:FileFacts",
+      "type": "class",
+      "description": "What linking needs from one source file.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:FileOutcome",
+      "type": "class",
+      "description": "Result of reading one file: facts, a failure warning, or both (stale facts stand in).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:ImportFact",
+      "type": "class",
+      "description": "One ``import`` or ``from ... import`` statement.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:PackageHierarchy",
+      "type": "class",
+      "description": "Everything that follows from the set of scanned file paths (not from their content).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/ast_sync.py:ScanResult",
       "type": "class",
       "description": "Read-only result of scanning a Python codebase via AST.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/ast_sync.py:SourceTooLarge",
+      "type": "class",
+      "description": "A source file is larger than ``MAX_SOURCE_FILE_BYTES``.",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1135,6 +1192,30 @@
       "id": "tests/test_v043_search.py",
       "type": "file",
       "description": "v0.4.3-b: kg_search_nodes answers from the name lookup (synthetic names only).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_ast_scan_settings.py",
+      "type": "file",
+      "description": "v0.4.4-a: the build settings (``ast_scan``) stored in the graph file.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_ast_scan_settings.py:_Counts",
+      "type": "class",
+      "description": "Class _Counts in tests/test_v044_ast_scan_settings.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_scan_facts.py",
+      "type": "file",
+      "description": "v0.4.4-a: reading one file into facts and linking all facts (the scan uses both).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -3266,6 +3347,62 @@
       }
     },
     {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_scan_facts.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py",
       "target": "Req_ASTAutoSync",
       "relation": "implements",
@@ -3866,7 +4003,55 @@
       }
     },
     {
+      "source": "src/kg_mcp/ast_sync.py:ClassFact",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:FileFacts",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:FileOutcome",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:ImportFact",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:PackageHierarchy",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/ast_sync.py:ScanResult",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/ast_sync.py:SourceTooLarge",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "part_of",
       "metadata": {
@@ -4779,6 +4964,30 @@
     },
     {
       "source": "tests/test_v043_search.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_ast_scan_settings.py:_Counts",
+      "target": "tests/test_v044_ast_scan_settings.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_scan_facts.py",
       "target": "tests",
       "relation": "part_of",
       "metadata": {
