@@ -679,8 +679,18 @@ def link_project(
         top = _import_root(Path(directory), dir_to_module).as_posix()
         return own, "" if top == "." else top
 
+    module_cache: dict[tuple[str, str], str | None] = {}
+
     def _module_file(name: str, importer: str) -> str | None:
-        """File that ``name`` means in ``importer``.
+        """File that ``name`` means in ``importer`` (only its directory matters: cached)."""
+        directory = posixpath.dirname(importer)
+        key = (name, directory)
+        if key not in module_cache:
+            module_cache[key] = _module_file_in(name, directory)
+        return module_cache[key]
+
+    def _module_file_in(name: str, directory: str) -> str | None:
+        """File that ``name`` means in a file of ``directory``.
 
         A name claimed by several files resolves only to the one on the importer's own import
         root (its directory, or the parent of its topmost package), where Python looks first.
@@ -692,11 +702,13 @@ def link_project(
         and ``src/``: a top folder without ``__init__.py`` ("scripts/") is importable from there.
         """
 
+        tail = "/".join(part for part in name.split(".") if part)
+
         def under(root: str) -> list[str]:
-            stem = posixpath.join(root, *name.split("."))
+            stem = f"{root}/{tail}" if root else tail
             return [f for f in (f"{stem}/__init__.py", f"{stem}.py") if f in known_files]
 
-        own, top = _roots(posixpath.dirname(importer))
+        own, top = _roots(directory)
         siblings = under(own) if own != top else []
         sibling = siblings[0] if siblings else None
         in_package = posixpath.join(own, name.split(".")[0], "__init__.py") in known_files

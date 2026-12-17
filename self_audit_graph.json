@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "saved_at": "2026-12-17T09:05:02.179728+00:00",
+  "saved_at": "2026-12-17T10:03:17.820530+00:00",
   "active_packs": [
     "structural",
     "dependency",
@@ -160,6 +160,14 @@
       "id": "src/kg_mcp/__init__.py",
       "type": "file",
       "description": "Public package exports",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/_engine_cycles.py",
+      "type": "file",
+      "description": "Which edges of an acyclic relation a from-scratch build keeps (read-only helper of the engine).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -541,6 +549,46 @@
       }
     },
     {
+      "id": "src/kg_mcp/refresh.py",
+      "type": "file",
+      "description": "Keep the in-memory graph equal to the Python files on disk (library of v0.4.4; nothing uses it yet).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/refresh.py:FactsStore",
+      "type": "class",
+      "description": "Per-file facts by stamp and by content hash, with a bounded memory.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/refresh.py:GraphRefresher",
+      "type": "class",
+      "description": "Keeps the AST layer of ``graph`` equal to the files under ``root``. See the module doc.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/refresh.py:_Entry",
+      "type": "class",
+      "description": "Class _Entry in src/kg_mcp/refresh.py",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "src/kg_mcp/refresh.py:_Off",
+      "type": "class",
+      "description": "Refresh must stay off from now on (the text is the reason).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "src/kg_mcp/registry.py",
       "type": "file",
       "description": "LayerRegistry for toggling packs and inspecting schema",
@@ -808,6 +856,38 @@
       "id": "tests/_v040_helpers.py",
       "type": "file",
       "description": "Shared helpers for the v0.4.0 tests: tool calls, next_call execution, graph builders.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/_v044_refresh_helpers.py",
+      "type": "file",
+      "description": "Helpers for the refresh tests and the big runs: random source edits, an oracle, graph dumps.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/_v044_refresh_helpers.py:Mutator",
+      "type": "class",
+      "description": "Random edits of a source tree. ``edges_fn(kind)`` gives graph edges for the cycle edits.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/_v044_refresh_helpers.py:Shadow",
+      "type": "class",
+      "description": "Mirror of a working tree for the oracle (see the module doc).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/_v044_refresh_helpers.py:_Skip",
+      "type": "class",
+      "description": "An edit that would have broken a file by accident (breaking is its own edit).",
       "metadata": {
         "managed_by": "ast_sync"
       }
@@ -1213,6 +1293,38 @@
       }
     },
     {
+      "id": "tests/test_v044_clone_shallow.py",
+      "type": "file",
+      "description": "v0.4.4-b: the shallow graph copy shares Node and Edge objects, so none may ever be edited in place.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_cycles.py",
+      "type": "file",
+      "description": "v0.4.4-b: the cycle resolver gives what adding the edges one by one with a cycle check gives.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_refresh.py",
+      "type": "file",
+      "description": "v0.4.4-b: the refresh library (facts store, change check, refresh, guards, notice).",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "id": "tests/test_v044_refresh_random.py",
+      "type": "file",
+      "description": "v0.4.4-b: random edits against an oracle.",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "id": "tests/test_v044_scan_facts.py",
       "type": "file",
       "description": "v0.4.4-a: reading one file into facts and linking all facts (the scan uses both).",
@@ -1325,6 +1437,14 @@
     {
       "source": "src/kg_mcp/__init__.py",
       "target": "src/kg_mcp/telemetry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/_engine_cycles.py",
+      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -1613,6 +1733,46 @@
     {
       "source": "src/kg_mcp/reexports.py",
       "target": "src/kg_mcp/workspace.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "src/kg_mcp/_engine_cycles.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "src/kg_mcp/limits.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "src/kg_mcp/models.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -2173,6 +2333,22 @@
     {
       "source": "tests/_v040_helpers.py",
       "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py",
+      "target": "src/kg_mcp/limits.py",
       "relation": "depends_on",
       "metadata": {
         "managed_by": "ast_sync"
@@ -3395,6 +3571,166 @@
       }
     },
     {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "src/kg_mcp/__init__.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "src/kg_mcp/server.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "tests/_v044_refresh_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_cycles.py",
+      "target": "src/kg_mcp/_engine_cycles.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_cycles.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_cycles.py",
+      "target": "src/kg_mcp/models.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "tests/_v044_refresh_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "src/kg_mcp/ast_sync.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "src/kg_mcp/engine.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "src/kg_mcp/registry.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "src/kg_mcp/storage.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "tests/_v044_refresh_helpers.py",
+      "relation": "depends_on",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "tests/test_v044_scan_facts.py",
       "target": "src/kg_mcp/ast_sync.py",
       "relation": "depends_on",
@@ -3947,6 +4283,14 @@
       }
     },
     {
+      "source": "src/kg_mcp/_engine_cycles.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/_engine_export.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -4323,6 +4667,46 @@
       }
     },
     {
+      "source": "src/kg_mcp/refresh.py",
+      "target": "kg_mcp",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py:FactsStore",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py:GraphRefresher",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py:_Entry",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "src/kg_mcp/refresh.py:_Off",
+      "target": "src/kg_mcp/refresh.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
       "source": "src/kg_mcp/registry.py",
       "target": "kg_mcp",
       "relation": "part_of",
@@ -4581,6 +4965,38 @@
     {
       "source": "tests/_v040_helpers.py",
       "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py:Mutator",
+      "target": "tests/_v044_refresh_helpers.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py:Shadow",
+      "target": "tests/_v044_refresh_helpers.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/_v044_refresh_helpers.py:_Skip",
+      "target": "tests/_v044_refresh_helpers.py",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"
@@ -4981,6 +5397,38 @@
     {
       "source": "tests/test_v044_ast_scan_settings.py:_Counts",
       "target": "tests/test_v044_ast_scan_settings.py",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_clone_shallow.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_cycles.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh.py",
+      "target": "tests",
+      "relation": "part_of",
+      "metadata": {
+        "managed_by": "ast_sync"
+      }
+    },
+    {
+      "source": "tests/test_v044_refresh_random.py",
+      "target": "tests",
       "relation": "part_of",
       "metadata": {
         "managed_by": "ast_sync"

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import copy
 import functools
-import hashlib
-import json
 import threading
 from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -77,6 +75,16 @@ def _copy_ast_scan(settings: Mapping[str, Any] | None) -> dict[str, Any] | None:
     if settings is None:
         return None
     return {k: list(v) if isinstance(v, list) else v for k, v in settings.items()}
+
+
+def _meta_key(metadata: dict[str, Any]) -> Any:
+    """A hashable, order-independent stand-in for a metadata dict."""
+    try:
+        items = tuple(sorted(metadata.items()))
+        hash(items)
+        return items
+    except TypeError:  # unhashable or unorderable values
+        return repr(sorted(metadata.items(), key=repr))
 
 
 def parse_ast_scan(raw: Any) -> dict[str, Any] | None:
@@ -371,21 +379,22 @@ class LayeredKnowledgeGraph:
         """Fingerprint of everything AST sync owns: its nodes (id, type, metadata) and edges.
 
         Descriptions are left out on purpose (a hand-written one never changes what a scan builds),
-        and so are manual nodes and edges.
+        and so are manual nodes and edges. Order-independent and only meaningful inside one
+        process (it is never written anywhere): a sum of per-item hashes.
         """
-        digest = hashlib.blake2b(digest_size=16)
-        for nid in sorted(self._nodes):
-            node = self._nodes[nid]
-            if is_ast_managed(node.metadata):
-                digest.update(
-                    json.dumps([nid, node.type.value, node.metadata], sort_keys=True, default=str).encode()
-                )
-        digest.update(b"\x00")
-        for key in sorted(self._edges):
-            edge = self._edges[key]
-            if is_ast_managed(edge.metadata):
-                digest.update(json.dumps([key, edge.metadata], sort_keys=True, default=str).encode())
-        return digest.hexdigest()
+        total = 0
+        count = 0
+        for nid, node in self._nodes.items():
+            meta = node.metadata
+            if meta.get(MANAGED_BY_KEY) == MANAGED_BY_AST:
+                total += hash((nid, node.type, _meta_key(meta)))
+                count += 1
+        for key, edge in self._edges.items():
+            meta = edge.metadata
+            if meta.get(MANAGED_BY_KEY) == MANAGED_BY_AST:
+                total += hash((key, _meta_key(meta)))
+                count += 1
+        return f"{count}:{total & 0xFFFFFFFFFFFFFFFF:x}"
 
     @_synchronized
     def seal_ast_scan(self, settings: Mapping[str, Any] | None) -> None:
